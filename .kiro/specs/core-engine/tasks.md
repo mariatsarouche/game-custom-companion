@@ -1,0 +1,115 @@
+# Implementation Plan: Core Engine
+
+## Overview
+Work through these tasks in order. After each task: run the tests and typecheck, commit, and keep `src/core` pure (no DOM/Electron/Node, time via `Clock`, randomness via `Rng`).
+
+## Task Dependency Graph
+```json
+{
+  "waves": [
+    { "wave": 1, "tasks": ["1"], "dependsOn": [] },
+    { "wave": 2, "tasks": ["2"], "dependsOn": ["1"] },
+    { "wave": 3, "tasks": ["3", "4", "6"], "dependsOn": ["2"] },
+    { "wave": 4, "tasks": ["5", "10"], "dependsOn": ["4"] },
+    { "wave": 5, "tasks": ["7"], "dependsOn": ["5"] },
+    { "wave": 6, "tasks": ["8"], "dependsOn": ["7"] },
+    { "wave": 7, "tasks": ["9"], "dependsOn": ["8"] },
+    { "wave": 8, "tasks": ["11"], "dependsOn": ["3", "6", "9", "10"] },
+    { "wave": 9, "tasks": ["12"], "dependsOn": ["11"] },
+    { "wave": 10, "tasks": ["13"], "dependsOn": ["12"] },
+    { "wave": 11, "tasks": ["14"], "dependsOn": ["13"] }
+  ]
+}
+```
+
+## Tasks
+
+- [ ] 1. Project scaffolding
+  - Vite + React + TypeScript (strict), Vitest, fast-check, zod, ESLint, Prettier.
+  - Create the folder layout from `structure.md`. Confirm `.kiro/` is committed and not in `.gitignore`.
+  - Set up two Vite entry points (`index.web.html`, `index.desktop.html`) with placeholder `main.web.tsx` and `main.desktop.tsx`, and scripts `dev:web`, `build:web`, `test`, `lint`, `typecheck`.
+  - Add an ESLint rule (or import check) that forbids `Date.now`, `new Date`, `Math.random`, and non-core imports inside `src/core`.
+  - _Requirements: R2.3_
+
+- [ ] 2. Core types and ports
+  - Create the types from the design doc and the interfaces `Clock`, `Rng`, `LocalTime`, `Storage`, and the `EngineConfig` object (tuning knobs, separate from `Goals`).
+  - Implement `SystemClock` (for adapters) and `SimulatedClock` (`now()`, `advance(ms)`, `set(ms)`).
+  - Implement a seedable `Rng` in `src/core/rng.ts` (deterministic `next()`), plus unit tests for it.
+  - Unit tests for `SimulatedClock`.
+  - _Requirements: R2.1, R2.2, R2.4_
+
+- [ ] 3. Game library
+  - Implement add, edit, and remove with validation (non-empty name, executable required for manual games, positive integer steamAppId required for steam games; reject invalid input and leave the library unchanged).
+  - Generate ids through an injected id function.
+  - Unit tests for valid and invalid input, and for shared executables.
+  - _Requirements: R1.1-R1.5_
+
+- [ ] 4. Sessions
+  - Implement open and close from `GameStarted` / `GameStopped` with idempotent handling and unknown-game warnings.
+  - Support several open sessions at once.
+  - Unit tests for every acceptance criterion in R3.
+  - [ ] 4.1 Property test P7: idempotence of duplicate events.
+  - _Requirements: R3.1-R3.6_
+
+- [ ] 5. Play totals
+  - Implement interval conversion, merging (union), clipping to days, and week totals using `LocalTime` (week starts Monday, local time).
+  - Include still-open sessions up to `now`; clamp negative durations to 0.
+  - Unit tests: overlap, midnight crossing, week boundary, open sessions.
+  - [ ] 5.1 Property tests P4 (non-negative), P5 (union lower bound: overall >= largest per-game), P6 (midnight conservation).
+  - _Requirements: R4.1-R4.6_
+
+- [ ] 6. Goals
+  - Implement goals with defaults and validation; reject invalid values and keep the previous goals.
+  - Unit tests.
+  - _Requirements: R6.1-R6.3_
+
+- [ ] 7. Continuous play and breaks
+  - Implement run detection with the break rule and the `continuousMinutes` calculation.
+  - Unit tests: short gap stays one run, long gap resets, game currently running.
+  - [ ] 7.1 Property test P3: break reset.
+  - _Requirements: R7.1-R7.3_
+
+- [ ] 8. Escalation
+  - Implement `computeTier` and `ESCALATION_CONFIG` exactly as in the design (tiers 0..2).
+  - Unit tests at every threshold boundary (r = 0.75 and r = 1.0) and for the ignored-reminders bump (capped at tier 2).
+  - [ ] 8.1 Property tests P1 (range 0..2) and P2 (monotonic within a run, no break).
+  - _Requirements: R8.1-R8.6_
+
+- [ ] 9. Reminders
+  - Implement `ReminderIssued` on tier rise, acknowledgment, ignore counting after `ackWindowMinutes`, and reset on break.
+  - Unit tests with the simulated clock.
+  - [ ] 9.1 Property test P10: at most one reminder per tier per continuous run.
+  - _Requirements: R9.1-R9.5_
+
+- [ ] 10. Suspend and crash recovery
+  - Heartbeat on tick, suspend detection via `maxTickGapSeconds`, startup recovery of open sessions.
+  - Unit tests: laptop sleep, app restart with an open session, game still running after restart.
+  - [ ] 10.1 Property test P9: suspend gaps never counted.
+  - _Requirements: R5.1-R5.4_
+
+- [ ] 11. Persistence
+  - Define the zod schema with `schemaVersion`; implement load, save, backup-on-corruption, retry on save failure, missing/renamed pack fallback, and 90-day compaction.
+  - In-memory `Storage` implementation for tests.
+  - Unit tests for corrupt data, save failure, and missing pack id.
+  - [ ] 11.1 Property test P8: save/load round-trip.
+  - _Requirements: R10.1-R10.6_
+
+- [ ] 12. Engine
+  - Compose everything into `createEngine({ clock, rng, storage, localTime, ids, config })` with `dispatch`, `tick`, `getSnapshot`, `subscribe`, and outgoing events.
+  - Integration tests: a full evening of play in a few lines using the simulated clock.
+  - [ ] 12.1 Property test P11: determinism over random event sequences (same clock + seed).
+  - _Requirements: R11.1-R11.4, R12.1-R12.2_
+
+- [ ] 13. Web adapter and developer panel (minimal)
+  - `adapters/web`: localStorage `Storage`, a fake `ProcessWatcher` driven by buttons, and a fast-forward control that advances the `SimulatedClock`.
+  - A plain developer panel showing the snapshot (tier, continuous, totals) and the outgoing event log. No styling yet.
+  - _Requirements: R11.4_
+
+- [ ] 14. Checkpoint
+  - All tests, including property tests, pass. Lint and typecheck pass. Tag the commit `core-v1`.
+  - Verify items 1 to 5 and 8 to 9 of the core checklist in `product.md` work in the developer panel.
+
+## Notes
+- Suggested agent hook: on save of any file in `src/core/**`, run `vitest run` and report failures. A good "agent hooks" example for the write-up.
+- `src/core` stays pure; adapters (web/electron) are out of scope except the minimal dev panel in task 13.
+- Steam is deliberately out of scope for this spec; a `steam` game is a valid library entry type, but no Steam API or file access is implemented here.
