@@ -24,14 +24,14 @@ Work through these tasks in order. After each task: run the tests and typecheck,
 
 ## Tasks
 
-- [ ] 1. Project scaffolding
+- [x] 1. Project scaffolding
   - Vite + React + TypeScript (strict), Vitest, fast-check, zod, ESLint, Prettier.
   - Create the folder layout from `structure.md`. Confirm `.kiro/` is committed and not in `.gitignore`.
   - Set up two Vite entry points (`index.web.html`, `index.desktop.html`) with placeholder `main.web.tsx` and `main.desktop.tsx`, and scripts `dev:web`, `build:web`, `test`, `lint`, `typecheck`.
   - Add an ESLint rule (or import check) that forbids `Date.now`, `new Date`, `Math.random`, and non-core imports inside `src/core`.
   - _Requirements: R2.3_
 
-- [ ] 2. Core types and ports
+- [x] 2. Core types and ports
   - Create the types from the design doc and the interfaces `Clock`, `Rng`, `LocalTime`, `Storage`, and the `EngineConfig` object (tuning knobs, separate from `Goals`).
   - Implement `SystemClock` (for adapters) and `SimulatedClock` (`now()`, `advance(ms)`, `set(ms)`).
   - Implement a seedable `Rng` in `src/core/rng.ts` (deterministic `next()`), plus unit tests for it.
@@ -58,7 +58,7 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - [ ] 5.1 Property tests P4 (non-negative), P5 (union lower bound: overall >= largest per-game), P6 (midnight conservation).
   - _Requirements: R4.1-R4.6_
 
-- [ ] 6. Goals
+- [x] 6. Goals
   - Implement goals with defaults and validation; reject invalid values and keep the previous goals.
   - Unit tests.
   - _Requirements: R6.1-R6.3_
