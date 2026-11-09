@@ -2,6 +2,18 @@ export type Ms = number; // ms since Unix epoch, UTC
 
 export interface Clock { now(): Ms }
 
+/**
+ * Local-time boundaries for day and week totals. Kept here alongside Clock
+ * because it is a core-time concept; concrete implementations (which know the
+ * user's timezone and that weeks start Monday) belong to an adapter.
+ */
+export interface LocalTime {
+  /** Start of the local day containing instant `t`. */
+  dayStart(t: Ms): Ms;
+  /** Start of the local week (Monday) containing instant `t`. */
+  weekStart(t: Ms): Ms;
+}
+
 export type GameSource = 'manual' | 'steam';
 export interface Game {
   id: string;
