@@ -38,7 +38,7 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - Unit tests for `SimulatedClock`.
   - _Requirements: R2.1, R2.2, R2.4_
 
-- [ ] 3. Game library
+- [x] 3. Game library
   - Implement add, edit, and remove with validation (non-empty name, executable required for manual games, positive integer steamAppId required for steam games; reject invalid input and leave the library unchanged).
   - Generate ids through an injected id function.
   - Unit tests for valid and invalid input, and for shared executables.
