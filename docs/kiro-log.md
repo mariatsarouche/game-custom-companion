@@ -1,0 +1,303 @@
+# Kiro Log
+## Authorship key
+This project uses two Kiro surfaces, and each log entry is tagged with the one that wrote it.
+- **[Kiro Web]**: planning, scope, schedule, rules review, prompts and review of IDE output.
+  It never touched the repo directly. I applied its snippets by hand.
+- **[Kiro IDE]**: specs, steering docs, all source code in `src/core`, all tests, and task tracking.
+  It paused at design decisions and at review before every commit.
+
+What Kiro Web contributed:
+- Re-planned the timeline after the late start (capacity ~37 effective hrs/week, ~104h of work
+  vs ~126h available) and set the gates: Nov 15 core-v1, Dec 1 `.deb`, Dec 2 freeze.
+- Wrote `.kiro/steering/scope.md` (in/out of scope, theme model, fallback ladder).
+- Read the official hackathon rules and pulled out the submission-critical items.
+- Chose the Costume Contest category.
+- Gave the file-level snippets for the scaffold: `package.json` scripts, `vite.config.ts`
+  multi-entry config, `index.web.html`/`index.desktop.html`, `main.web.tsx`/`main.desktop.tsx`.
+- Helped recover from the nested-folder and broken `package.json` mistakes.
+- Drafted the prompts for the IDE (clocks, RNG, wave 3) and reviewed its tests and
+  investigation reports. It flagged gaps (integer guards, seed coercion, empty test file),
+  and I decided which to act on.
+
+
+## Usage and efficiency
+
+| Date | Surface | Work | Estimated hours | Actual hours | Credits used | Output |
+|---|---|---|---|---|---|---|
+| 2026-11-06 | Kiro IDE | Steering docs + core-engine spec | n/a | n/a | ~33, planning + first spec combined (as of Nov 8 night) | Validated spec at `.kiro/specs/core-engine/`; commit 65c1880 |
+| 2026-11-08 | Kiro Web | Planning + Task 1 (scaffolding) | Task 1: 1.5-3 | n/a | Planning: in the ~33 above. Task 1: n/a | Build + typecheck pass; commit b1b9167 |
+| 2026-11-09 | Kiro IDE | Task 1 finish + Task 2 (core types and ports) | Task 2: 1.5-2.5 | n/a | n/a | Task 2: 24 tests green; commits b73d99d, 1a7cdcf, 6e181be, 04edaff, 6c7ab2d |
+| 2026-11-09 | Kiro IDE | Tasks 6 (Goals) and 3 (Game library) | Task 6: 0.5-1; Task 3: 1-2 | n/a | n/a | 66 then 96 tests passing; commits 0b4fdda (Task 6), 307662e (Task 3) |
+| 2026-11-09 | Kiro Web | Scaffold snippets (entry points), prompts for clocks, RNG and wave 3, review of clock and RNG tests | n/a | n/a | n/a | No repo changes. Decisions the IDE implemented: integer guards on the clock, permissive RNG seed |
+| 2026-11-10 | Kiro IDE | Task 4 (Sessions) + review | Task 4: 1.5-2.5 | n/a | n/a | 137 tests passing; commit 8f2b1ef |
+| 2026-11-10 | Kiro IDE | Soft delete steps 1-2 | 1.5-2.5 (whole change) | n/a | n/a | 154 tests passing; commits 96ab746 (spec), 156fc0b (step 2) |
+| 2026-11-10 | Kiro Web | Review prompts (requirement-to-test table, P7 generator check, spec-vs-code check), soft delete assessment, step prompts | n/a | n/a | n/a | Found five unimplemented Task 4 behaviors and two reports that did not match the disk |
+| 2026-11-10 | Both | Log and process work | n/a | n/a | n/a | Working agreement commits 665ed8e, b92d38b |
+
+### How to record a session
+- At the start: note the credit balance and the time.
+- At the end: note the balance, the time, the test count and the commit hash.
+- Fill the table row the same day.
+
+### Web vs IDE
+**Kiro Web was used for:**
+- Planning, scope, schedule, rules review, prompts, and review of IDE output. It never touched the
+  repo; its snippets were applied by hand.
+- Example: re-planned the timeline after the late start and set the gates (Nov 15 core-v1,
+  Dec 1 `.deb`, Dec 2 freeze).
+
+**Kiro IDE was used for:**
+- Specs, steering docs, all source code in `src/core`, all tests, and task tracking.
+- Example: Task 4 sessions with the P7 property tests, 137 tests passing (commit 8f2b1ef).
+
+### Milestone rollups
+- core-v1: credits used so far pending / hours so far pending / tests pending
+- web demo deployed: credits used so far pending / hours so far pending / tests pending
+- dev .deb: credits used so far pending / hours so far pending / tests pending
+- submission: credits used so far pending / hours so far pending / tests pending
+
+
+## 2026-11-06 [Kiro IDE] — Planning and the core-engine spec
+
+### Steering docs finalized
+Refined the three steering docs (product.md, tech.md, structure.md) and settled the big decisions:
+- **The "costume" is three dials:** character pack (flavor, e.g. thriller/fantasy), modifier pack
+  (user-facing name; acts as the intensity ceiling), and a time-driven tier.
+- **Three tiers:** 0 spooky, 1 scary, 2 nightmare (was 0-3, now 0-2).
+- A notification = a character fragment wrapped in a per-tier severity template, with no-repeat.
+- Message generation: curated line packs first (offline), optional LLM top-up later that widens the
+  pool using the same rules. Never required.
+- Standardized on the word **notification**; added configurable frequency plus independent mute
+  (sound) and disable-notifications switches.
+- Escalation must still read with sound muted / motion reduced (static cues).
+- Games: manual + Steam coexist; build manual first, Steam later.
+- Desktop auto-starts at login + tray, with a toggle.
+- Tech rules: added `typecheck` (tsc --noEmit) in CI, seedable `Rng` in src/core/rng.ts, saved-data
+  `version` field with fail-soft fallback. Windows/.deb packaging parked.
+
+### core-engine spec created
+Turned the old drafts in docs/drafts/core-engine into a live, validated spec at
+`.kiro/specs/core-engine/` (requirements.md, design.md, tasks.md). Reconciled them to the decisions
+above and refined:
+- Escalation mapping: r<0.75 = spooky, 0.75-1 = scary, >=1 = nightmare; ignored-reminder bump caps at 2.
+- Steam games now validated (positive appId required).
+- Week starts Monday; engine tuning knobs live in a separate EngineConfig (not Goals).
+- Monotonicity property scoped to "no break"; P5 weakened to the safe lower bound.
+- Tier can stay at nightmare after a short break if the daily limit is already blown (intentional).
+- Steam left out of core scope entirely.
+
+### Decisions parked for later
+- Exact escalation formula and modifier->ceiling table (placeholders in place).
+- Severity-template wording per tier and the no-repeat window size.
+- Steam duplicate-handling and the local-files-vs-Web-API split.
+
+### Next
+Start building: scaffold the project, then core types + Clock/Rng, library, sessions (spec tasks 1-4).
+
+### 2026-11-08 [Kiro Web] — Planning + Task 1 (scaffolding)
+
+**Scope / planning (via Kiro Web):**
+- Reconciled the project timeline against a late start (began Nov 8, not the hackathon's Oct 30).
+- Set capacity assumption: ~37 effective focused hrs/week (most days 8h, two days/week 4–6h).
+- Confirmed deadlines: dev/polish freeze Dec 2; submit Dec 4 ~20:00 EET (hard wall Dec 4 14:00 PT).
+- Locked scope: web demo + dev `.deb` Electron build. Cut Steam, LLM, discounts, Windows
+  packaging, CI, tray/auto-start. Sized remaining work at ~104 focused hrs vs ~126 available (~22h buffer).
+- Set gates: Nov 15 core-v1 (or cut 2nd theme pack), Dec 1 `.deb` runs (or screen-record web demo),
+  Dec 2 hard freeze.
+- Created `.kiro/steering/scope.md` as the locked scope + fallback ladder (steers Kiro IDE, doubles
+  as write-up evidence).
+
+**Task 1 — project scaffolding (DONE):**
+- Scaffolded Vite + React 19 + TypeScript (strict) with ESLint.
+- Recovered from a nested-folder + broken-`package.json` mess (hoisted the good scaffold to repo
+  root, deleted the damaged duplicate). Lesson: commit after every working step.
+- Added deps: zod (runtime), vitest + fast-check (dev).
+- Added npm scripts: dev:web, build:web, test, typecheck.
+- Created folders: src/core, src/adapters/web.
+- Verified: `npm run build` and `npm run typecheck` both pass clean.
+- Confirmed `.kiro/` is tracked (not gitignored).
+- Committed scaffold.
+
+**Next (Nov 9):** Task 2 — ESLint rule forbidding Date.now/new Date/Math.random in src/core;
+implement SystemClock, SimulatedClock, and seedable Rng (src/core/rng.ts) with unit tests.
+
+
+### 2026-11-09 [Kiro Web] — Finished Task 1, set up Task 2 scaffolding
+
+**Completed Task 1 (project scaffolding):**
+- Added `src/core/types.ts` with all core types (Ms, Clock, Game, Session, Goals,
+  EngineConfig, Tier, EngineEvent, OutgoingEvent, Snapshot). Type-checks clean.
+- Split into two Vite entry points: index.web.html → main.web.tsx, index.desktop.html →
+  main.desktop.tsx, with a shared App. Updated vite.config.ts (multi-entry rollup input).
+- Verified: `npm run build` produces both web + desktop bundles; `npm run typecheck` green.
+- Committed in two steps (core types; web/desktop entry split).
+
+**Set up (empty placeholders) for Task 2:** clock.ts, clock.test.ts, rng.ts, rng.test.ts.
+
+**Still open from Task 1:** ESLint purity rule for src/core (no Date.now/new Date/Math.random,
+no imports outside src/core).
+Update: the ban on Date.now, new Date and Math.random in src/core is done (clock.ts and rng.ts exempted by path). The check against imports from outside src/core is NOT in eslint.config.js yet. Open item.
+
+Web reviewed the IDE's clock tests with an investigation prompt. Result: the exact error string
+matched, a negative advance did not mutate state, and fractional or negative inputs were
+unguarded. I chose to add integer guards, and the IDE implemented them.
+
+**Next session (Task 2):** add the ESLint purity rule, then implement SystemClock +
+SimulatedClock and seedable Rng, generating each module's tests from the spec right after
+the code. Commit after each module.
+
+
+### 2026-11-09 [Kiro IDE] — Task 2 wrap-up, Wave 3: Goals and Game library
+
+**Completed Task 2 (core types and ports):**
+- SimulatedClock + SystemClock with integer/non-negative guards, and SeededRng (mulberry32)
+  with unit tests and the P11 determinism property test. 24 tests green at that point.
+
+**Task 6 — Goals (DONE, R6):**
+- `src/core/goals.ts`: `DEFAULT_GOALS` (240/120/10), `validateGoals(unknown)` returning a
+  discriminated union (`ok: true | false`), and `updateGoals(previous, candidate)` which keeps the
+  previous goals on any invalid input.
+- Design calls (mine, before any code): plain validation guards instead of zod to match
+  clock/rng; pure functions instead of a stateful holder; all-three-or-reject (no partial merge).
+- 42 unit tests. Suite: 66 passing, typecheck and lint clean.
+- Deliberately left out: the `INVALID_GOALS` warning. That is engine wiring (Task 12).
+- Known gap: R6.2 (defaults when missing) is only half-met here. The constant exists, but applying
+  it on load belongs to Tasks 11 and 12.
+
+**Task 3 — Game library (DONE, R1):**
+- Reopened on Nov 10 for soft delete (see below).
+- `src/core/library.ts`: `addGame`, `editGame`, `removeGame` as pure functions returning a
+  result union. IDs come from an injected `IdGenerator`; a colliding id is rejected.
+- Normalizes input (trims fields, drops fields that don't apply to the source).
+- Shared executables are still added, and the other games with that executable come back in
+  `conflicts` (trimmed, case-insensitive). On edit, the game being edited is excluded from the check.
+- Past sessions are kept on removal: the library never touches sessions, and a doc comment tells
+  callers not to delete them.
+- 30 unit tests. Suite: 96 passing, typecheck and lint clean.
+- Decision: `steamAppId` stays required for steam games only. Manual games drop it. Steam is out
+  of scope for v1, so no steam entries are created yet. The type and validation are ready for it.
+
+**Process notes (for the write-up):**
+- Working loop per task: read requirement + design, surface design decisions, wait for my call,
+  implement code and tests together, verify against each acceptance criterion, then I commit.
+  Kiro paused at the design step and at review every time.
+- I checked `tasks.md` against the work. Checkboxes match. Task text lags slightly behind decisions
+  made (see below).
+- `tasks.meta.json` is the task tool's execution history. Not needed by the app, committed anyway
+  since `.kiro/` is always committed.
+
+**Open items:**
+- Add a line to Task 4 about orphaned open sessions (stop for a removed game still closes its session).
+- Task 11 mentions a `dailyTotals` map that no earlier task defines. Settle it at Tasks 5 and 11.
+
+**Next:** Task 4 (Sessions, R3) plus 4.1, the P7 idempotence property test. Design decisions are
+drafted and waiting on my call (function shape, warnings, stop-before-start clamp, bad timestamps,
+id reuse).
+
+**Commits:** 0b4fdda goals (R6), 307662e game library (R1).
+**Gate:** Nov 15 core-v1 is 6 days out. Done: tasks 1, 2, 3, 6. Left: 4, 5, 7 to 14.
+
+
+
+### 2026-11-10 [Kiro IDE + Kiro Web] — Task 4 (Sessions), soft delete for games, and a new working agreement
+
+**[Kiro Web] contributions today:**
+- Reviewed Task 4 before I committed it. Flagged that 10 new tests looked low and that P7 might
+  be weak, and drafted a read-only prompt for a requirement-to-test table. The table showed five
+  behaviors with no code (orphan close, bad timestamps, id collisions, same-reference returns, a
+  helper name).
+- Recommended the fixes and I approved them: close orphaned sessions, validate timestamps and ids
+  in `sessions.ts`, return the same array when nothing changes, keep the name `findOpenSession`.
+- Assessed soft delete against hard delete when I asked, and recommended archive with restore on
+  re-add. Reviewed the IDE's eight design decisions and I approved the defaults.
+- Reviewed the spec diff and listed eight gaps (removed games in R3.5, R4, R10.5, the glossary,
+  and others). They went into the Step 1 spec edits.
+- Prompted a read-only spec-vs-code check. It showed the Step 1 spec edits, and later the Step 2
+  code, were not on disk although a subagent had reported them done.
+- Drafted the working agreement rules 10 and 11 (verify on disk and paste raw output; no delegated
+  code steps).
+- Advice on the Costume Contest category, tracking this log in the repo, the blog and social post
+  plan (publish on Dec 3), and the usage table.
+- Misses: Web relayed two reports without checking the files, and once told me to commit on an
+  unverified claim. It also overestimated my lead on the schedule (said two days ahead, then
+  corrected to one).
+- Credits used by Web today: n/a.
+
+**Task 4 — Sessions (DONE, R3.1-R3.10, with 4.1) [Kiro IDE]. Commit 8f2b1ef.**
+- `src/core/sessions.ts`: `applyGameSignal(sessions, games, event, newId)` returns
+  `{ sessions, warnings }`, plus `findOpenSession`, `openSessions` and `closeSessionsForGame`.
+  Pure and non-mutating.
+- Behavior: start opens, stop closes, duplicate start/stop ignored, one open session per game,
+  several games at once. Unknown game on start: ignored with `UNKNOWN_GAME`.
+- Hardening after review (all approved by me before code):
+  - Invalid timestamps (NaN, Infinity, negatives, floats) are ignored with `INVALID_EVENT`.
+  - A generated session id that already exists is rejected with `ID_COLLISION`.
+  - Every ignored path returns the same array reference, so the engine can detect "no change".
+  - A stop earlier than the start is clamped to the start; `lastSeenAt` keeps the later value.
+  - Orphans: `closeSessionsForGame(sessions, gameId, at)` closes all open sessions of a game,
+    and a stop for a game no longer in the library still closes its open session.
+- Property tests: P7 (same event twice = once), a second P7 where the duplicate arrives later,
+  and an invariants test over hostile timestamps (no NaN or non-integer times, one open session
+  per game, `endedAt >= startedAt`, unique ids).
+- Suite after Task 4: 137 passing. Typecheck and lint clean.
+
+**Review loop (for the write-up):**
+- I asked for a requirement-to-test table before committing. It exposed five behaviors with no
+  code at all (orphans, bad timestamps, id collisions, same reference, a helper name) and a
+  generator that never produced bad timestamps. The table was the useful part, not the green run.
+- First delivery: the task agent made design calls (clamp, warning style) without pausing. Noted.
+
+**Decision: soft delete for games instead of hard delete [Kiro IDE proposed, I decided].**
+- Hard delete would shrink today's totals and could drop the tier mid-evening. A warning alone
+  leaves a session open forever. Chosen: archive the game (`removedAt`), keep it and its sessions.
+- Eight design decisions surfaced with defaults; I approved all defaults:
+  `removeGame(library, id, at)` returns a result union; a start for a removed game warns
+  `UNKNOWN_GAME`, a stop still closes an open session; re-adding a removed game returns
+  `MATCHES_REMOVED` (no id used, active match wins, most recently removed match wins);
+  `restoreGame` keeps the id so history reattaches; conflict checks use active games only;
+  compaction drops removed games with no sessions.
+- Planned as six steps, one at a time, stop after each.
+
+**Step 1 — spec text (DONE). Commit 96ab746.**
+- requirements.md: glossary "Removed game"; R1.3 reworded (removal archives); R1.5 trimmed and
+  case-insensitive, active games only; new R1.6 (MATCHES_REMOVED) and R1.7 (restore); R3.5
+  rewritten for removed games; new R3.8 (INVALID_EVENT), R3.9 (ID_COLLISION), R3.10 (clamp);
+  new R4.7 (removed games still count in totals); R10.5 compaction note.
+- design.md: `removedAt` on Game, `GameRemoved` wiring sentence, persistence notes, five new
+  error-table rows. tasks.md: notes under Tasks 3, 5, 11, 12; Task 3 = R1.1-R1.7, Task 4 = R3.1-R3.10.
+
+**Step 2 — removedAt, activeGames, removeGame (DONE). Commit 156fc0b.**
+- `Game.removedAt?: Ms`. `activeGames(library)` excludes removed games.
+- `removeGame(library, id, at)` returns `{ ok: true, library, game } | { ok: false, errors }`.
+  Checks in order: invalid `at`, unknown id, already removed (original `removedAt` kept).
+  Doc comment: callers must also call `closeSessionsForGame` in the same dispatch (Task 12).
+- The two old "game disappears" tests rewritten; 17 new tests, including two that pin the
+  check order. Suite: 154 passing. Typecheck and lint clean.
+
+**What went wrong today (important for the write-up):**
+- Twice a delegated sub-agent reported a step as done (Step 1 spec edits, then Step 2 code) with
+  test counts and diffs, and the files on disk did not match. I caught it with a read-only
+  check against `git status`, `git diff --stat` and grep. Kiro had relayed the reports without
+  checking.
+- Fix: added `.kiro/steering/workflow.md` (commit 665ed8e), a working agreement: one step at a
+  time, code + tests together, report test count and diff stat, verify each criterion, stop and
+  wait, never commit, never tick tasks, no extras. Added rule 10 (commit b92d38b): never report a
+  step as done from memory or a sub-agent's summary; paste raw `git status`, `git diff --stat`,
+  a grep for new names, and the test summary. Steps 1 and 2 were then redone directly by Kiro IDE
+  and verified with raw output.
+- Also seen: Task 3's checkbox got ticked `[x]` without me saying so. Set back to `[-]`.
+
+**Open items:**
+- Fixed: removed the `.gitignore` line that ignored `docs/kiro-log.md`, and added `.vitest/`. Tracking the log is optional; I track it as write-up evidence.
+- Prettier is listed in Task 1 but is not in package.json, which is why npx prettier hung.
+  Decide at the Task 14 checkpoint.
+- Add a no-restricted-imports rule for src/core (allow only relative imports inside src/core). Do before Task 5.
+
+**Next:** soft delete Steps 3-6: conflicts skip removed games and edit rejects them (3);
+`MATCHES_REMOVED` in addGame (4); `restoreGame` (5); sessions treat removed games as unknown on
+start (6). Then Task 5 (Play totals).
+
+**Commits today:** 8f2b1ef Task 4, 665ed8e working agreement, 96ab746 spec (soft delete),
+b92d38b evidence rule, 156fc0b soft delete step 2.
+**Gate:** Nov 15 core-v1 is 5 days out. Done: 1, 2, 4, 6. In progress: 3 (soft delete, 4 steps
+left). Left: 5, 7 to 14.
