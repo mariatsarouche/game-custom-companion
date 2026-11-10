@@ -1,12 +1,12 @@
-import type { Game, GameSource } from './types';
+import type { Game, GameSource, Ms } from './types';
 
 /**
  * Game library (R1). Pure functions over a `readonly Game[]`: nothing is
  * mutated, every successful operation returns a fresh array. Ids come only
  * from an injected generator, so the module reads no time or randomness.
  *
- * The library never touches sessions. Callers MUST NOT delete a game's
- * sessions when removing it from the library: past sessions are kept (R1.3).
+ * The library never touches sessions. Removal archives the game (sets
+ * `removedAt`) instead of deleting it, so past sessions keep their game (R1.3).
  */
 
 /** Produces a new game id. Injected so core stays deterministic. */
@@ -147,10 +147,38 @@ export function editGame(
   return { ok: true, library: next, game, conflicts: findConflicts(library, game) };
 }
 
+/** Games that have not been removed (a game is removed iff `removedAt` is set). */
+export function activeGames(library: readonly Game[]): Game[] {
+  return library.filter((g) => g.removedAt === undefined);
+}
+
+/** Outcome of removeGame. On failure the caller keeps its old library. */
+export type RemoveResult =
+  | { ok: true; library: Game[]; game: Game }
+  | { ok: false; errors: string[] };
+
 /**
- * Remove a game (R1.3). An unknown id returns a copy with the same contents.
- * Callers must not delete the game's sessions: history is preserved.
+ * Remove a game by archiving it (R1.3): the game stays in the library with
+ * `removedAt = at`, keeping its id, so past sessions keep their game.
+ * Sessions are not touched here. Callers MUST also call
+ * `closeSessionsForGame` (sessions.ts) in the same dispatch, so no session
+ * stays open for a removed game (R3.7). The engine wires this in Task 12.
+ *
+ * Fails, leaving the library untouched, when (checked in this order):
+ * `at` is not a non-negative integer; the id is unknown; the game is already
+ * removed (its original `removedAt` is kept).
  */
-export function removeGame(library: readonly Game[], id: string): Game[] {
-  return library.filter((g) => g.id !== id);
+export function removeGame(library: readonly Game[], id: string, at: Ms): RemoveResult {
+  if (typeof at !== 'number' || !Number.isInteger(at) || at < 0) {
+    return { ok: false, errors: [`at must be a non-negative integer, got ${String(at)}`] };
+  }
+  const existing = library.find((g) => g.id === id);
+  if (existing === undefined) {
+    return { ok: false, errors: [`no game with id '${id}'`] };
+  }
+  if (existing.removedAt !== undefined) {
+    return { ok: false, errors: [`game '${id}' is already removed`] };
+  }
+  const game: Game = { ...existing, removedAt: at };
+  return { ok: true, library: library.map((g) => (g === existing ? game : g)), game };
 }

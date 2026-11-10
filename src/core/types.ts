@@ -21,6 +21,7 @@ export interface Game {
   source: GameSource;
   executable?: string;   // required for manual games
   steamAppId?: number;   // required for steam games
+  removedAt?: Ms;        // set when archived by removal
 }
 
 export interface Session {

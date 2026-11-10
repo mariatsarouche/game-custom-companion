@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addGame, editGame, removeGame } from './library';
-import type { IdGenerator, LibraryResult } from './library';
+import { activeGames, addGame, editGame, removeGame } from './library';
+import type { IdGenerator, LibraryResult, RemoveResult } from './library';
 import type { Game } from './types';
 
 function counter(prefix = 'g'): IdGenerator {
@@ -141,18 +141,119 @@ describe('editGame', () => {
   });
 });
 
+function mustRemove(result: RemoveResult) {
+  if (!result.ok) throw new Error(`expected ok, got ${result.errors.join('; ')}`);
+  return result;
+}
+
 describe('removeGame', () => {
-  it('removes the game by id (R1.3)', () => {
+  const setup = () => {
     const gen = counter();
     const a = must(addGame([], manual('A', 'a.exe'), gen));
-    const b = must(addGame(a.library, manual('B', 'b.exe'), gen));
-    const out = removeGame(b.library, 'g1');
-    expect(out.map((g) => g.id)).toEqual(['g2']);
-    expect(b.library).toHaveLength(2);
+    return must(addGame(a.library, manual('B', 'b.exe'), gen)).library;
+  };
+
+  it('archives the game by id: it stays in the library with removedAt (R1.3)', () => {
+    const lib = setup();
+    const r = mustRemove(removeGame(lib, 'g1', 1000));
+    expect(r.library.map((g) => g.id)).toEqual(['g1', 'g2']);
+    expect(r.game.removedAt).toBe(1000);
+    expect(r.library[0]).toBe(r.game);
+    expect(lib).toHaveLength(2);
   });
 
-  it('leaves contents unchanged for an unknown id', () => {
-    const a = must(addGame([], manual('A', 'a.exe'), counter()));
-    expect(removeGame(a.library, 'nope')).toEqual(a.library);
+  it('fails for an unknown id and leaves the library untouched', () => {
+    const lib = setup();
+    const snapshot = structuredClone(lib);
+    const r = removeGame(lib, 'nope', 1);
+    expect(r).toEqual({ ok: false, errors: ["no game with id 'nope'"] });
+    expect(lib).toEqual(snapshot);
+  });
+
+  it('keeps id, name, source and executable unchanged', () => {
+    const r = mustRemove(removeGame(setup(), 'g1', 5));
+    expect(r.game).toEqual({ id: 'g1', name: 'A', source: 'manual', executable: 'a.exe', removedAt: 5 });
+  });
+
+  it('archives a steam game and keeps its steamAppId', () => {
+    const s = must(addGame([], { source: 'steam', name: 'S', steamAppId: 7 }, () => 's1'));
+    const r = mustRemove(removeGame(s.library, 's1', 9));
+    expect(r.game).toEqual({ id: 's1', name: 'S', source: 'steam', steamAppId: 7, removedAt: 9 });
+  });
+
+  it('does not mutate the input and leaves other games untouched', () => {
+    const lib = Object.freeze(setup().map((g) => Object.freeze(g)));
+    const r = mustRemove(removeGame(lib, 'g1', 1));
+    expect(lib[0]).not.toHaveProperty('removedAt');
+    expect(r.library).not.toBe(lib);
+    expect(r.library[1]).toBe(lib[1]);
+  });
+
+  it('fails for an already removed game and keeps the original removedAt', () => {
+    const first = mustRemove(removeGame(setup(), 'g1', 100));
+    const again = removeGame(first.library, 'g1', 200);
+    expect(again).toEqual({ ok: false, errors: ["game 'g1' is already removed"] });
+    expect(first.library[0]?.removedAt).toBe(100);
+  });
+
+  it.each([
+    ['NaN', Number.NaN],
+    ['negative', -1],
+    ['fractional', 1.5],
+    ['Infinity', Number.POSITIVE_INFINITY],
+    ['string', '5' as unknown as number],
+    ['undefined', undefined as unknown as number],
+  ])('fails for invalid at (%s) and leaves the library untouched', (_label, at) => {
+    const lib = setup();
+    const r = removeGame(lib, 'g1', at);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors).toHaveLength(1);
+    expect(lib[0]).not.toHaveProperty('removedAt');
+  });
+
+  it('checks at before the id: unknown id with invalid at reports the at error', () => {
+    const r = removeGame(setup(), 'nope', Number.NaN);
+    expect(r).toEqual({ ok: false, errors: ['at must be a non-negative integer, got NaN'] });
+  });
+
+  it('checks at before already-removed: reports the at error', () => {
+    const first = mustRemove(removeGame(setup(), 'g1', 100));
+    const r = removeGame(first.library, 'g1', -1);
+    expect(r).toEqual({ ok: false, errors: ['at must be a non-negative integer, got -1'] });
+  });
+
+  it('accepts at = 0', () => {
+    const r = mustRemove(removeGame(setup(), 'g2', 0));
+    expect(r.game.removedAt).toBe(0);
   });
 });
+
+describe('activeGames', () => {
+  it('excludes removed games and keeps order', () => {
+    const gen = counter();
+    let lib: Game[] = [];
+    for (const n of ['A', 'B', 'C']) lib = must(addGame(lib, manual(n, `${n}.exe`), gen)).library;
+    lib = mustRemove(removeGame(lib, 'g2', 1)).library;
+    expect(activeGames(lib).map((g) => g.id)).toEqual(['g1', 'g3']);
+  });
+
+  it('treats removedAt = 0 as removed', () => {
+    const lib: Game[] = [{ id: 'x', name: 'X', source: 'manual', executable: 'x.exe', removedAt: 0 }];
+    expect(activeGames(lib)).toEqual([]);
+  });
+
+  it('returns [] for an empty library', () => {
+    expect(activeGames([])).toEqual([]);
+  });
+
+  it('returns all games when none are removed', () => {
+    const lib = setup2();
+    expect(activeGames(lib)).toEqual(lib);
+  });
+});
+
+function setup2(): Game[] {
+  const gen = counter();
+  const a = must(addGame([], manual('A', 'a.exe'), gen));
+  return must(addGame(a.library, manual('B', 'b.exe'), gen)).library;
+}
