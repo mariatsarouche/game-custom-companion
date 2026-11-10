@@ -15,3 +15,4 @@ Applies to every task, spec or not.
 9. If something is not in the spec or the request, say so and ask. Do not add extras.
 10. Never report a step as done from memory or from a subagent's summary. Verify on disk first and paste the raw output: git status, git diff --stat, a grep for the new names, and the npm test
 summary. If the files do not match the report, say so plainly.
+11. Write code steps yourself in the main session. Do not delegate them to a subagent, unless I ask. If you do delegate, check the result on disk before reporting it.
