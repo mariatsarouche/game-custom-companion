@@ -44,12 +44,14 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - Unit tests for valid and invalid input, and for shared executables.
   - _Requirements: R1.1-R1.5_
 
-- [ ] 4. Sessions
+- [x] 4. Sessions
   - Implement open and close from `GameStarted` / `GameStopped` with idempotent handling and unknown-game warnings.
   - Support several open sessions at once.
+  - Close orphaned sessions: `closeSessionsForGame(sessions, gameId, at)` closes every open session of a game, and a `GameStopped` for a game no longer in the library still closes its open session.
+  - Handle bad input: invalid timestamps give an `INVALID_EVENT` warning, id collisions give `ID_COLLISION`, and every ignored event returns the same `sessions` array reference.
   - Unit tests for every acceptance criterion in R3.
-  - [ ] 4.1 Property test P7: idempotence of duplicate events.
-  - _Requirements: R3.1-R3.6_
+  - [x] 4.1 Property test P7: idempotence of duplicate events.
+  - _Requirements: R3.1-R3.7_
 
 - [ ] 5. Play totals
   - Implement interval conversion, merging (union), clipping to days, and week totals using `LocalTime` (week starts Monday, local time).

@@ -48,6 +48,30 @@
         "chatSessionId": "sess_216d214f-8a7d-4d23-9ae1-8601d8f48cad",
         "timestamp": 1794244934974
       }
+    ],
+    "4.1 Property test P7: idempotence of duplicate events.": [
+      {
+        "executionId": "fb2209d6-9f3b-4421-9341-d28d74230a45",
+        "chatSessionId": "sess_ab062f78-1d93-4c59-8ff0-3075dfad3f06",
+        "timestamp": 1794318536846
+      },
+      {
+        "executionId": "fb2209d6-9f3b-4421-9341-d28d74230a45",
+        "chatSessionId": "sess_ab062f78-1d93-4c59-8ff0-3075dfad3f06",
+        "timestamp": 1794318745914
+      },
+      {
+        "executionId": "8909befa-5c52-4d0d-b7d9-4d4aca51c3c4",
+        "chatSessionId": "sess_ab062f78-1d93-4c59-8ff0-3075dfad3f06",
+        "timestamp": 1794319620184
+      }
+    ],
+    "4. Sessions": [
+      {
+        "executionId": "fb2209d6-9f3b-4421-9341-d28d74230a45",
+        "chatSessionId": "sess_ab062f78-1d93-4c59-8ff0-3075dfad3f06",
+        "timestamp": 1794318745977
+      }
     ]
   }
 }

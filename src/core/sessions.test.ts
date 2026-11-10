@@ -1,0 +1,304 @@
+import { describe, expect, it } from 'vitest';
+import { applyGameSignal, closeSessionsForGame, findOpenSession, openSessions } from './sessions';
+import type { Game, Session } from './types';
+
+const games: Game[] = [
+  { id: 'a', name: 'A', source: 'manual', executable: 'a.exe' },
+  { id: 'b', name: 'B', source: 'manual', executable: 'b.exe' },
+];
+
+function counter(): () => string {
+  let n = 0;
+  return () => `s${++n}`;
+}
+
+const start = (gameId: string, at: number) => ({ type: 'GameStarted' as const, gameId, at });
+const stop = (gameId: string, at: number) => ({ type: 'GameStopped' as const, gameId, at });
+
+const session = (id: string, gameId: string, startedAt: number, endedAt: number | null, lastSeenAt = endedAt ?? startedAt): Session => ({
+  id,
+  gameId,
+  startedAt,
+  endedAt,
+  lastSeenAt,
+});
+
+describe('sessions (R3)', () => {
+  it('R3.1 opens a session at the event time for a known game', () => {
+    const r = applyGameSignal([], games, start('a', 1000), counter());
+    expect(r.warnings).toEqual([]);
+    expect(r.sessions).toEqual([
+      { id: 's1', gameId: 'a', startedAt: 1000, endedAt: null, lastSeenAt: 1000 },
+    ]);
+  });
+
+  it('R3.2 closes the open session at the event time', () => {
+    const ids = counter();
+    const s1 = applyGameSignal([], games, start('a', 1000), ids).sessions;
+    const r = applyGameSignal(s1, games, stop('a', 5000), ids);
+    expect(r.sessions).toHaveLength(1);
+    expect(r.sessions[0]).toMatchObject({ startedAt: 1000, endedAt: 5000, lastSeenAt: 5000 });
+    expect(openSessions(r.sessions)).toEqual([]);
+  });
+
+  it('R3.3 ignores a duplicate start and returns the same array', () => {
+    const ids = counter();
+    const s1 = applyGameSignal([], games, start('a', 1000), ids).sessions;
+    const r = applyGameSignal(s1, games, start('a', 2000), ids);
+    expect(r.sessions).toBe(s1);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('R3.4 ignores a stop without an open session and returns the same array', () => {
+    const empty: Session[] = [];
+    const r = applyGameSignal(empty, games, stop('a', 1000), counter());
+    expect(r.sessions).toBe(empty);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('R3.4 ignores a stop without an open session when other sessions exist', () => {
+    const existing = [session('x', 'b', 100, null)];
+    const r = applyGameSignal(existing, games, stop('a', 1000), counter());
+    expect(r.sessions).toBe(existing);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('R3.5 ignores events for unknown games and warns', () => {
+    for (const ev of [start('zzz', 1), stop('zzz', 2)]) {
+      const empty: Session[] = [];
+      const r = applyGameSignal(empty, games, ev, counter());
+      expect(r.sessions).toBe(empty);
+      expect(r.warnings).toHaveLength(1);
+      expect(r.warnings[0]).toMatchObject({ type: 'Warning', code: 'UNKNOWN_GAME' });
+    }
+  });
+
+  it('R3.5 leaves a non-empty session list unchanged for unknown games', () => {
+    const existing = [session('x', 'a', 100, null), session('y', 'b', 50, 80)];
+    for (const ev of [start('zzz', 500), stop('zzz', 500)]) {
+      const r = applyGameSignal(existing, games, ev, counter());
+      expect(r.sessions).toBe(existing);
+      expect(r.warnings[0]).toMatchObject({ code: 'UNKNOWN_GAME' });
+    }
+  });
+
+  it('R3.6 keeps a separate session per game when several run at once', () => {
+    const ids = counter();
+    let s: readonly Session[] = [];
+    s = applyGameSignal(s, games, start('a', 1000), ids).sessions;
+    s = applyGameSignal(s, games, start('b', 2000), ids).sessions;
+    expect(openSessions(s)).toHaveLength(2);
+    s = applyGameSignal(s, games, stop('a', 3000), ids).sessions;
+    expect(findOpenSession(s, 'a')).toBeUndefined();
+    expect(findOpenSession(s, 'b')).toBeDefined();
+    expect(s.find((x) => x.gameId === 'b')?.endedAt).toBeNull();
+  });
+
+  it('allows a new session after a previous one closed', () => {
+    const ids = counter();
+    let s: readonly Session[] = [];
+    s = applyGameSignal(s, games, start('a', 1000), ids).sessions;
+    s = applyGameSignal(s, games, stop('a', 2000), ids).sessions;
+    s = applyGameSignal(s, games, start('a', 3000), ids).sessions;
+    expect(s).toHaveLength(2);
+    expect(openSessions(s)).toHaveLength(1);
+  });
+
+  it('clamps an out-of-order stop to the start and sets lastSeenAt', () => {
+    const ids = counter();
+    const s1 = applyGameSignal([], games, start('a', 5000), ids).sessions;
+    const r = applyGameSignal(s1, games, stop('a', 1000), ids);
+    expect(r.sessions[0]).toEqual({
+      id: 's1',
+      gameId: 'a',
+      startedAt: 5000,
+      endedAt: 5000,
+      lastSeenAt: 5000,
+    });
+  });
+
+  it('keeps a lastSeenAt that is already later than the stop time', () => {
+    const open = session('x', 'a', 1000, null, 9000);
+    const r = applyGameSignal([open], games, stop('a', 4000), counter());
+    expect(r.sessions[0]).toEqual({ ...open, endedAt: 4000, lastSeenAt: 9000 });
+  });
+
+  it('does not consume an id for ignored events', () => {
+    let calls = 0;
+    const ids = () => `s${++calls}`;
+    const s1 = applyGameSignal([], games, start('a', 1000), ids).sessions;
+    applyGameSignal(s1, games, start('a', 2000), ids); // duplicate start
+    applyGameSignal(s1, games, stop('b', 2000), ids); // stop without open session
+    applyGameSignal(s1, games, start('zzz', 2000), ids); // unknown game
+    applyGameSignal(s1, games, start('b', Number.NaN), ids); // invalid event
+    expect(calls).toBe(1);
+  });
+
+  it('keeps the original start time when a duplicate start arrives later', () => {
+    const ids = counter();
+    const s1 = applyGameSignal([], games, start('a', 1000), ids).sessions;
+    const s2 = applyGameSignal(s1, games, start('a', 9000), ids).sessions;
+    expect(s2[0]).toMatchObject({ startedAt: 1000, endedAt: null });
+  });
+
+  it('allows a zero-length session (stop at the same instant as start)', () => {
+    const ids = counter();
+    const s1 = applyGameSignal([], games, start('a', 1000), ids).sessions;
+    const r = applyGameSignal(s1, games, stop('a', 1000), ids);
+    expect(r.sessions[0]).toMatchObject({ startedAt: 1000, endedAt: 1000 });
+  });
+
+  it('a duplicate stop does not change an already closed session', () => {
+    const ids = counter();
+    let s: readonly Session[] = [];
+    s = applyGameSignal(s, games, start('a', 1000), ids).sessions;
+    s = applyGameSignal(s, games, stop('a', 2000), ids).sessions;
+    const r = applyGameSignal(s, games, stop('a', 9000), ids);
+    expect(r.sessions).toBe(s);
+    expect(r.sessions[0]?.endedAt).toBe(2000);
+  });
+
+  it("stopping one game leaves the other game's closed history untouched", () => {
+    const ids = counter();
+    let s: readonly Session[] = [];
+    s = applyGameSignal(s, games, start('a', 1000), ids).sessions;
+    s = applyGameSignal(s, games, stop('a', 2000), ids).sessions;
+    s = applyGameSignal(s, games, start('b', 3000), ids).sessions;
+    s = applyGameSignal(s, games, stop('b', 4000), ids).sessions;
+    expect(s.map((x) => [x.gameId, x.startedAt, x.endedAt])).toEqual([
+      ['a', 1000, 2000],
+      ['b', 3000, 4000],
+    ]);
+  });
+
+  it('does not mutate the input array', () => {
+    const ids = counter();
+    const s1 = applyGameSignal([], games, start('a', 1000), ids).sessions;
+    const frozen = Object.freeze([...s1]);
+    expect(() => applyGameSignal(frozen, games, stop('a', 2000), ids)).not.toThrow();
+    expect(frozen[0]?.endedAt).toBeNull();
+  });
+});
+
+describe('invalid input', () => {
+  it.each([Number.NaN, -1, 1.5, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    'ignores timestamp %s with INVALID_EVENT and the same array',
+    (at) => {
+      const existing = [session('x', 'a', 100, null)];
+      for (const ev of [start('b', at), stop('a', at)]) {
+        const r = applyGameSignal(existing, games, ev, counter());
+        expect(r.sessions).toBe(existing);
+        expect(r.warnings).toHaveLength(1);
+        expect(r.warnings[0]).toMatchObject({ type: 'Warning', code: 'INVALID_EVENT' });
+      }
+    },
+  );
+
+  it('validates the timestamp before the unknown-game check', () => {
+    const r = applyGameSignal([], games, start('zzz', Number.NaN), counter());
+    expect(r.warnings.map((w) => w.code)).toEqual(['INVALID_EVENT']);
+  });
+
+  it('accepts 0 and large safe integers as timestamps', () => {
+    const r = applyGameSignal([], games, start('a', 0), counter());
+    expect(r.warnings).toEqual([]);
+    expect(r.sessions).toHaveLength(1);
+    const r2 = applyGameSignal([], games, start('a', Number.MAX_SAFE_INTEGER), counter());
+    expect(r2.sessions).toHaveLength(1);
+  });
+
+  it('rejects an open whose generated id already exists', () => {
+    const existing = [session('dup', 'b', 100, 200)];
+    const r = applyGameSignal(existing, games, start('a', 500), () => 'dup');
+    expect(r.sessions).toBe(existing);
+    expect(r.warnings).toHaveLength(1);
+    expect(r.warnings[0]).toMatchObject({ type: 'Warning', code: 'ID_COLLISION' });
+  });
+});
+
+describe('orphaned sessions (R3.7)', () => {
+  it('stop for a game removed from the library closes its open session without a warning', () => {
+    const open = session('x', 'gone', 1000, null);
+    const r = applyGameSignal([open], games, stop('gone', 4000), counter());
+    expect(r.warnings).toEqual([]);
+    expect(r.sessions).toEqual([{ ...open, endedAt: 4000, lastSeenAt: 4000 }]);
+  });
+
+  it('stop for an unknown game with no open session warns UNKNOWN_GAME', () => {
+    const existing = [session('x', 'a', 100, 200)];
+    const r = applyGameSignal(existing, games, stop('gone', 4000), counter());
+    expect(r.sessions).toBe(existing);
+    expect(r.warnings[0]).toMatchObject({ code: 'UNKNOWN_GAME' });
+  });
+
+  it('start for an unknown game still warns and is ignored', () => {
+    const existing = [session('x', 'gone', 100, null)];
+    const r = applyGameSignal(existing, games, start('gone', 400), counter());
+    expect(r.sessions).toBe(existing);
+    expect(r.warnings[0]).toMatchObject({ code: 'UNKNOWN_GAME' });
+  });
+
+  describe('closeSessionsForGame', () => {
+    it('closes all open sessions of that game only', () => {
+      const input = [
+        session('1', 'a', 100, 150),
+        session('2', 'a', 200, null),
+        session('3', 'a', 250, null),
+        session('4', 'b', 120, null),
+      ];
+      const r = closeSessionsForGame(input, 'a', 1000);
+      expect(r.warnings).toEqual([]);
+      expect(r.sessions).toEqual([
+        input[0],
+        { ...input[1], endedAt: 1000, lastSeenAt: 1000 },
+        { ...input[2], endedAt: 1000, lastSeenAt: 1000 },
+        input[3],
+      ]);
+      expect(r.sessions[0]).toBe(input[0]);
+      expect(r.sessions[3]).toBe(input[3]);
+    });
+
+    it('clamps to startedAt and keeps a later lastSeenAt', () => {
+      const input = [session('1', 'a', 5000, null, 7000), session('2', 'a', 6000, null)];
+      const r = closeSessionsForGame(input, 'a', 1000);
+      expect(r.sessions).toEqual([
+        { ...input[0], endedAt: 5000, lastSeenAt: 7000 },
+        { ...input[1], endedAt: 6000, lastSeenAt: 6000 },
+      ]);
+    });
+
+    it('returns the same array when nothing is open for the game', () => {
+      const input = [session('1', 'a', 100, 150), session('2', 'b', 100, null)];
+      const r = closeSessionsForGame(input, 'a', 1000);
+      expect(r.sessions).toBe(input);
+      expect(r.warnings).toEqual([]);
+      expect(closeSessionsForGame([], 'a', 1000).warnings).toEqual([]);
+    });
+
+    it.each([Number.NaN, -5, 2.5, Number.POSITIVE_INFINITY])(
+      'treats invalid time %s as INVALID_EVENT and changes nothing',
+      (at) => {
+        const input = [session('1', 'a', 100, null)];
+        const r = closeSessionsForGame(input, 'a', at);
+        expect(r.sessions).toBe(input);
+        expect(r.warnings[0]).toMatchObject({ code: 'INVALID_EVENT' });
+      },
+    );
+
+    it('does not mutate its input', () => {
+      const input = Object.freeze([Object.freeze(session('1', 'a', 100, null))]);
+      expect(() => closeSessionsForGame(input, 'a', 500)).not.toThrow();
+      expect(input[0]?.endedAt).toBeNull();
+    });
+  });
+});
+
+describe('findOpenSession', () => {
+  it('returns undefined for a game with no sessions', () => {
+    expect(findOpenSession([session('1', 'a', 1, null)], 'missing')).toBeUndefined();
+  });
+
+  it('returns undefined when the only session is closed', () => {
+    expect(findOpenSession([session('1', 'a', 1, 2)], 'a')).toBeUndefined();
+  });
+});

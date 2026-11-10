@@ -50,6 +50,7 @@ All requirements use the pattern: WHEN <event> THE SYSTEM SHALL <behavior>.
 4. WHEN a `GameStopped` event arrives for a game with no open session THE SYSTEM SHALL ignore it.
 5. WHEN events arrive for an unknown game id THE SYSTEM SHALL ignore them and report a non-fatal warning.
 6. WHEN two or more games run at the same time THE SYSTEM SHALL keep a separate session per game.
+7. WHEN a game is removed from the library THE SYSTEM SHALL close its open sessions at the removal time and keep the sessions.
 
 ### R4: Play totals
 **User story:** As a player, I want to see how much I played today and this week.
