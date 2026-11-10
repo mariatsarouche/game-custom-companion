@@ -13,3 +13,5 @@ Applies to every task, spec or not.
 7. Never commit. I commit after reviewing. One commit per reviewed step or task.
 8. Never tick tasks in tasks.md unless I say the task is verified.
 9. If something is not in the spec or the request, say so and ask. Do not add extras.
+10. Never report a step as done from memory or from a subagent's summary. Verify on disk first and paste the raw output: git status, git diff --stat, a grep for the new names, and the npm test
+summary. If the files do not match the report, say so plainly.
