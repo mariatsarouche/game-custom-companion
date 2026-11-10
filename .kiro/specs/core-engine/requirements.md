@@ -10,6 +10,8 @@ All requirements use the pattern: WHEN <event> THE SYSTEM SHALL <behavior>.
 
 ## Glossary
 - **Game**: an entry in the local library, with a source (`manual` or `steam`).
+- **Removed game**: a game the user removed. It stays in the library with `removedAt` set (archived),
+  keeps its id and its sessions, and is excluded from active games.
 - **Session**: one continuous run of one game, from start to stop.
 - **Play interval**: a time span during which at least one game was running (overlaps are merged).
 - **Break**: a gap with no game running that lasts at least `breakMinutes`.
@@ -26,10 +28,16 @@ All requirements use the pattern: WHEN <event> THE SYSTEM SHALL <behavior>.
 
 1. WHEN the user adds a manual game with a non-empty name and an executable name THE SYSTEM SHALL store it with a unique id and source `manual`.
 2. WHEN the user adds a manual game with an empty name or empty executable THE SYSTEM SHALL reject it with a validation error and leave the library unchanged.
-3. WHEN the user edits or removes a game THE SYSTEM SHALL update the library and keep that game's past sessions in the history.
+3. WHEN the user edits a game THE SYSTEM SHALL update the library and keep that game's past sessions in the history.
+   IF the game is removed THEN THE SYSTEM SHALL reject the edit.
+   WHEN the user removes a game THE SYSTEM SHALL archive it (set `removedAt`) instead of deleting it, and keep its past sessions in the history.
 4. WHEN a game with source `steam` is added with a valid positive `steamAppId` THE SYSTEM SHALL store it and treat it like any other game for tracking.
    IF the `steamAppId` is missing or not a positive integer THEN THE SYSTEM SHALL reject it with a validation error and leave the library unchanged.
-5. IF two games share the same executable name THEN THE SYSTEM SHALL still keep them as separate entries and report the conflict to the caller.
+5. IF two active games share the same executable name (compared trimmed and case-insensitively) THEN THE SYSTEM SHALL still keep them as separate entries and report the conflict to the caller. Removed games are ignored in this check.
+6. WHEN the user adds a game that matches a removed game (same executable, or same `steamAppId`) and no active game matches THE SYSTEM SHALL NOT create a new game or consume an id, and SHALL return a `MATCHES_REMOVED` result containing the removed game (the most recently removed one if several match).
+   IF an active game also matches THEN THE SYSTEM SHALL add the game normally and report the conflict as in R1.5, ignoring the removed match.
+7. WHEN the user restores a removed game, with optional edits, THE SYSTEM SHALL clear `removedAt`, keep the same id so past sessions reattach, ignore any `id` or `removedAt` in the edits, validate the edited game as a whole, and report conflicts against active games only.
+   IF the game is active, the id is unknown, or the edits are invalid THEN THE SYSTEM SHALL return an error and the game SHALL stay removed.
 
 ### R2: Deterministic time and randomness
 **User story:** As a developer, I want all time and randomness to come from injectable sources, so that tests and the web demo can control them.
@@ -48,9 +56,13 @@ All requirements use the pattern: WHEN <event> THE SYSTEM SHALL <behavior>.
 2. WHEN a `GameStopped` event arrives for a game with an open session THE SYSTEM SHALL close the session at the event time.
 3. WHEN a `GameStarted` event arrives for a game that already has an open session THE SYSTEM SHALL ignore it (idempotent).
 4. WHEN a `GameStopped` event arrives for a game with no open session THE SYSTEM SHALL ignore it.
-5. WHEN events arrive for an unknown game id THE SYSTEM SHALL ignore them and report a non-fatal warning.
+5. WHEN a `GameStarted` event arrives for an unknown or removed game THE SYSTEM SHALL ignore it and report a non-fatal `UNKNOWN_GAME` warning.
+   WHEN a `GameStopped` event arrives for an unknown or removed game THE SYSTEM SHALL close its open session if it has one, without a warning, and otherwise ignore it with an `UNKNOWN_GAME` warning.
 6. WHEN two or more games run at the same time THE SYSTEM SHALL keep a separate session per game.
 7. WHEN a game is removed from the library THE SYSTEM SHALL close its open sessions at the removal time and keep the sessions.
+8. WHEN an event has a timestamp that is not a non-negative integer THE SYSTEM SHALL ignore it, leave the sessions unchanged, and report an `INVALID_EVENT` warning.
+9. WHEN a generated session id already exists THE SYSTEM SHALL NOT open the session and SHALL report an `ID_COLLISION` warning.
+10. WHEN a `GameStopped` time is earlier than the session start THE SYSTEM SHALL close the session at its start time.
 
 ### R4: Play totals
 **User story:** As a player, I want to see how much I played today and this week.
@@ -61,6 +73,7 @@ All requirements use the pattern: WHEN <event> THE SYSTEM SHALL <behavior>.
 4. THE SYSTEM SHALL determine day and week boundaries with an injectable local-time function (so tests do not depend on the machine timezone). A week starts on Monday (local time).
 5. THE SYSTEM SHALL never return a negative total, whatever order events arrive in.
 6. THE SYSTEM SHALL include the time of a still-open session up to the current clock time.
+7. THE SYSTEM SHALL include sessions of removed games in the day, week and overall totals, and in per-game totals.
 
 ### R5: Suspend and crash recovery
 **User story:** As a player, I want my totals to stay correct if my computer sleeps or the app crashes.
@@ -111,6 +124,7 @@ All requirements use the pattern: WHEN <event> THE SYSTEM SHALL <behavior>.
 3. IF saved data is corrupt or invalid THEN THE SYSTEM SHALL keep a backup copy of it, start with defaults, and report a non-fatal warning.
 4. IF saving fails THEN THE SYSTEM SHALL keep running in memory and retry on the next change.
 5. THE SYSTEM SHALL keep history bounded: sessions older than 90 days are summarised into daily totals.
+   The same compaction SHALL drop removed games that have no remaining sessions. Saved data keeps removed games, and `removedAt` is optional in the schema.
 6. IF saved data references a missing or renamed pack id THEN THE SYSTEM SHALL fall back to a default pack and keep running.
 
 ### R11: Engine interface and demo support

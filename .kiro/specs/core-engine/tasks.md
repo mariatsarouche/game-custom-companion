@@ -38,11 +38,12 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - Unit tests for `SimulatedClock`.
   - _Requirements: R2.1, R2.2, R2.4_
 
-- [x] 3. Game library
+- [-] 3. Game library
   - Implement add, edit, and remove with validation (non-empty name, executable required for manual games, positive integer steamAppId required for steam games; reject invalid input and leave the library unchanged).
   - Generate ids through an injected id function.
   - Unit tests for valid and invalid input, and for shared executables.
-  - _Requirements: R1.1-R1.5_
+  - Note (soft-delete change): `Game.removedAt` is set by `removeGame` instead of deleting; add `activeGames(library)`; `removeGame(library, id, at)` returns `{ ok: true, library, game } | { ok: false, errors }`; `addGame` returns `MATCHES_REMOVED` (with the removed game) when only a removed game matches; add `restoreGame(library, id, overrides?)`; update existing library tests accordingly.
+  - _Requirements: R1.1-R1.7_
 
 - [x] 4. Sessions
   - Implement open and close from `GameStarted` / `GameStopped` with idempotent handling and unknown-game warnings.
@@ -51,12 +52,13 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - Handle bad input: invalid timestamps give an `INVALID_EVENT` warning, id collisions give `ID_COLLISION`, and every ignored event returns the same `sessions` array reference.
   - Unit tests for every acceptance criterion in R3.
   - [x] 4.1 Property test P7: idempotence of duplicate events.
-  - _Requirements: R3.1-R3.7_
+  - _Requirements: R3.1-R3.10_
 
 - [ ] 5. Play totals
   - Implement interval conversion, merging (union), clipping to days, and week totals using `LocalTime` (week starts Monday, local time).
   - Include still-open sessions up to `now`; clamp negative durations to 0.
   - Unit tests: overlap, midnight crossing, week boundary, open sessions.
+  - Note: sessions of removed games still count in day, week and overall totals. The per-game breakdown includes removed games, marked as removed.
   - [ ] 5.1 Property tests P4 (non-negative), P5 (union lower bound: overall >= largest per-game), P6 (midnight conservation).
   - _Requirements: R4.1-R4.6_
 
@@ -92,6 +94,7 @@ Work through these tasks in order. After each task: run the tests and typecheck,
 - [ ] 11. Persistence
   - Define the zod schema with `schemaVersion`; implement load, save, backup-on-corruption, retry on save failure, missing/renamed pack fallback, and 90-day compaction.
   - In-memory `Storage` implementation for tests.
+  - Note: the zod schema has optional `removedAt`. Saved data keeps removed games. Compaction drops removed games with no remaining sessions.
   - Unit tests for corrupt data, save failure, and missing pack id.
   - [ ] 11.1 Property test P8: save/load round-trip.
   - _Requirements: R10.1-R10.6_
@@ -99,6 +102,7 @@ Work through these tasks in order. After each task: run the tests and typecheck,
 - [ ] 12. Engine
   - Compose everything into `createEngine({ clock, rng, storage, localTime, ids, config })` with `dispatch`, `tick`, `getSnapshot`, `subscribe`, and outgoing events.
   - Integration tests: a full evening of play in a few lines using the simulated clock.
+  - Note: on `GameRemoved` the engine calls `removeGame` and `closeSessionsForGame` in the same dispatch. Process watching and conflict checks use `activeGames`. The UI offers restore on `MATCHES_REMOVED`.
   - [ ] 12.1 Property test P11: determinism over random event sequences (same clock + seed).
   - _Requirements: R11.1-R11.4, R12.1-R12.2_
 

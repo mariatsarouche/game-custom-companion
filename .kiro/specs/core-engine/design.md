@@ -28,6 +28,7 @@ export interface Game {
   source: GameSource;
   executable?: string;   // required for manual games
   steamAppId?: number;   // required for steam games
+  removedAt?: Ms;        // set when archived by removal
 }
 
 export interface Session {
@@ -84,6 +85,8 @@ Ports (interfaces only): `Storage` (`load(): Promise<string | null>`, `save(data
 `backup(data: string): Promise<void>`), `LocalTime` (`dayStart(t: Ms): Ms`, `weekStart(t: Ms): Ms`),
 plus the `Clock` above. Engine tuning values (`maxTickGapSeconds`, `ackWindowMinutes`) live in an `EngineConfig` object passed to `createEngine`, kept separate from user-facing `Goals`. Randomness uses a seedable `Rng` (`next(): number`) defined in `src/core/rng.ts`
 with a deterministic implementation, so core stays pure and reproducible.
+
+`GameRemoved` calls `removeGame(library, id, at)` and `closeSessionsForGame(sessions, id, at)` in the same dispatch.
 
 ## Key algorithms
 
@@ -145,11 +148,18 @@ reminder emitted on the same tick (no circularity). A break resets continuous pl
 - On invalid data: call `Storage.backup(raw)`, start with defaults, emit `Warning('STORAGE_CORRUPT')`.
 - A reference to a missing or renamed pack id falls back to a default pack, emit `Warning('MISSING_PACK')`.
 - Sessions older than 90 days are folded into a `dailyTotals` map.
+- The same 90-day compaction (Task 11) drops removed games (`removedAt` set) that have no remaining sessions.
+- The library keeps removed games. `activeGames(library)` returns the games without `removedAt`, and conflict checks, process watching and the UI use it.
 
 ## Error handling
 | Situation | Behavior |
 |---|---|
 | Event for unknown game | Ignore, emit `Warning('UNKNOWN_GAME')` |
+| Event with an invalid timestamp | Ignore, return the same sessions, `Warning('INVALID_EVENT')` |
+| Generated session id already exists | Do not open, `Warning('ID_COLLISION')` |
+| Start for a removed game | Ignore, `Warning('UNKNOWN_GAME')` |
+| Stop for a removed game | Close its open session without a warning; if none is open, `Warning('UNKNOWN_GAME')` |
+| Re-add matching a removed game | Return `MATCHES_REMOVED` with the removed game, no new game |
 | Duplicate start/stop | Ignore (idempotent) |
 | Invalid goals | Reject, keep previous, emit `Warning('INVALID_GOALS')` |
 | Corrupt saved data | Backup, defaults, `Warning('STORAGE_CORRUPT')` |
