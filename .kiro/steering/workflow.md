@@ -1,0 +1,15 @@
+# Working Agreement: step by step, validate, stop
+
+Applies to every task, spec or not.
+
+1. Break the work into small steps before writing code. List the steps and wait for my OK.
+2. Do ONE step at a time. Each step = code + its tests together.
+3. After each step: run npm test, npm run typecheck and npm run lint. Report the result and the
+   test count. List every file changed (git diff --stat).
+4. Verify the step against its acceptance criteria one by one. A passing command alone is not
+   proof. Say which criteria are covered by which tests.
+5. STOP after each step and wait for my "continue". Never start the next step on your own.
+6. Surface design decisions before implementing and wait for my answer. Offer a default.
+7. Never commit. I commit after reviewing. One commit per reviewed step or task.
+8. Never tick tasks in tasks.md unless I say the task is verified.
+9. If something is not in the spec or the request, say so and ask. Do not add extras.
