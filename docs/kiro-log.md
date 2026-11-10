@@ -256,7 +256,7 @@ id reuse).
   generator that never produced bad timestamps. The table was the useful part, not the green run.
 - First delivery: the task agent made design calls (clamp, warning style) without pausing. Noted.
 
-**Decision: soft delete for games instead of hard delete [Kiro IDE proposed, I decided].**
+**Decision: soft delete for games instead of hard delete [I proposed it, Kiro Web assessed it, I decided; the IDE had recommended close-on-removal].**
 - Hard delete would shrink today's totals and could drop the tier mid-evening. A warning alone
   leaves a session open forever. Chosen: archive the game (`removedAt`), keep it and its sessions.
 - Eight design decisions surfaced with defaults; I approved all defaults:
