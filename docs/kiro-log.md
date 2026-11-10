@@ -1,4 +1,11 @@
 # Kiro Log
+
+## Status at a glance (Nov 10)
+- Done: Tasks 1, 2, 4, 6. In progress: Task 3 (soft delete, steps 3-6). Next: Task 5 (play totals).
+- Open: Task 1's check against imports from outside src/core is not in eslint.config.js yet.
+- 154 tests passing, including property tests P7 and P11. Typecheck and lint clean.
+- Gate: core-v1 by Nov 15.
+
 ## Authorship key
 This project uses two Kiro surfaces, and each log entry is tagged with the one that wrote it.
 - **[Kiro Web]**: planning, scope, schedule, rules review, prompts and review of IDE output.
@@ -107,7 +114,7 @@ Start building: scaffold the project, then core types + Clock/Rng, library, sess
 - Created `.kiro/steering/scope.md` as the locked scope + fallback ladder (steers Kiro IDE, doubles
   as write-up evidence).
 
-**Task 1 — project scaffolding (DONE):**
+**Task 1 — project scaffolding (DONE, except the src/core import check; see Nov 9):**
 - Scaffolded Vite + React 19 + TypeScript (strict) with ESLint.
 - Recovered from a nested-folder + broken-`package.json` mess (hoisted the good scaffold to repo
   root, deleted the damaged duplicate). Lesson: commit after every working step.
@@ -136,7 +143,9 @@ implement SystemClock, SimulatedClock, and seedable Rng (src/core/rng.ts) with u
 
 **Still open from Task 1:** ESLint purity rule for src/core (no Date.now/new Date/Math.random,
 no imports outside src/core).
-Update: the ban on Date.now, new Date and Math.random in src/core is done (clock.ts and rng.ts exempted by path). The check against imports from outside src/core is NOT in eslint.config.js yet. Open item.
+  Update: the ban on Date.now, new Date and Math.random in src/core is done (clock.ts and rng.ts
+  exempted by path). The check against imports from outside src/core is NOT in eslint.config.js yet.
+  Open item.
 
 Web reviewed the IDE's clock tests with an investigation prompt. Result: the exact error string
 matched, a negative advance did not mutate state, and fractional or negative inputs were
@@ -295,7 +304,8 @@ id reuse).
 
 **Next:** soft delete Steps 3-6: conflicts skip removed games and edit rejects them (3);
 `MATCHES_REMOVED` in addGame (4); `restoreGame` (5); sessions treat removed games as unknown on
-start (6). Then Task 5 (Play totals).
+start (6). Then Task 5 (Play totals). Trigger: if Task 5 has not started by Nov 12, park soft
+delete steps 4-5 (the re-add prompt and restore) until after core-v1.
 
 **Commits today:** 8f2b1ef Task 4, 665ed8e working agreement, 96ab746 spec (soft delete),
 b92d38b evidence rule, 156fc0b soft delete step 2.
