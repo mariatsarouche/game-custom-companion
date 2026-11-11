@@ -31,22 +31,21 @@ What Kiro Web contributed:
 
 ## Usage and efficiency
 
-| Date | Surface | Work | Estimated hours | Actual hours | Credits used | Output |
-|---|---|---|---|---|---|---|
-| 2026-11-06 | Kiro IDE | Steering docs + core-engine spec | n/a | n/a | ~33 (planning estimate by Kiro Web, not in the repo), planning + first spec combined (as of Nov 8 night) | Validated spec at `.kiro/specs/core-engine/`; commit 65c1880 |
-| 2026-11-08 | Kiro Web | Planning + Task 1 (scaffolding) | Task 1: 1.5-3 | n/a | Planning: in the ~33 above. Task 1: n/a | Build passed (tsc -b); the typecheck script checked 0 files until the fix; commit b1b9167 |
-| 2026-11-09 | Kiro IDE | Task 1 finish + Task 2 (core types and ports) | Task 2: 1.5-2.5 | n/a | n/a | Task 2: 24 tests green; commits b73d99d, 1a7cdcf, 6e181be, 04edaff, 6c7ab2d |
-| 2026-11-09 | Kiro IDE | Tasks 6 (Goals) and 3 (Game library) | Task 6: 0.5-1; Task 3: 1-2 | n/a | n/a | 66 then 96 tests passing; commits 0b4fdda (Task 6), 307662e (Task 3) |
-| 2026-11-09 | Kiro Web | Scaffold snippets (entry points), prompts for clocks, RNG and wave 3, review of clock and RNG tests | n/a | n/a | n/a | No repo changes. Decisions the IDE implemented: integer guards on the clock, permissive RNG seed |
-| 2026-11-10 | Kiro IDE | Task 4 (Sessions) + review | Task 4: 1.5-2.5 | n/a | n/a | 137 tests passing; commit 8f2b1ef |
-| 2026-11-10 | Kiro IDE | Soft delete steps 1-2 | 1.5-2.5 (whole change) | n/a | n/a | 154 tests passing; commits 96ab746 (spec), 156fc0b (step 2) |
-| 2026-11-10 | Kiro Web | Review prompts (requirement-to-test table, P7 generator check, spec-vs-code check), soft delete assessment, step prompts | n/a | n/a | n/a | Found four behaviors with no code and one helper under a different name in Task 4, and two reports that did not match the disk |
-| 2026-11-10 | Both | Log and process work | n/a | n/a | n/a | Working agreement commits 665ed8e, b92d38b |
+| Date | Surface | Work | Output |
+|---|---|---|---|
+| 2026-11-06 | Kiro IDE | Steering docs + core-engine spec | Validated spec at `.kiro/specs/core-engine/`; commit 65c1880 |
+| 2026-11-08 | Kiro Web | Planning + Task 1 (scaffolding) | Build passed (tsc -b); the typecheck script checked 0 files until the fix; commit b1b9167 |
+| 2026-11-09 | Kiro IDE | Task 1 finish + Task 2 (core types and ports) | Task 2: 24 tests green; commits b73d99d, 1a7cdcf, 6e181be, 04edaff, 6c7ab2d |
+| 2026-11-09 | Kiro IDE | Tasks 6 (Goals) and 3 (Game library) | 66 then 96 tests passing; commits 0b4fdda (Task 6), 307662e (Task 3) |
+| 2026-11-09 | Kiro Web | Scaffold snippets (entry points), prompts for clocks, RNG and wave 3, review of clock and RNG tests | No repo changes. Decisions the IDE implemented: integer guards on the clock, permissive RNG seed |
+| 2026-11-10 | Kiro IDE | Task 4 (Sessions) + review | 137 tests passing; commit 8f2b1ef |
+| 2026-11-10 | Kiro IDE | Soft delete steps 1-2 | 154 tests passing; commits 96ab746 (spec), 156fc0b (step 2) |
+| 2026-11-10 | Kiro Web | Review prompts (requirement-to-test table, P7 generator check, spec-vs-code check), soft delete assessment, step prompts | Found four behaviors with no code and one helper under a different name in Task 4, and two reports that did not match the disk |
+| 2026-11-10 | Both | Log and process work | Working agreement commits 665ed8e, b92d38b |
 
 ### How to record a session
-- At the start: note the credit balance and the time.
-- At the end: note the balance, the time, the test count and the commit hash.
-- Fill the table row the same day.
+- At the end: note the test count and the commit hash.
+- Add a row to the table the same day.
 
 ### Web vs IDE
 **Kiro Web was used for:**
@@ -58,12 +57,6 @@ What Kiro Web contributed:
 **Kiro IDE was used for:**
 - Specs, steering docs, all source code in `src/core`, all tests, and task tracking.
 - Example: Task 4 sessions with the P7 property tests, 137 tests passing (commit 8f2b1ef).
-
-### Milestone rollups
-- core-v1: credits used so far pending / hours so far pending / tests pending
-- web demo deployed: credits used so far pending / hours so far pending / tests pending
-- dev .deb: credits used so far pending / hours so far pending / tests pending
-- submission: credits used so far pending / hours so far pending / tests pending
 
 
 ## Lessons learned
@@ -274,7 +267,6 @@ id reuse).
 - Misses: Web relayed two reports without checking the files, and once told me to commit on an
   unverified claim. It also overestimated my lead on the schedule (said two days ahead, then
   corrected to one).
-- Credits used by Web today: n/a.
 
 **Task 4 — Sessions (DONE, R3.1-R3.10, with 4.1) [Kiro IDE]. Commit 8f2b1ef (R3.8-R3.10 text was added to the spec in 96ab746).**
 - `src/core/sessions.ts`: `applyGameSignal(sessions, games, event, newId)` returns
