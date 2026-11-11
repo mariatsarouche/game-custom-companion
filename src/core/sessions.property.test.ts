@@ -6,10 +6,11 @@ import type { Game, Session } from './types';
 const games: Game[] = [
   { id: 'a', name: 'A', source: 'manual', executable: 'a.exe' },
   { id: 'b', name: 'B', source: 'manual', executable: 'b.exe' },
+  { id: 'r', name: 'R', source: 'manual', executable: 'r.exe', removedAt: 1 },
 ];
 
 const typeArb = fc.constantFrom('GameStarted' as const, 'GameStopped' as const);
-const gameIdArb = fc.constantFrom('a', 'b', 'unknown');
+const gameIdArb = fc.constantFrom('a', 'b', 'r', 'unknown');
 
 /** Valid timestamps only: non-negative integers. */
 const validAtArb = fc.integer({ min: 0, max: 1_000_000 });
@@ -36,7 +37,7 @@ function run(events: readonly GameSignal[]): readonly Session[] {
 const isCleanTime = (t: number) => Number.isInteger(t) && t >= 0;
 
 describe('sessions properties', () => {
-  /** P7: dispatching the same start/stop twice equals once. **Validates: Requirements 3.3, 3.4** */
+  /** P7: dispatching the same start/stop twice equals once (generators include a removed game: R3.5, R3.7). **Validates: Requirements 3.3, 3.4** */
   it('P7: duplicate events are idempotent', () => {
     fc.assert(
       fc.property(fc.array(signalArb, { maxLength: 20 }), signalArb, (prefix, event) => {
@@ -82,7 +83,7 @@ describe('sessions properties', () => {
         for (const s of sessions) {
           if (s.endedAt === null) openPerGame.set(s.gameId, (openPerGame.get(s.gameId) ?? 0) + 1);
           else if (s.endedAt < s.startedAt) return false;
-          if (s.gameId === 'unknown') return false;
+          if (s.gameId === 'unknown' || s.gameId === 'r') return false; // removed games never open (R3.5, R3.7)
           if (!isCleanTime(s.startedAt) || !isCleanTime(s.lastSeenAt)) return false;
           if (s.endedAt !== null && !isCleanTime(s.endedAt)) return false;
         }

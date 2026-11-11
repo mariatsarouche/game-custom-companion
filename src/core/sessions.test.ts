@@ -302,3 +302,46 @@ describe('findOpenSession', () => {
     expect(findOpenSession([session('1', 'a', 1, 2)], 'a')).toBeUndefined();
   });
 });
+
+describe('removed games (R3.5, R3.7)', () => {
+  const library: Game[] = [
+    ...games,
+    { id: 'r', name: 'R', source: 'manual', executable: 'r.exe', removedAt: 50 },
+  ];
+
+  it('R3.5 start for a removed game is ignored, same array, UNKNOWN_GAME warning', () => {
+    const existing = [session('x', 'a', 100, 200)];
+    const r = applyGameSignal(existing, library, start('r', 500), counter());
+    expect(r.sessions).toBe(existing);
+    expect(r.warnings).toHaveLength(1);
+    expect(r.warnings[0]).toMatchObject({ type: 'Warning', code: 'UNKNOWN_GAME' });
+  });
+
+  it('R3.7 stop for a removed game with an open session closes it, no warning', () => {
+    const open = session('x', 'r', 100, null);
+    const r = applyGameSignal([open], library, stop('r', 900), counter());
+    expect(r.sessions).toEqual([session('x', 'r', 100, 900)]);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('R3.5 stop for a removed game with no open session is ignored, same array, UNKNOWN_GAME warning', () => {
+    const existing = [session('x', 'r', 100, 200)];
+    const r = applyGameSignal(existing, library, stop('r', 900), counter());
+    expect(r.sessions).toBe(existing);
+    expect(r.warnings[0]).toMatchObject({ code: 'UNKNOWN_GAME' });
+  });
+
+  it('R3.5 stop for an active game with no open session is ignored without a warning', () => {
+    const existing = [session('x', 'a', 100, 200)];
+    const r = applyGameSignal(existing, library, stop('a', 900), counter());
+    expect(r.sessions).toBe(existing);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('R3.7 closeSessionsForGame still closes open sessions of a removed game', () => {
+    const open = [session('x', 'r', 100, null), session('y', 'a', 100, null)];
+    const r = closeSessionsForGame(open, 'r', 700);
+    expect(r.sessions).toEqual([session('x', 'r', 100, 700), open[1]]);
+    expect(r.warnings).toEqual([]);
+  });
+});

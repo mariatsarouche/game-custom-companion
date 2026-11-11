@@ -1,3 +1,4 @@
+import { activeGames } from './library';
 import type { EngineEvent, Game, Ms, OutgoingEvent, Session } from './types';
 
 /**
@@ -88,11 +89,11 @@ export function closeSessionsForGame(
 /**
  * Apply a GameStarted / GameStopped signal.
  * - Invalid timestamp: ignored, `INVALID_EVENT` warning.
- * - Start for an unknown game: ignored, `UNKNOWN_GAME` warning (R3.5).
+ * - Start for an unknown or removed game: ignored, `UNKNOWN_GAME` warning (R3.5).
  * - Start with an open session: ignored (R3.3). Otherwise opens one (R3.1).
  *   If the generated id already exists, nothing opens (`ID_COLLISION`).
  * - Stop with an open session closes it (R3.2), even if the game has since
- *   left the library (R3.7). Stop without one is ignored (R3.4), with an
+ *   left the library or been removed (R3.7). Stop without one is ignored (R3.4), with an
  *   `UNKNOWN_GAME` warning only when the game is also unknown (R3.5).
  * A stop timestamp earlier than the start is clamped to the start, so a
  * session never has a negative duration.
@@ -105,7 +106,8 @@ export function applyGameSignal(
 ): SessionsResult {
   if (!isValidTimestamp(event.at)) return invalidTimestamp(sessions, event.type, event.at);
 
-  const known = games.some((g) => g.id === event.gameId);
+  // A removed game counts as unknown (R3.5, R3.7).
+  const known = activeGames(games).some((g) => g.id === event.gameId);
   const open = findOpenSession(sessions, event.gameId);
   const unknownGame = () =>
     warning('UNKNOWN_GAME', `${event.type} received for unknown game '${event.gameId}'`);
