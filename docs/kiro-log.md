@@ -360,3 +360,92 @@ b92d38b evidence rule, 156fc0b soft delete step 2, eacd9fc rule 11, 288a430 kiro
 typecheck fix (both Nov 11 00:05).
 **Gate:** Nov 15 core-v1 is 5 days out. Done: 1, 2, 4, 6. In progress: 3 (soft delete, 4 steps
 left). Left: 5, 7 to 14.
+
+
+### 2026-11-11 [Kiro Web] — Hook, tooling, plan review, steps A-C
+
+**What Web did:**
+- Prompted a fact-check pass over this log. It found that `npm run typecheck` had checked 0 files
+  (Lesson 4). The script was fixed (5f9cd3e) and the untracked `.vitest` cache removed (d0c6498).
+- Hook: helped debug it. My first test could not tell a silent hook from one that never fired, so a
+  log-file trace was needed. The agent-prompt hook worked (c6eb0d6). A command-hook version did not
+  reach the agent and was reverted. I am not testing hooks further.
+- Suggested `npm run verify` and `log:stub` (a4aae9e), the Tooling section (22ac59e), and the manual
+  `/review` steering command (5b51a28).
+- Reviewed the planner session's ordered plan. Proposed deferring the 90-day compaction and marking
+  fewer steps as chain-ok. Flagged the tier threshold mismatch between `tech.md` (80%) and the spec
+  (0.75) and gave the one-line fix.
+- Reviewed steps A (654a397), B (b48ab13) and C (e8b126a) from the `/review` output. Result: 166
+  tests passing, tree clean, and Task 3 still `[-]`.
+
+**Where Web was wrong:**
+- A Lesson 3 draft overclaimed and had to be corrected.
+- I assumed a command hook's output would reach the agent. It did not.
+- My first manual-save hook check was tangled with other edits and proved nothing.
+
+**Open items Web knows of:**
+- The `Storage` interface lives in `src/ports`, and the new import rule blocks core from importing it.
+  Decide at Task 11.
+- The import rule blocks `node:*` but lets bare `fs` and `path` through. Fix at Task 14.
+- Next: Task 5 (play totals).
+
+### [Kiro IDE planner] Read-only planning pass over tasks.md, requirements.md, design.md, src/core and the steering files.
+Plan: 21 ordered steps, A to U. Soft-delete 3, 6 and the src/core lint rule come first, then Tasks 5 to 14 in graph order, then soft-delete 4 and 5 after core-v1.
+- Changed by you: chain-ok cut to A, B and C (I had also proposed G, I, M, T as chain-ok); Task 11 is 11a and 11b only (I proposed 11a to 11c); R10.5 compaction and dailyTotals deferred; 4 and 5 last; Prettier dropped; thresholds, continuousMinutes, tier-0 and fast-forward decisions recorded in the "Execution order" note in tasks.md.
+- Resolved in files today: 0.75/1.0 thresholds now agree in tech.md (line 30), design.md (line 131), requirements.md (R8.3) and tasks.md; Task 14 now says items 1 to 5, 7, 8 and 9.
+- Recorded only as decisions in the tasks.md note, not yet in the spec text: R7 design vs R8.5 (design.md line 103 and R8.5 unchanged); R5.2 vs R11.4 fast-forward stepping; R10.5 deferral (the Task 11 body in tasks.md still lists 90-day compaction; I did not re-check requirements.md for a deferral note).
+- Still unresolved in files: tech.md line 9 still lists Prettier; tech.md line 56 lists dev:desktop/build:desktop and package.json has neither; tasks.md line 4 says "commit" (workflow.md rule 7: you commit, never me).
+- Still unresolved in files: task graph lists no Task 4 -> Task 3 dependency, though soft-delete Step 6 needs activeGames; ProcessWatcher port is missing (src/ports has only Storage.ts); src/App.tsx and src/main.web.tsx sit at src root while structure.md/tech.md say src/app and src/ui.
+- Not verified: tasks.md line 30 (under Task 1) looks like a stray pasted tier-rule bullet; eslint.config.js now has a no-restricted-imports entry (line 50) that I did not read, so I cannot say whether Step C is already done.
+
+
+### 2026-11-11 [Kiro IDE builder] — Steps A, B, C
+- Step A, 654a397: conflicts skip removed games; `editGame` rejects removed games. 154 to 161 tests.
+- Step B, b48ab13: sessions treat removed games as unknown on start; a stop still closes an open session. 161 to 166 tests; P7 generators now include a removed game.
+- Step C, e8b126a: `no-restricted-imports` for `src/core` in `eslint.config.js`. 166 tests, no new ones. `npm run verify` passes, tree clean at HEAD.
+- Decisions I approved: removed games ignored in conflicts; `editGame` checks unknown id, then removed, then validation; id collisions still look at removed games; Step C forbids all of `src/ports` from core.
+- Surprise: the Step B request arrived twice. The second time the code was already on disk and committed, so I only re-ran the checks.
+- Surprise: the new rule contradicts `structure.md` ("core may import types from `src/ports`"). `Storage` is in `src/ports/Storage.ts`, so core cannot import it.
+- Hook files in `.kiro/hooks`: `core-tests-on-save.json` only.
+- Open: `Storage` placement (decide before Task 11); bare `fs`/`path` imports are not blocked; `MATCHES_REMOVED` and `restoreGame` wait until after core-v1; Task 3 still `[-]`.
+- Next: Step D, Task 5 (play totals).
+
+### 2026-11-11 [Kiro IDE planner] — Plan for the remaining core work
+
+Read-only planning pass over tasks.md, requirements.md, design.md, src/core and the steering files.
+
+- Plan: 21 ordered steps, A to U. Soft-delete 3, 6 and the src/core lint rule come first, then Tasks
+
+  5 to 14 in graph order, then soft-delete 4 and 5 after core-v1.
+
+- Changed by me: chain-ok cut to A, B and C (the planner had also proposed G, H, I, M and T as
+
+  chain-ok); Task 11 is 11a and 11b only (the planner proposed 11a to 11c); R10.5 compaction and
+
+  dailyTotals deferred; Prettier dropped; the threshold, continuousMinutes, tier-0 and fast-forward
+
+  decisions are recorded in the "Execution order" note in tasks.md.
+
+- Step C (the src/core import rule) is done: e8b126a.
+
+- Resolved in files: the 0.75/1.0 thresholds agree in tech.md (line 30), design.md (line 131),
+
+  requirements.md (R8.3) and tasks.md; Task 14 now says items 1 to 5, 7, 8 and 9.
+
+- Recorded only as decisions in the tasks.md note, not yet in the spec text: R7 design vs R8.5
+
+  (design.md line 103 and R8.5 unchanged); R5.2 vs R11.4 fast-forward stepping; the R10.5
+
+  deferral (the Task 11 body in tasks.md still lists 90-day compaction). Each will be fixed when I
+
+  reach that task.
+
+- Still unresolved in files: the task graph lists no Task 4 -> Task 3 dependency, though
+
+  soft-delete Step 6 needs activeGames; the ProcessWatcher port is missing (src/ports has only
+
+  Storage.ts); src/App.tsx and src/main.web.tsx sit at the src root while structure.md and tech.md
+
+  say src/app and src/ui; tech.md line 56 lists dev:desktop and build:desktop, which package.json
+
+  does not have.

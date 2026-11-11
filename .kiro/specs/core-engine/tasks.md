@@ -1,7 +1,7 @@
 # Implementation Plan: Core Engine
 
 ## Overview
-Work through these tasks in order. After each task: run the tests and typecheck, commit, and keep `src/core` pure (no DOM/Electron/Node, time via `Clock`, randomness via `Rng`).
+Work through these tasks in order. After each task: run the tests and typecheck, I commit after reviewing each step, and keep `src/core` pure (no DOM/Electron/Node, time via `Clock`, randomness via `Rng`).
 
 ## Task Dependency Graph
 ```json

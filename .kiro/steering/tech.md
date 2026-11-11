@@ -6,7 +6,7 @@
 - Desktop: Electron, packaged with electron-builder.
 - Tests: Vitest for unit tests, fast-check for property-based tests.
 - Validation: zod for theme packs, saved data & settings.
-- Lint/format: ESLint + Prettier.
+- Lint/format: ESLint.
 - License: MIT.
 
 ## Hard rules
