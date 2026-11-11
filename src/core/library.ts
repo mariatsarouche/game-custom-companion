@@ -84,13 +84,14 @@ function normalizeGame(input: unknown): Normalized {
   return { ok: true, fields };
 }
 
-/** Other games whose executable matches (trimmed, case-insensitive). */
+/** Other ACTIVE games whose executable matches (trimmed, case-insensitive). Removed games are ignored (R1.5). */
 function findConflicts(library: readonly Game[], game: Game): Game[] {
   if (game.executable === undefined) return [];
   const key = game.executable.trim().toLowerCase();
   return library.filter(
     (other) =>
       other.id !== game.id &&
+      other.removedAt === undefined &&
       other.executable !== undefined &&
       other.executable.trim().toLowerCase() === key,
   );
@@ -110,6 +111,7 @@ export function addGame(
   if (!normalized.ok) return normalized;
 
   const id = newId();
+  // Looks at ALL games, removed included, so ids are never reused (R1.3).
   if (library.some((g) => g.id === id)) {
     return { ok: false, errors: [`generated id '${id}' already exists in the library`] };
   }
@@ -125,8 +127,8 @@ export function addGame(
 
 /**
  * Edit a game by full replacement (R1.3). The input is validated as a whole,
- * the id is kept, and the source may change. Unknown id or invalid input
- * yields `{ ok: false }`. The edited game is excluded from conflict checks.
+ * the id is kept, and the source may change. Checked in order: unknown id,
+ * removed game (R1.3), then input validation; each yields `{ ok: false }`. The edited game is excluded from conflict checks.
  * Sessions are not affected.
  */
 export function editGame(
@@ -137,6 +139,9 @@ export function editGame(
   const index = library.findIndex((g) => g.id === id);
   if (index === -1) {
     return { ok: false, errors: [`no game with id '${id}'`] };
+  }
+  if (library[index]?.removedAt !== undefined) {
+    return { ok: false, errors: [`game '${id}' is removed`] };
   }
 
   const normalized = normalizeGame(input);

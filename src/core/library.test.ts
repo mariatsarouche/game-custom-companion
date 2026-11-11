@@ -257,3 +257,57 @@ function setup2(): Game[] {
   const a = must(addGame([], manual('A', 'a.exe'), gen));
   return must(addGame(a.library, manual('B', 'b.exe'), gen)).library;
 }
+
+describe('soft-delete: conflicts and edits', () => {
+  const withRemoved = () => {
+    const gen = counter();
+    const a = must(addGame([], manual('A', 'shared.exe'), gen));
+    const b = must(addGame(a.library, manual('B', 'b.exe'), gen));
+    return mustRemove(removeGame(b.library, 'g1', 10)).library; // g1 removed, g2 active
+  };
+
+  it('editing a removed game returns ok:false and leaves the library unchanged (R1.3)', () => {
+    const lib = withRemoved();
+    const snapshot = structuredClone(lib);
+    const r = editGame(lib, 'g1', manual('A2', 'a2.exe'));
+    expect(r).toEqual({ ok: false, errors: ["game 'g1' is removed"] });
+    expect(lib).toEqual(snapshot);
+  });
+
+  it('editGame checks removed before input validation (R1.3)', () => {
+    const r = editGame(withRemoved(), 'g1', manual('', ''));
+    expect(r).toEqual({ ok: false, errors: ["game 'g1' is removed"] });
+  });
+
+  it('editGame still errors for an unknown id (R1.3)', () => {
+    const r = editGame(withRemoved(), 'nope', manual('Z', 'z.exe'));
+    expect(r).toEqual({ ok: false, errors: ["no game with id 'nope'"] });
+  });
+
+  it('addGame reports no conflict with a removed game sharing the executable (R1.5)', () => {
+    const r = must(addGame(withRemoved(), manual('C', 'SHARED.exe'), () => 'g3'));
+    expect(r.conflicts).toEqual([]);
+    expect(r.library).toHaveLength(3);
+  });
+
+  it('addGame still reports a conflict with an active game even if a removed one also shares it (R1.5)', () => {
+    const gen = counter();
+    let lib = must(addGame([], manual('A', 'shared.exe'), gen)).library; // g1
+    lib = must(addGame(lib, manual('B', 'shared.exe'), gen)).library; // g2
+    lib = mustRemove(removeGame(lib, 'g1', 10)).library;
+    const r = must(addGame(lib, manual('C', 'shared.exe'), gen));
+    expect(r.conflicts.map((g) => g.id)).toEqual(['g2']);
+  });
+
+  it('editGame reports no conflict with a removed game (R1.5)', () => {
+    const r = must(editGame(withRemoved(), 'g2', manual('B', 'shared.exe')));
+    expect(r.conflicts).toEqual([]);
+  });
+
+  it('an id that collides with a removed game is still rejected (R1.3)', () => {
+    const lib = withRemoved();
+    const r = addGame(lib, manual('C', 'c.exe'), () => 'g1');
+    expect(r.ok).toBe(false);
+    expect(lib).toHaveLength(2);
+  });
+});
