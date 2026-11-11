@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Core tests on save",
+      "description": "After the agent saves a file under src/core, have it run the core tests and report the result.",
+      "trigger": "PostFileSave",
+      "matcher": "src/core/.*\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "A file under src/core was just saved. Before you finish, run `npx vitest run src/core --reporter=dot` and report the pass/fail counts. If any test fails, show the failing test name and assertion, and do not claim the step is done."
+      }
+    }
+  ]
+}
