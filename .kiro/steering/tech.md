@@ -27,7 +27,7 @@
 - There are **three tiers**: `0 = spooky`, `1 = scary`, `2 = nightmare`.
 - `src/core/escalation.ts` owns `computeTier(...) -> 0..2`, isolated from the line picker.
 - **Escalation rule (placeholder, to be refined):** tier derives from play time relative to the goal.
-  A simple starting rule: under 80% of goal = tier 0, 80-100% = tier 1, over 100% = tier 2.
+  A simple starting rule: under 75% of goal = tier 0, 75% to just under 100% = tier 1, 100% or more = tier 2.
 - **Modifier ceiling (starting values, to be refined):** the chosen modifier pack caps the tier.
   A milder modifier caps at tier 1; an intense modifier allows tier 2.
 

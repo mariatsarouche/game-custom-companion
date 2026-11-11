@@ -25,9 +25,9 @@ Work through these tasks in order. After each task: run the tests and typecheck,
 ## Tasks
 
 - [x] 1. Project scaffolding
-  - Vite + React + TypeScript (strict), Vitest, fast-check, zod, ESLint, Prettier.
+  - Vite + React + TypeScript (strict), Vitest, fast-check, zod, ESLint.
   - Create the folder layout from `structure.md`. Confirm `.kiro/` is committed and not in `.gitignore`.
-  - Set up two Vite entry points (`index.web.html`, `index.desktop.html`) with placeholder `main.web.tsx` and `main.desktop.tsx`, and scripts `dev:web`, `build:web`, `test`, `lint`, `typecheck`.
+  -   A simple starting rule: under 75% of goal = tier 0, 75% to just under 100% = tier 1, 100% or more = tier 2.
   - Add an ESLint rule (or import check) that forbids `Date.now`, `new Date`, `Math.random`, and non-core imports inside `src/core`.
   - _Requirements: R2.3_
 
@@ -113,9 +113,41 @@ Work through these tasks in order. After each task: run the tests and typecheck,
 
 - [ ] 14. Checkpoint
   - All tests, including property tests, pass. Lint and typecheck pass. Tag the commit `core-v1`.
-  - Verify items 1 to 5 and 8 to 9 of the core checklist in `product.md` work in the developer panel.
+  - Verify items 1 to 5, 7, 8 and 9 of the core checklist in `product.md` work in the developer panel.
 
 ## Notes
 - Suggested agent hook: on save of any file in `src/core/**`, run `vitest run` and report failures. A good "agent hooks" example for the write-up.
 - `src/core` stays pure; adapters (web/electron) are out of scope except the minimal dev panel in task 13.
 - Steam is deliberately out of scope for this spec; a `steam` game is a valid library entry type, but no Steam API or file access is implemented here.
+
+### Execution order (approved Nov 11)
+Run one step at a time, in this order. After each step: `npm run verify`, review the diff, commit.
+Only steps A, B and C may chain, and only if verify passes. Every other step stops for review.
+- Step A: soft-delete Step 3 (conflicts skip removed games; editGame rejects removed games). Chain-ok.
+- Step B: soft-delete Step 6 (sessions treat removed games as unknown on start). Chain-ok.
+- Step C: lint rule restricting imports in src/core. Chain-ok.
+- Step D: Task 5 (play totals).
+- Step E: Task 5.1 (P4, P5, P6).
+- Step F: Task 7 (continuous play and breaks).
+- Step G: Task 7.1 (P3).
+- Step H: Task 8 (escalation).
+- Step I: Task 8.1 (P1, P2).
+- Step J: Task 9 (reminders).
+- Step K: Task 9.1 (P10).
+- Step L: Task 10 (suspend and crash recovery).
+- Step M: Task 10.1 (P9).
+- Step N: Task 11 in two parts: 11a (schema, load, save, in-memory Storage) and 11b (corrupt-data
+  backup, save retry, pack fallback).
+- Step O: Task 11.1 (P8).
+- Step P: Task 12 in three parts: 12a (state, dispatch, snapshot), 12b (tick, suspend, tier,
+  reminders, outgoing events), 12c (persistence wiring, subscribers, evening integration test).
+- Step Q: Task 12.1 (P11).
+- Step R: Task 13 (web adapter and dev panel).
+- Step S: Task 14 (checkpoint, tag core-v1).
+- After core-v1: soft-delete Step 4 (MATCHES_REMOVED) and Step 5 (restoreGame).
+
+Decisions: tier thresholds are 0.75 and 1.0; continuousMinutes is the real value and the tier input
+uses 0 when no game is running; fast-forward ticks in steps of at most maxTickGapSeconds; tier 0
+does not issue a reminder; the 90-day compaction in R10.5 and dailyTotals are deferred until after
+core-v1, because no session can be 90 days old in the hackathon window.
+

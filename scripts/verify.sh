@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Prints raw evidence for a review. Changes nothing, commits nothing.
 set -u
+export GIT_PAGER=cat
 echo "== git status --short =="; git status --short
 echo "== git diff --stat =="; git diff --stat
 echo "== git diff --cached --stat =="; git diff --cached --stat
