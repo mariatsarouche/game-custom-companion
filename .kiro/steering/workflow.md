@@ -16,3 +16,5 @@ Applies to every task, spec or not.
 10. Never report a step as done from memory or from a subagent's summary. Verify on disk first and paste the raw output: git status, git diff --stat, a grep for the new names, and the npm test
 summary. If the files do not match the report, say so plainly.
 11. Write code steps yourself in the main session. Do not delegate them to a subagent, unless I ask. If you do delegate, check the result on disk before reporting it.
+12. Do not create files or folders. I create them with mkdir and touch. If a file you need does not exist, tell me its path and stop. Editing existing files is fine.
+
