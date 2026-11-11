@@ -28,6 +28,16 @@ What Kiro Web contributed:
   investigation reports. It flagged gaps (integer guards, seed coercion, empty test file),
   and I decided which to act on.
 
+## Tooling
+Checks that run on this project, and why each exists.
+- **Agent hook** (`.kiro/hooks/core-tests-on-save.json`, commit c6eb0d6): runs the core tests after
+  the agent edits a file under `src/core`, so a regression reaches the agent straight away. A
+  command-hook version was tried and reverted, because its output did not reach the agent.
+- **`npm run verify`** (`scripts/verify.sh`): prints git status, diffs, typecheck, lint, test
+  summary, task checkboxes and the last commits. Read-only, costs no credits. Added after reports
+  that did not match the disk (Lesson 1) and a typecheck script that checked nothing (Lesson 4).
+- **`npm run log:stub`** (`scripts/log-stub.sh`): prints a log-entry skeleton from git (commits
+  since midnight, test count).
 
 ## Usage and efficiency
 
