@@ -41,6 +41,30 @@ export default defineConfig([
       ],
     },
   },
+  // Core-purity, imports: src/core may import only other src/core files (relative,
+  // same folder) plus vitest, fast-check and zod. Nothing that leaves src/core,
+  // no ports/adapters, no UI/Electron, no Node built-ins.
+  {
+    files: ['src/core/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { name: 'react', message: 'src/core must stay pure: no React.' },
+            { name: 'react-dom', message: 'src/core must stay pure: no React DOM.' },
+            { name: 'electron', message: 'src/core must stay pure: no Electron.' },
+          ],
+          patterns: [
+            { group: ['../*', '../**'], message: 'src/core may only import files inside src/core.' },
+            { group: ['**/ports', '**/ports/**', '**/adapters', '**/adapters/**'], message: 'src/core must not import ports or adapters.' },
+            { group: ['react/*', 'react-dom/*', 'electron/*'], message: 'src/core must stay pure: no UI or Electron.' },
+            { group: ['node:*'], message: 'src/core must stay pure: no Node modules.' },
+          ],
+        },
+      ],
+    },
+  },
   // SystemClock and the Rng implementation are the sanctioned adapters that are
   // allowed to read real time / seed randomness. Exempt them from core-purity.
   {
