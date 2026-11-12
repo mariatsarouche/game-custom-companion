@@ -1,4 +1,4 @@
-import type { Ms, Session } from './types';
+import type { LocalTime, Ms, Session } from './types';
 
 /** Half-open play interval [start, end), in milliseconds. */
 export interface Interval {
@@ -45,4 +45,36 @@ export function sumMinutes(intervals: readonly Interval[]): number {
   let ms = 0;
   for (const i of intervals) ms += Math.max(0, i.end - i.start);
   return ms / MS_PER_MINUTE;
+}
+
+/** Clip intervals to the half-open window [window.start, window.end). Empty results are dropped. */
+export function clipIntervals(intervals: readonly Interval[], window: Interval): Interval[] {
+  const out: Interval[] = [];
+  for (const i of intervals) {
+    const start = Math.max(i.start, window.start);
+    const end = Math.min(i.end, window.end);
+    if (end > start) out.push({ start, end });
+  }
+  return out;
+}
+
+/**
+ * Minutes of the union of `intervals` inside `window` (R4.2, R4.3).
+ * Merges first, so overlapping time counts once.
+ */
+export function minutesInWindow(intervals: readonly Interval[], window: Interval): number {
+  return sumMinutes(clipIntervals(mergeIntervals(intervals), window));
+}
+
+const MS_PER_HOUR = 3_600_000;
+const MS_PER_DAY = 24 * MS_PER_HOUR;
+
+/** Start of the local day after the one containing `t`. The 36h hop lands inside the next day even on 23h/25h days. */
+export function nextDayStart(t: Ms, localTime: LocalTime): Ms {
+  return localTime.dayStart(localTime.dayStart(t) + 36 * MS_PER_HOUR);
+}
+
+/** Start of the local week after the one containing `t`. The 8-day hop lands inside the next week. */
+export function nextWeekStart(t: Ms, localTime: LocalTime): Ms {
+  return localTime.weekStart(localTime.weekStart(t) + 8 * MS_PER_DAY);
 }

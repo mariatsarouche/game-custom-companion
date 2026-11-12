@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { mergeIntervals, sumMinutes, toIntervals } from './totals';
+import {
+  clipIntervals,
+  mergeIntervals,
+  minutesInWindow,
+  nextDayStart,
+  nextWeekStart,
+  sumMinutes,
+  toIntervals,
+} from './totals';
 import { fixedOffsetLocalTime } from './test-helpers';
 import type { Session } from './types';
 
@@ -179,5 +187,110 @@ describe('fixedOffsetLocalTime (test helper)', () => {
       expect(lt.weekStart(4 * D + 5 * H - 1)).toBe(-3 * D + 5 * H);
       expect(lt.weekStart(4 * D + 5 * H)).toBe(4 * D + 5 * H);
     });
+  });
+});
+
+describe('clipIntervals', () => {
+  it('clips to the half-open window and drops empty results', () => {
+    const w = { start: 10 * MIN, end: 20 * MIN };
+    expect(clipIntervals([{ start: 0, end: 15 * MIN }], w)).toEqual([{ start: 10 * MIN, end: 15 * MIN }]);
+    expect(clipIntervals([{ start: 0, end: 10 * MIN }], w)).toEqual([]);
+    expect(clipIntervals([{ start: 20 * MIN, end: 30 * MIN }], w)).toEqual([]);
+    expect(clipIntervals([], w)).toEqual([]);
+  });
+});
+
+describe('day windows (R4.3)', () => {
+  const lt = fixedOffsetLocalTime(0);
+  const day = (n: number) => ({ start: n * D, end: nextDayStart(n * D, lt) });
+  const mins = (ivs: { start: number; end: number }[], n: number) => minutesInWindow(ivs, day(n));
+
+  it('nextDayStart returns the following local midnight', () => {
+    expect(nextDayStart(10 * D, lt)).toBe(11 * D);
+    expect(nextDayStart(10 * D + 5 * H, lt)).toBe(11 * D);
+    expect(nextDayStart(11 * D - 1, lt)).toBe(11 * D);
+  });
+
+  it('R4.3: session crossing midnight splits across two days (day1 + day2 = whole)', () => {
+    const ivs = [{ start: 10 * D + 22 * H, end: 11 * D + 2 * H }];
+    expect(mins(ivs, 10)).toBe(120);
+    expect(mins(ivs, 11)).toBe(120);
+    expect(mins(ivs, 10) + mins(ivs, 11)).toBe(sumMinutes(ivs));
+  });
+
+  it('R4.3: session spanning three days', () => {
+    const ivs = [{ start: 10 * D + 12 * H, end: 12 * D + 12 * H }];
+    expect(mins(ivs, 10)).toBe(720);
+    expect(mins(ivs, 11)).toBe(1440);
+    expect(mins(ivs, 12)).toBe(720);
+    expect(mins(ivs, 9)).toBe(0);
+    expect(mins(ivs, 13)).toBe(0);
+  });
+
+  it('R4.3: interval ending exactly at midnight belongs wholly to the earlier day', () => {
+    const ivs = [{ start: 10 * D + 23 * H, end: 11 * D }];
+    expect(mins(ivs, 10)).toBe(60);
+    expect(mins(ivs, 11)).toBe(0);
+  });
+
+  it('R4.3: interval starting exactly at midnight belongs wholly to the later day', () => {
+    const ivs = [{ start: 11 * D, end: 11 * D + H }];
+    expect(mins(ivs, 10)).toBe(0);
+    expect(mins(ivs, 11)).toBe(60);
+  });
+
+  it('R4.2: overlapping intervals count once inside a window', () => {
+    const ivs = [
+      { start: 10 * D, end: 10 * D + 60 * MIN },
+      { start: 10 * D + 30 * MIN, end: 10 * D + 90 * MIN },
+    ];
+    expect(mins(ivs, 10)).toBe(90);
+  });
+
+  it('R4.3/R4.4: same answers under a non-zero offset (UTC+2)', () => {
+    const lt2 = fixedOffsetLocalTime(120);
+    // local day 10 = [10D - 2h, 11D - 2h)
+    const w10 = { start: lt2.dayStart(10 * D), end: nextDayStart(10 * D, lt2) };
+    expect(w10).toEqual({ start: 10 * D - 2 * H, end: 11 * D - 2 * H });
+    const ivs = [{ start: 11 * D - 3 * H, end: 11 * D - H }]; // local 23:00 to 01:00
+    expect(minutesInWindow(ivs, w10)).toBe(60);
+    const w11 = { start: w10.end, end: nextDayStart(w10.end, lt2) };
+    expect(minutesInWindow(ivs, w11)).toBe(60);
+  });
+});
+
+describe('week windows (R4.4)', () => {
+  const week = (t: number, lt: ReturnType<typeof fixedOffsetLocalTime>) => ({
+    start: lt.weekStart(t),
+    end: nextWeekStart(t, lt),
+  });
+
+  it('nextWeekStart returns the following Monday 00:00', () => {
+    const lt = fixedOffsetLocalTime(0);
+    expect(nextWeekStart(0, lt)).toBe(4 * D); // Thursday epoch -> Monday day 4
+    expect(nextWeekStart(4 * D, lt)).toBe(11 * D); // Monday -> next Monday
+    expect(nextWeekStart(11 * D - 1, lt)).toBe(11 * D); // Sunday 23:59:59.999
+  });
+
+  it('R4.4: week starts Monday; Sunday-to-Monday crossing splits across two weeks', () => {
+    const lt = fixedOffsetLocalTime(0);
+    const ivs = [{ start: 4 * D - H, end: 4 * D + H }]; // Sun 23:00 to Mon 01:00
+    expect(minutesInWindow(ivs, week(4 * D - 1, lt))).toBe(60);
+    expect(minutesInWindow(ivs, week(4 * D, lt))).toBe(60);
+  });
+
+  it('R4.4: a full Monday-to-Sunday week contains 7 days', () => {
+    const lt = fixedOffsetLocalTime(0);
+    const w = week(7 * D, lt); // day 7 = Thursday
+    expect(w).toEqual({ start: 4 * D, end: 11 * D });
+  });
+
+  it('R4.4: same answers under a non-zero offset (UTC-5)', () => {
+    const lt = fixedOffsetLocalTime(-300);
+    const mondayLocal = 4 * D + 5 * H; // local Monday 00:00
+    expect(nextWeekStart(mondayLocal, lt)).toBe(11 * D + 5 * H);
+    const ivs = [{ start: mondayLocal - H, end: mondayLocal + H }];
+    expect(minutesInWindow(ivs, week(mondayLocal - 1, lt))).toBe(60);
+    expect(minutesInWindow(ivs, week(mondayLocal, lt))).toBe(60);
   });
 });
