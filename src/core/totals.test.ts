@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   clipIntervals,
+  computeTotals,
   mergeIntervals,
   minutesInWindow,
   nextDayStart,
   nextWeekStart,
+  perGameMinutes,
   sumMinutes,
   toIntervals,
 } from './totals';
 import { fixedOffsetLocalTime } from './test-helpers';
-import type { Session } from './types';
+import type { Game, Session } from './types';
 
 const MIN = 60_000;
 const H = 60 * MIN;
@@ -292,5 +294,152 @@ describe('week windows (R4.4)', () => {
     const ivs = [{ start: mondayLocal - H, end: mondayLocal + H }];
     expect(minutesInWindow(ivs, week(mondayLocal - 1, lt))).toBe(60);
     expect(minutesInWindow(ivs, week(mondayLocal, lt))).toBe(60);
+  });
+});
+
+describe('perGameMinutes', () => {
+  const all = { start: 0, end: 1000 * MIN };
+  const NOW = 500 * MIN;
+
+  it('R4.2: two overlapping games each get their full time', () => {
+    const r = perGameMinutes([s('1', 0, 60 * MIN, 'a'), s('2', 30 * MIN, 90 * MIN, 'b')], NOW, all);
+    expect(r).toEqual({ a: 60, b: 60 });
+  });
+
+  it("R4.2: a game's own overlapping sessions merge", () => {
+    const r = perGameMinutes([s('1', 0, 60 * MIN, 'a'), s('2', 30 * MIN, 90 * MIN, 'a')], NOW, all);
+    expect(r).toEqual({ a: 90 });
+  });
+
+  it('R4.7: sessions of a game not in the library are still counted by id', () => {
+    const r = perGameMinutes([s('1', 0, 10 * MIN, 'ghost-game')], NOW, all);
+    expect(r).toEqual({ 'ghost-game': 10 });
+  });
+
+  it('R4.1: no sessions gives {}', () => {
+    expect(perGameMinutes([], NOW, all)).toEqual({});
+  });
+
+  it('R4.3: only minutes inside the window count; games with 0 in the window are omitted', () => {
+    const w = { start: 100 * MIN, end: 200 * MIN };
+    const r = perGameMinutes([s('1', 50 * MIN, 150 * MIN, 'a'), s('2', 0, 10 * MIN, 'b')], NOW, w);
+    expect(r).toEqual({ a: 50 });
+  });
+
+  it('R4.6: open session counts up to now', () => {
+    expect(perGameMinutes([s('1', 400 * MIN, null, 'a')], NOW, all)).toEqual({ a: 100 });
+  });
+
+  it('R4.5: hostile sessions give no entry and no negative values', () => {
+    const r = perGameMinutes([s('1', 100 * MIN, 50 * MIN, 'a'), s('2', Number.NaN, 5, 'b')], NOW, all);
+    expect(r).toEqual({});
+  });
+
+  it('does not mutate input and tolerates odd ids like __proto__', () => {
+    const input = Object.freeze([Object.freeze(s('1', 0, 10 * MIN, '__proto__'))]);
+    const r = perGameMinutes(input, NOW, all);
+    expect(Object.keys(r)).toEqual(['__proto__']);
+    expect(Object.getOwnPropertyDescriptor(r, '__proto__')?.value).toBe(10);
+  });
+});
+
+describe('computeTotals', () => {
+  const lt = fixedOffsetLocalTime(0);
+  // Day 10 is a Sunday-adjacent check: day 4 = Monday, so day 10 = Sunday, day 11 = Monday.
+  const NOW = 10 * D + 12 * H; // Sunday noon
+  const games: Game[] = [
+    { id: 'a', name: 'A', source: 'manual', executable: 'a.exe' },
+    { id: 'b', name: 'B', source: 'manual', executable: 'b.exe', removedAt: 10 * D + 6 * H },
+  ];
+
+  it('R4.1: returns todayMinutes, weekMinutes and perGame', () => {
+    const t = computeTotals([s('1', 10 * D + 9 * H, 10 * D + 10 * H, 'a')], games, NOW, lt);
+    expect(t).toEqual({ todayMinutes: 60, weekMinutes: 60, perGame: { a: 60 } });
+  });
+
+  it('empty input gives all zeros', () => {
+    expect(computeTotals([], games, NOW, lt)).toEqual({ todayMinutes: 0, weekMinutes: 0, perGame: {} });
+  });
+
+  it('R4.2: overlap counts once overall and fully per game', () => {
+    const t = computeTotals(
+      [s('1', 10 * D + 9 * H, 10 * D + 10 * H, 'a'), s('2', 10 * D + 9 * H + 30 * MIN, 10 * D + 10 * H + 30 * MIN, 'b')],
+      games,
+      NOW,
+      lt,
+    );
+    expect(t.todayMinutes).toBe(90);
+    expect(t.weekMinutes).toBe(90);
+    expect(t.perGame).toEqual({ a: 60, b: 60 });
+  });
+
+  it('R4.6: open session counts up to now', () => {
+    const t = computeTotals([s('1', 10 * D + 11 * H, null, 'a')], games, NOW, lt);
+    expect(t).toEqual({ todayMinutes: 60, weekMinutes: 60, perGame: { a: 60 } });
+  });
+
+  it('R4.7: sessions of removed games count in today, week and perGame', () => {
+    const t = computeTotals([s('1', 10 * D + 7 * H, 10 * D + 8 * H, 'b')], games, NOW, lt);
+    expect(t).toEqual({ todayMinutes: 60, weekMinutes: 60, perGame: { b: 60 } });
+  });
+
+  it('R4.7: sessions of games absent from the library also count', () => {
+    const t = computeTotals([s('1', 10 * D + 7 * H, 10 * D + 8 * H, 'gone')], [], NOW, lt);
+    expect(t).toEqual({ todayMinutes: 60, weekMinutes: 60, perGame: { gone: 60 } });
+  });
+
+  it('weekMinutes >= todayMinutes, and earlier days count only toward the week', () => {
+    const t = computeTotals(
+      [s('1', 8 * D, 8 * D + 2 * H, 'a'), s('2', 10 * D + 9 * H, 10 * D + 10 * H, 'a')],
+      games,
+      NOW,
+      lt,
+    );
+    expect(t.todayMinutes).toBe(60);
+    expect(t.weekMinutes).toBe(180);
+    expect(t.weekMinutes).toBeGreaterThanOrEqual(t.todayMinutes);
+  });
+
+  it('R4.4: sessions before Monday 00:00 are excluded from the week', () => {
+    const monNow = 11 * D + H; // Monday 01:00
+    const t = computeTotals([s('1', 11 * D - H, 11 * D + 30 * MIN, 'a')], games, monNow, lt);
+    expect(t.todayMinutes).toBe(30);
+    expect(t.weekMinutes).toBe(30);
+  });
+
+  it('R4.3: a midnight-crossing session splits between today and yesterday', () => {
+    const t = computeTotals([s('1', 10 * D - 2 * H, 10 * D + 3 * H, 'a')], games, NOW, lt);
+    expect(t.todayMinutes).toBe(180);
+    expect(t.perGame).toEqual({ a: 180 });
+  });
+
+  it('R4.5: no negative or NaN totals under hostile, out-of-order input', () => {
+    const t = computeTotals(
+      [
+        s('1', 10 * D + 10 * H, 10 * D + 9 * H, 'a'),
+        s('2', 20 * D, 21 * D, 'a'),
+        s('3', Number.NaN, 5, 'b'),
+        s('4', 0, Number.POSITIVE_INFINITY, 'b'),
+        s('5', 10 * D + 11 * H, 10 * D + 10 * H, 'b'),
+      ],
+      games,
+      NOW,
+      lt,
+    );
+    expect(t).toEqual({ todayMinutes: 0, weekMinutes: 0, perGame: {} });
+  });
+
+  it('R4.4: same answers under a non-zero offset', () => {
+    const lt2 = fixedOffsetLocalTime(120);
+    const now2 = 10 * D + 12 * H;
+    // local day 10 starts at 10D - 2h
+    const t = computeTotals([s('1', 10 * D - 3 * H, 10 * D - H, 'a')], games, now2, lt2);
+    expect(t.todayMinutes).toBe(60);
+    expect(t.weekMinutes).toBe(120);
+  });
+
+  it('does not mutate input', () => {
+    const sessions = Object.freeze([Object.freeze(s('1', 10 * D, null, 'a'))]);
+    expect(() => computeTotals(sessions, Object.freeze([...games]), NOW, lt)).not.toThrow();
   });
 });

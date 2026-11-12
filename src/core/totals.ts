@@ -1,4 +1,4 @@
-import type { LocalTime, Ms, Session } from './types';
+import type { Game, LocalTime, Ms, Session } from './types';
 
 /** Half-open play interval [start, end), in milliseconds. */
 export interface Interval {
@@ -77,4 +77,54 @@ export function nextDayStart(t: Ms, localTime: LocalTime): Ms {
 /** Start of the local week after the one containing `t`. The 8-day hop lands inside the next week. */
 export function nextWeekStart(t: Ms, localTime: LocalTime): Ms {
   return localTime.weekStart(localTime.weekStart(t) + 8 * MS_PER_DAY);
+}
+
+/**
+ * Minutes played per game inside `window` (R4.1, R4.2, R4.7). Each game's own
+ * intervals are merged separately, never with other games. Keyed by game id, so
+ * sessions of games missing from the library (or removed) still count. Games
+ * with 0 minutes in the window are omitted.
+ */
+export function perGameMinutes(sessions: readonly Session[], now: Ms, window: Interval): Record<string, number> {
+  const byGame = new Map<string, Session[]>();
+  for (const s of sessions) {
+    const list = byGame.get(s.gameId);
+    if (list === undefined) byGame.set(s.gameId, [s]);
+    else list.push(s);
+  }
+  const entries: [string, number][] = [];
+  for (const [gameId, list] of byGame) {
+    const minutes = minutesInWindow(toIntervals(list, now), window);
+    if (minutes > 0) entries.push([gameId, minutes]);
+  }
+  return Object.fromEntries(entries);
+}
+
+export interface Totals {
+  todayMinutes: number;
+  weekMinutes: number;
+  perGame: Record<string, number>;
+}
+
+/**
+ * Today, this week and per-game (today) totals (R4.1).
+ * Today and week use the union of all games (R4.2) over the local day/week
+ * containing `now` (R4.3, R4.4). Open sessions count up to `now` (R4.6).
+ * Sessions of removed games count everywhere (R4.7), so `games` is not needed
+ * to compute totals; it is accepted to match the engine call site.
+ */
+export function computeTotals(
+  sessions: readonly Session[],
+  _games: readonly Game[],
+  now: Ms,
+  localTime: LocalTime,
+): Totals {
+  const dayWindow = { start: localTime.dayStart(now), end: nextDayStart(now, localTime) };
+  const weekWindow = { start: localTime.weekStart(now), end: nextWeekStart(now, localTime) };
+  const intervals = toIntervals(sessions, now);
+  return {
+    todayMinutes: minutesInWindow(intervals, dayWindow),
+    weekMinutes: minutesInWindow(intervals, weekWindow),
+    perGame: perGameMinutes(sessions, now, dayWindow),
+  };
 }
