@@ -73,7 +73,7 @@ All requirements use the pattern: WHEN <event> THE SYSTEM SHALL <behavior>.
 4. THE SYSTEM SHALL determine day and week boundaries with an injectable local-time function (so tests do not depend on the machine timezone). A week starts on Monday (local time).
 5. THE SYSTEM SHALL never return a negative total, whatever order events arrive in.
 6. THE SYSTEM SHALL include the time of a still-open session up to the current clock time.
-7. THE SYSTEM SHALL include sessions of removed games in the day, week and overall totals, and in per-game totals.
+7. THE SYSTEM SHALL include sessions of removed games in the day and week totals, and in per-game totals.
 
 ### R5: Suspend and crash recovery
 **User story:** As a player, I want my totals to stay correct if my computer sleeps or the app crashes.
