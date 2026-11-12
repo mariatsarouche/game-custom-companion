@@ -54,13 +54,13 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - [x] 4.1 Property test P7: idempotence of duplicate events.
   - _Requirements: R3.1-R3.10_
 
-- [ ] 5. Play totals
+- [x] 5. Play totals
   - Implement interval conversion, merging (union), clipping to days, and week totals using `LocalTime` (week starts Monday, local time).
   - Include still-open sessions up to `now`; clamp negative durations to 0.
   - Unit tests: overlap, midnight crossing, week boundary, open sessions.
   - Note: sessions of removed games still count in day, week and overall totals. The per-game breakdown includes removed games, marked as removed.
   - [ ] 5.1 Property tests P4 (non-negative), P5 (union lower bound: overall >= largest per-game), P6 (midnight conservation).
-  - _Requirements: R4.1-R4.6_
+  - _Requirements: R4.1-R4.7_
 
 - [x] 6. Goals
   - Implement goals with defaults and validation; reject invalid values and keep the previous goals.
