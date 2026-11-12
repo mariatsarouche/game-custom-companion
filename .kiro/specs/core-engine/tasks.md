@@ -58,7 +58,9 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - Implement interval conversion, merging (union), clipping to days, and week totals using `LocalTime` (week starts Monday, local time).
   - Include still-open sessions up to `now`; clamp negative durations to 0.
   - Unit tests: overlap, midnight crossing, week boundary, open sessions.
-  - Note: sessions of removed games still count in day, week and overall totals. The per-game breakdown includes removed games, marked as removed.
+  - Note: sessions of removed games still count in day, week and overall totals (R4.7). No
+    removed-flag is added to perGame's output; callers check activeGames(library) if they need to
+    know whether a game id is still active.
   - [ ] 5.1 Property tests P4 (non-negative), P5 (union lower bound: overall >= largest per-game), P6 (midnight conservation).
   - _Requirements: R4.1-R4.7_
 
