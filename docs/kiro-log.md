@@ -511,3 +511,36 @@ e03d7d0 docs: add planner log entry and tidy tasks and steering
 - Surprise: `tasks.md` line 61 (Task 5 note) still says "day, week and overall totals (R4.7)", which no longer matches the new R4.7 wording. Not fixed; I was told to touch `requirements.md` only.
 - Uncommitted: `docs/kiro-log.md` only.
 - Next: align that note's wording (your call), then Task 5.1 (P4, P5, P6).
+#### 2026-11-13 [Kiro IDE] Task 5.1 property tests P4, P5, P6 (written, not yet committed)
+Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is uncommitted.
+- Found `src/core/totals.property.test.ts` untracked and empty (0 lines), which made `verify` report 1 failed file. How it got there: n/a. Wrote P4, P5, P6 into it with step-task, one sub-step at a time.
+- Decisions I approved: P4 uses finite hostile sessions only (reversed, open, zero-length), no NaN/Infinity since R4.5 does not mention them. P5 compares `minutesInWindow` against `perGameMinutes` over one shared window, plus `todayMinutes >= max(perGame)`, with EPS = 1e-9 min. P6 limits sessions to 24h and uses `m = nextDayStart(s)`.
+- Mutation checks on the test file: generator produces reversed, open and zero-length sessions (M1-M3 failed), P5 is non-vacuous for both assertions, P6 crossing sessions are generated (P6a, P6b failed). `numRuns` not set, so the default of 100 applies; no override found in `src` or `vite.config.ts`.
+- `npm run verify` this turn: typecheck exit=0, lint exit=0, 9 files, 226 tests (223 to 226), exit=0.
+- Surprise: the literal MP5a edit (`>=` to `>` with EPS kept) still passed because EPS gives slack. Strict `>` without EPS failed as intended.
+- Not tested: DST (fixed offsets only). P6 counterexamples are 1 ms crossings; the share of runs that cross midnight was not measured.
+- Uncommitted: `src/core/totals.property.test.ts`, `docs/kiro-log.md`. `tasks.md` 5.1 is still `[ ]` (your call to tick).
+- Credits: n/a. Hours: n/a.
+- Next: tick and commit 5.1 after your review, then Step F (Task 7, continuous play and breaks).
+#### 2026-11-13 [Kiro IDE] addendum (extends the entry above)
+- Ran /task-audit on Task 5.1 (read-only). Verdict: pass with minor doubts. P4, P5 and P6 each have one covering test that asserts real values (R4.5, R4.2, R4.3); no MISSING rows.
+- `npm run verify` this turn: typecheck exit=0, lint exit=0, 9 files, 226 tests (223 to 226, matches the 3 `it(` blocks), exit=0. The file is now 104 lines, so the "empty" note above is stale.
+- No exports were added by 5.1. `numRuns` is not set, so the default of 100 applies.
+- Audit doubts: P4 only feeds finite session lists (no NaN, negatives or unknown ids); P6 proves conservation, not that the midnight is in the right place; boundary durations (0 and 24h) are not forced as examples; no mutation run in the audit itself.
+- `git status` this turn: `docs/kiro-log.md` modified, `src/core/totals.property.test.ts` untracked. Nothing for 5.1 is committed, and `tasks.md` 5.1 is still `[ ]`.
+- Credits: n/a. Hours: n/a.
+- Next: your review, then tick and commit 5.1, then Step F (Task 7).
+#### 2026-11-13 [Kiro IDE] addendum 2 (extends the entries above)
+- You committed Task 5.1 as 0d48f8a (`test(core): add property tests P4, P5, P6 for totals`). It touches only `src/core/totals.property.test.ts` (+104 lines). This closes the "uncommitted" lines in the entries above.
+- `npm run verify` this turn: typecheck exit=0, lint exit=0, 9 files, 226 tests, exit=0 (unchanged from before the commit).
+- `git status` this turn: only `docs/kiro-log.md` modified. 0d48f8a is ahead of origin/main (a92a587); push state: not pushed.
+- `tasks.md` line 64 still shows 5.1 as `[ ]`, and the audit doubts above are unchanged. Ticking is your call.
+- Next: tick 5.1 if you consider it verified, then Step F (Task 7).
+
+#### 2026-11-13 [Kiro IDE + Kiro Web] addendum 4 (extends the entries above)
+- Task 5.1 ticked in `tasks.md` and committed as 1092ce5 (`docs(tasks): tick Task 5.1`). The test file is 0d48f8a, which did not include the tick, so the tick is a separate commit.
+- Both commits are pushed: `origin/main` is at 1092ce5 (`git log` this turn).
+- `git status` this turn: only `docs/kiro-log.md` modified.
+- Kiro Web role: planning, writing the step-task prompt, and checking the agent's output against raw terminal output. One prediction of mine was wrong: the literal MP5a edit (`>=` to `>` with EPS kept) was expected to fail and passed. The agent reported it and ran the strict variant.
+- Task 5 and 5.1 are complete. Task 7 is next, after deciding R7 vs R8.5.
+
