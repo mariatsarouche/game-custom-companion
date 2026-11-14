@@ -165,3 +165,5 @@ gameId is ignored. R5.2 does not conflict with R7.2: R5.2 governs play totals, c
 Task 12 must test: idle (no open session) gives a tier input of 0, even when computeContinuousMinutes > 0. Task 8 cannot test this: computeTier takes numbers only.
 
 Task 8 decisions: computeTier and ESCALATION_CONFIG in src/core/escalation.ts exactly as in the design; input type inline; no guard for zero or NaN goals (R6.1 validates upstream); zero and negative minutes give tier 0 (tested); single bump (the cap makes repeated bumps moot); R8.5 is enforced by the engine (Task 12), which must test idle -> 0; thresholds live in ESCALATION_CONFIG, not EngineConfig.
+
+Task 11 must run validateGoals on goals loaded from storage before use; computeTier has no guard.
