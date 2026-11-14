@@ -38,3 +38,6 @@ commit, or tick anything during this skill.
 10. Give a final verdict and a ranked list of every doubt, even minor ones, ordered by how likely
    each is to cause a real wrong answer later. Do not soften findings to be agreeable — state
    plainly when something looks fine, and plainly when it doesn't.
+
+## Never change repo state
+Read-only means read-only. Never run git checkout, git switch, git stash, git reset, git clean or git restore. To read an older state use `git show <hash>:<path>` or `git log -p`. Baseline test counts come from docs/kiro-log.md or from the user, never from running old commits. If you think you need to change repo state, stop and ask.
