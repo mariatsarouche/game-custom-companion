@@ -153,3 +153,13 @@ uses 0 when no game is running; fast-forward ticks in steps of at most maxTickGa
 does not issue a reminder; the 90-day compaction in R10.5 and dailyTotals are deferred until after
 core-v1, because no session can be 90 days old in the hackathon window.
 
+
+Task 7 decisions: `computeContinuousMinutes(sessions, now, breakMinutes)` in `src/core/continuous.ts`,
+returns un-rounded minutes, clamped >= 0. Instants are ms, breakMinutes is minutes, converted once
+(`breakMinutes * 60_000`). Running = an open session (`endedAt === null`). Idle < breakMinutes returns
+`now - runStart` (design step 4; trailing idle counts as play). Idle >= breakMinutes returns 0 (R7.1);
+a gap of exactly breakMinutes is a break. The tier input is 0 when no game is running (R8.5); the engine
+does that (Task 8/12), not this function, which resolves R7 vs R8.5. Reuses toIntervals/mergeIntervals;
+gameId is ignored. R5.2 does not conflict with R7.2: R5.2 governs play totals, continuous play is wall-clock.
+
+Task 8 and Task 12 must test: idle (no open session) gives a tier input of 0, even when computeContinuousMinutes > 0.

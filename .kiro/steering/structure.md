@@ -13,6 +13,7 @@ src/
     rng.ts              Rng interface + seedable implementation (deterministic)
     library.ts          Game records (manual and steam sources; both coexist)
     sessions.ts         intervals, merging, daily/weekly totals
+    continuous.ts       continuous play and break detection (pure, no I/O)
     escalation.ts       computeTier(...) -> 0..2
     reminders.ts        notification issuing and acknowledgment
     engine.ts           dispatch / tick / getSnapshot / subscribe + outgoing events
