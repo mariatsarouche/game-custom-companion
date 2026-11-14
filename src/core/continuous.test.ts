@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeContinuousMinutes } from './continuous';
+import { computeContinuousMinutes, computeRunStart } from './continuous';
 import type { Session } from './types';
 
 const MIN = 60_000;
@@ -167,5 +167,37 @@ describe('computeContinuousMinutes: un-rounded result', () => {
     expect(computeContinuousMinutes([s('a', now - (30 * MIN + 30_000), null)], now, 10)).toBe(30.5);
     // Closed session that ended 1 ms ago, started 90_000 ms ago: now - start = 90_000 ms = 1.5 exactly.
     expect(computeContinuousMinutes([s('a', now - 90_000, now - 1)], now, 10)).toBe(1.5);
+  });
+});
+describe('computeRunStart (R9.4, R9.5)', () => {
+  const now = 10 * H;
+  it('returns null for no sessions', () => {
+    expect(computeRunStart([], now, 10)).toBeNull();
+  });
+  it('returns null when idle is exactly breakMinutes or more, and the start just under it', () => {
+    const closed = [s('a', now - 60 * MIN, now - 10 * MIN)];
+    expect(computeRunStart(closed, now, 10)).toBeNull();
+    expect(computeRunStart([s('a', now - 60 * MIN, now - 20 * MIN)], now, 10)).toBeNull();
+    expect(computeRunStart([s('a', now - 60 * MIN, now - 10 * MIN + 1)], now, 10)).toBe(now - 60 * MIN);
+  });
+  it('returns the start of the LAST run across short and long gaps', () => {
+    const a = s('a', now - 200 * MIN, now - 150 * MIN);
+    const b = s('b', now - 100 * MIN, now - 90 * MIN); // 50 min gap: new run
+    const c = s('c', now - 85 * MIN, now - 70 * MIN); // 5 min gap: same run
+    const d = s('d', now - 60 * MIN, null); // 10 min gap exactly: new run
+    expect(computeRunStart([a, b, c], now - 65 * MIN, 10)).toBe(now - 100 * MIN);
+    expect(computeRunStart([a, b, c, d], now, 10)).toBe(now - 60 * MIN);
+  });
+  it('a gap of exactly breakMinutes starts a new run; one ms less joins', () => {
+    const a = s('a', now - 60 * MIN, now - 40 * MIN);
+    expect(computeRunStart([a, s('b', now - 30 * MIN, null)], now, 10)).toBe(now - 30 * MIN);
+    expect(computeRunStart([a, s('b', now - 30 * MIN - 1, null)], now, 10)).toBe(now - 60 * MIN);
+  });
+  it('returns the same run start while idle < breakMinutes and while a game is running', () => {
+    const a = s('a', now - 60 * MIN, now - 30 * MIN);
+    expect(computeRunStart([a], now - 30 * MIN + 1, 10)).toBe(now - 60 * MIN);
+    expect(computeRunStart([a], now - 21 * MIN, 10)).toBe(now - 60 * MIN);
+    expect(computeRunStart([a], now - 20 * MIN - 1, 10)).toBe(now - 60 * MIN);
+    expect(computeRunStart([s('o', now - 60 * MIN, null)], now, 10)).toBe(now - 60 * MIN);
   });
 });
