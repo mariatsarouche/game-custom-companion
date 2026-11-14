@@ -78,7 +78,7 @@ Work through these tasks in order. After each task: run the tests and typecheck,
 - [x] 8. Escalation
   - Implement `computeTier` and `ESCALATION_CONFIG` exactly as in the design (tiers 0..2).
   - Unit tests at every threshold boundary (r = 0.75 and r = 1.0) and for the ignored-reminders bump (capped at tier 2).
-  - [ ] 8.1 Property tests P1 (range 0..2) and P2 (monotonic within a run, no break).
+  - [x] 8.1 Property tests P1 (range 0..2) and P2 (monotonic within a run, no break).
   - _Requirements: R8.1-R8.6_
 
 - [ ] 9. Reminders
