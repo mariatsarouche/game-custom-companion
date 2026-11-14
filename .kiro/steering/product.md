@@ -59,7 +59,7 @@ current tier, with placeholders (for example {game}, {hours}) filled in and rece
 
 ## Core checklist (must work reliably before any extras)
 1. Add a game manually (name + executable).
-2. Detect when it starts and stops.
+2. Detect when it starts and stops, either automatically (process detection) or manually (a Start/Stop control) — both feed the same session tracking.
 3. Track sessions: current, today, this week.
 4. Let the user set simple goals (daily limit, max continuous session, break length).
 5. Escalate through tiers based on play and goals; reset after a real break.

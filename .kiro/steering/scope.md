@@ -15,7 +15,7 @@ out-of-scope items without an explicit decision to change this file.
 
 ## IN scope (the 9-item core checklist + its presentation)
 1. Add games manually (name + executable).
-2. Detect start/stop (real on desktop; faked via dev panel on web).
+2. Detect start/stop (real on desktop; faked via dev panel on web). Both a real ProcessWatcher (automatic) and a manual Start/Stop UI control are in scope; both dispatch the same GameStarted/GameStopped events, so no core-engine change is needed. The manual control also serves as a fallback demo path if process detection is fiddly on a given machine.
 3. Track sessions: current, today, this week.
 4. Set goals (daily limit, max continuous, break length).
 5. Escalate through tiers (0 spooky / 1 scary / 2 nightmare); reset after a real break.
