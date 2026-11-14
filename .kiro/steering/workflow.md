@@ -4,7 +4,7 @@ Applies to every task, spec or not.
 
 1. Break the work into small steps before writing code. List the steps and wait for my OK.
 2. Do ONE step at a time. Each step = code + its tests together.
-3. After each step: run npm test, npm run typecheck and npm run lint. Report the result and the
+3. After each step: run npm run verify (typecheck, lint and tests). Report the result and the
    test count. List every file changed (git diff --stat).
 4. Verify the step against its acceptance criteria one by one. A passing command alone is not
    proof. Say which criteria are covered by which tests.
@@ -27,4 +27,5 @@ Sub-step labels are the task number plus a letter (`10a`, `10b`; `10.1a` for Tas
 - Every sub-step names mutations that must fail (each `>=` versus `>` boundary, each unit conversion, each wrong value). A mutation that passes where it should fail is reported, not fixed.
 - Property tests need coverage guards proving hostile and boundary cases are generated, a liveness check so a function that never acts cannot pass, and detection of at least 18 of 20 runs. Fix a weak generator before raising `numRuns`.
 - Never run `npm run verify` or other checks in parallel with a mutation, because the file under test is changed at that moment.
-- Audits and plan reviews never change repo state (no checkout, switch, stash, reset, clean, restore). Baseline test counts come from the log or from me.
+- Audits and plan reviews never change repo state (no checkout, switch, stash, reset, clean, restore). Baseline counts for an earlier state come from the log or from me, never from checking out old commits. The current count comes from running the suite.
+- A mutation is a temporary edit to the file under test. Save it first with cp, restore with cp and confirm with cmp after each mutation, and leave no mutation in the file.
