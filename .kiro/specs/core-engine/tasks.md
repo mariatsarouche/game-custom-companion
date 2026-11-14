@@ -84,7 +84,7 @@ Work through these tasks in order. After each task: run the tests and typecheck,
 - [x] 9. Reminders
   - Implement `ReminderIssued` on tier rise, acknowledgment, ignore counting after `ackWindowMinutes`, and reset on break.
   - Unit tests with the simulated clock.
-  - [ ] 9.1 Property test P10: at most one reminder per tier per continuous run.
+  - [x] 9.1 Property test P10: at most one reminder per tier per continuous run.
   - _Requirements: R9.1-R9.5_
 
 - [ ] 10. Suspend and crash recovery
