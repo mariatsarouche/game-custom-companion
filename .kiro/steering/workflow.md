@@ -18,3 +18,13 @@ summary. If the files do not match the report, say so plainly.
 11. Write code steps yourself in the main session. Do not delegate them to a subagent, unless I ask. If you do delegate, check the result on disk before reporting it.
 12. Do not create files or folders. I create them with mkdir and touch. If a file you need does not exist, tell me its path and stop. Editing existing files is fine.
 
+
+## Task pipeline
+For each spec task: `/task-plan`, then `/plan-review` (fresh session, `verifier` agent), then `/plan-finalize` with my decisions, then `step-task` in a builder session, then `/task-audit` (fresh session, `verifier` agent). I commit, tick and push.
+Sub-step labels are the task number plus a letter (`10a`, `10b`; `10.1a` for Task 10.1). A dot followed by a digit always means a spec task.
+
+## Verification rules
+- Every sub-step names mutations that must fail (each `>=` versus `>` boundary, each unit conversion, each wrong value). A mutation that passes where it should fail is reported, not fixed.
+- Property tests need coverage guards proving hostile and boundary cases are generated, a liveness check so a function that never acts cannot pass, and detection of at least 18 of 20 runs. Fix a weak generator before raising `numRuns`.
+- Never run `npm run verify` or other checks in parallel with a mutation, because the file under test is changed at that moment.
+- Audits and plan reviews never change repo state (no checkout, switch, stash, reset, clean, restore). Baseline test counts come from the log or from me.

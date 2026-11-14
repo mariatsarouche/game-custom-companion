@@ -43,3 +43,12 @@ Then: the sizing-check table, CROSS-REQUIREMENT HITS, OPEN QUESTIONS (quoted lin
 The last sub-step is always the cross-check: every requirement in the range against the tests, with MISSING listed.
 
 Stop after the output. Do not start step-task.
+
+## Label format (exact)
+
+Every sub-step label matches ^[0-9]+(\.[0-9]+)?[a-z]$: the task number first, then one lowercase letter. Start at `a`, use consecutive letters with no gaps, in execution order. The last letter is the read-only cross-check. Never put a dot before the letter and never use a bare number like 10.1 for a sub-step. Before printing the plan, list the labels in one line and check them against these rules.
+The word "Step" is reserved for the Execution order in tasks.md, so never call sub-steps "steps".
+
+## Vacuity line (hard rule)
+
+For every test or property, name one trivially wrong implementation (always 0, never emits, returns its input) and say which test or control would catch it. If none would, add one to the plan.
