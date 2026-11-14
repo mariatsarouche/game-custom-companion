@@ -35,8 +35,8 @@ current tier, with placeholders (for example {game}, {hours}) filled in and rece
 2. **Costume = three independent choices.** Appearance/character, sound, and modifier are picked
    separately. Themes are data packs, not hard-coded.
 3. **Nudges, not shaming.** Tone is playful and in-character. Never make medical claims or guilt-trip.
-4. **Works with nothing connected.** The app is fully useful offline with no accounts.
-   Steam and an LLM provider are optional extras that make the lines more personal and varied.
+4. **Works with nothing connected.** The app is fully useful offline with no accounts. No third-party integrations are required or present in the v1 submission (see scope.md).
+
 
 ## Notifications
 - The standard term for the ghost's in-character messages is **notification**.
@@ -47,15 +47,16 @@ current tier, with placeholders (for example {game}, {hours}) filled in and rece
   independent switches.
 
 ## Game sources
-- The user can add games **manually** (name + executable) and via **Steam**. Both sources coexist;
-  a game can come from either.
-- Build **manual first**; Steam is a later, optional layer.
+- Games are added **manually** (name + executable) for the v1 submission. Steam support is part of the long-term vision but out of scope for Kiroween (see scope.md); the Game type and validation already support a `steam` source for future work.
+
+
+## Manual sessions and concurrency
+Starting a session is not only automatic. You can start or stop a session manually at any time, for a game or for anything else you have added (for example a study app). Manual and automatic starts feed the same tracking — nothing distinguishes how a session began once it's running. Several sessions can run at once (for example a game and a study session together); each is tracked and totaled separately, per R3.6.
+
 
 ## Startup (desktop only)
-- The desktop app **auto-starts at login and lives in the tray**, with a setting to **disable
-  auto-start**. This keeps the companion running so it catches game launches without the user
-  remembering to open it. This is a convenience layer, not day-one work; core tracking works
-  regardless. The web demo has no startup concept.
+Auto-start at login and a tray icon are part of the long-term vision but cut for the v1 submission (see scope.md). The desktop app is started manually for now.
+
 
 ## Core checklist (must work reliably before any extras)
 1. Add a game manually (name + executable).
@@ -68,17 +69,14 @@ current tier, with placeholders (for example {game}, {hours}) filled in and rece
 8. Data survives closing and reopening the app.
 9. Web demo runs the same logic with a simulated clock and fast-forward.
 
-## Optional layers (only after the core checklist passes)
-- Steam connection: owned games, achievements, best-effort wishlist; placeholders like {game}, {hours} in lines.
-- LLM provider: optional (Ollama if detected, or the user's own API key). If configured, it generates
-  extra fragments for the same character x tier coordinates using the same rules, widening the pool the
-  picker draws from. It never bypasses the escalation or no-repeat logic, and falls back to curated lines
-  if it fails. Never required.
-- Discount likelihood estimates: stretch feature, last priority.
+## Optional layers (cut for the Kiroween v1 submission)
+Steam connection, an LLM provider, and discount likelihood estimates are part of the long-term product vision but are cut entirely for this hackathon's submission — not deferred-but-planned, not a stretch goal. See `.kiro/steering/scope.md` for the authoritative in/out scope list and why.
+
 
 ## Non-goals
 - No custom-trained model. No required accounts. No cloud backend for user data.
-- No auto-import from every game launcher. Manual add + Steam only; keep the provider interface open.
+- No auto-import from every game launcher. Manual add for v1; Steam only as a future layer (see scope.md). Keep the provider interface open.
+
 
 ## Hackathon rules that affect the code and assets
 - All code is written during the submission period; disclose any pre-existing code.
