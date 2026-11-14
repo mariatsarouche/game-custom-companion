@@ -69,7 +69,7 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - Unit tests.
   - _Requirements: R6.1-R6.3_
 
-- [ ] 7. Continuous play and breaks
+- [x] 7. Continuous play and breaks
   - Implement run detection with the break rule and the `continuousMinutes` calculation.
   - Unit tests: short gap stays one run, long gap resets, game currently running.
   - [ ] 7.1 Property test P3: break reset.
