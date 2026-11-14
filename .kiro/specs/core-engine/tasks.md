@@ -75,7 +75,7 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - [x] 7.1 Property test P3: break reset.
   - _Requirements: R7.1-R7.3_
 
-- [ ] 8. Escalation
+- [x] 8. Escalation
   - Implement `computeTier` and `ESCALATION_CONFIG` exactly as in the design (tiers 0..2).
   - Unit tests at every threshold boundary (r = 0.75 and r = 1.0) and for the ignored-reminders bump (capped at tier 2).
   - [ ] 8.1 Property tests P1 (range 0..2) and P2 (monotonic within a run, no break).
