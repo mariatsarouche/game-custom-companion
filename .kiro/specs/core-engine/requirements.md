@@ -46,7 +46,7 @@ All requirements use the pattern: WHEN <event> THE SYSTEM SHALL <behavior>.
 2. WHEN a simulated clock is advanced by N milliseconds THE SYSTEM SHALL behave as if N milliseconds of real time had passed, including firing any tier changes and reminders that would occur.
 3. THE SYSTEM SHALL NOT call `Date.now()`, `new Date()`, or `Math.random()` inside `src/core`.
 4. THE SYSTEM SHALL obtain randomness only through a seedable `Rng` interface (`src/core/rng.ts`) so that runs are reproducible.
-5. THE SYSTEM SHALL keep engine tuning values (`maxTickGapSeconds`, `ackWindowMinutes`, escalation thresholds) in a separate `EngineConfig` object, distinct from user-facing `Goals`, so the settings UI exposes only `Goals`.
+5. THE SYSTEM SHALL keep engine tuning values (`maxTickGapSeconds`, `ackWindowMinutes`) in a separate `EngineConfig` object, distinct from user-facing `Goals`, so the settings UI exposes only `Goals`. Escalation thresholds live in `ESCALATION_CONFIG`.
 
 
 ### R3: Sessions from game signals
