@@ -81,7 +81,7 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - [x] 8.1 Property tests P1 (range 0..2) and P2 (monotonic within a run, no break).
   - _Requirements: R8.1-R8.6_
 
-- [ ] 9. Reminders
+- [x] 9. Reminders
   - Implement `ReminderIssued` on tier rise, acknowledgment, ignore counting after `ackWindowMinutes`, and reset on break.
   - Unit tests with the simulated clock.
   - [ ] 9.1 Property test P10: at most one reminder per tier per continuous run.
@@ -169,3 +169,5 @@ Task 8 decisions: computeTier and ESCALATION_CONFIG in src/core/escalation.ts ex
 Task 11 must run validateGoals on goals loaded from storage before use; computeTier has no guard.
 
 Task 9 decisions: run identity comes from a new pure function computeRunStart(sessions, now, breakMinutes): Ms | null in continuous.ts (null when there is no run or idle >= breakMinutes); computeContinuousMinutes is refactored to use it with no behaviour change. src/core/reminders.ts holds ReminderState { runStart, lastReminderTier, ignoredReminders, pending } as plain serialisable data (Task 11 persists it). observeRun(state, runStart) is the break detector: any change of runStart, including to null, resets lastReminderTier, ignoredReminders and pending (R9.4, R9.5); the same runStart keeps the state, so short idle gaps stay in one run. A run that starts with the tier already 1 or 2 issues that tier. Acknowledging only stops that reminder from being counted; it does not reset ignoredReminders. An acknowledgment counts only if at < deadline; expireReminders counts a reminder as ignored at now >= deadline, each adding 1. reminderId comes from the injected ids function. Tick order (Task 12): observeRun, expireReminders, computeTier, issueReminder.
+
+Task 12 must test: an acknowledgment dispatched at at < deadline is processed before the tick that expires that reminder (dispatch before tick); one at at >= deadline is late and the reminder is counted as ignored. The default EngineConfig has ackWindowMinutes 10 (R9.3).
