@@ -1,2 +1,8 @@
-# game-custom-companion
-A customizable ghost companion that wears the costume you choose, tracks your game sessions and nudges you toward healthy play.
+# Costume Companion
+
+The ghost that wears what you choose, and gets scarier the longer you play.
+
+A customizable ghost companion that wears the costume you choose, tracks your game sessions,
+and nudges you toward healthy play. As you approach your goal, the ghost escalates its
+notifications in character, from a gentle start to a full nightmare.
+
