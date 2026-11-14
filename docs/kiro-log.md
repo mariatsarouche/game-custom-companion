@@ -544,3 +544,13 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
 - Kiro Web role: planning, writing the step-task prompt, and checking the agent's output against raw terminal output. One prediction of mine was wrong: the literal MP5a edit (`>=` to `>` with EPS kept) was expected to fail and passed. The agent reported it and ran the strict variant.
 - Task 5 and 5.1 are complete. Task 7 is next, after deciding R7 vs R8.5.
 
+#### 2026-11-14 [Kiro IDE] Task 7 continuous play and breaks (committed, not ticked)
+- Commits: 4903241 (`docs: record Task 7 decisions and continuous.ts in structure`) and 661d813 (`feat(core): add computeContinuousMinutes with break rule (Task 7)`, `continuous.ts` +28 lines, `continuous.test.ts` +171 lines). Both are ahead of `origin/main` (f1024f0); not pushed.
+- Built in steps F1 to F7, one step at a time with your "continue" between them. `computeContinuousMinutes(sessions, now, breakMinutes)` reuses `toIntervals` and `mergeIntervals`; imports only `./totals` and `./types`.
+- `npm run verify` this turn: typecheck exit=0, lint exit=0, 10 files, 241 tests (226 before Task 7, so 15 new `it(` blocks counted by Vitest), exit=0.
+- Decisions you made: keep the `hasOpen` guard; a gap or idle of exactly `breakMinutes` is a break; `breakMinutes = 0` is outside R6.1 and is used in one assertion only to exercise that guard (comment added in the test).
+- Mutation checks, each restored and confirmed with `cmp`: `>=` to `>` (caught), guard removed (caught only by the `breakMinutes = 0` case, since a positive break can never trigger it), `* 1000` (caught), walk limited to one gap (caught), no merge (caught), no clamp (caught), in-place sort (caught by the frozen array throwing), `Math.round` and `Math.floor` (caught). Removing the non-finite checks in `totals.ts` also failed 3 tests in `totals.test.ts`; `totals.ts` was restored (`git diff --exit-code` exit=0).
+- Surprises: I wrote "239 tests" expected for F4; the real count was 238 (arithmetic slip, corrected). An early F5 mutation to the clamp did not fail the F5 test, because no F5 case can go negative; F4's clamp test covers it. The un-rounded decision had no test until F7 added 30.5 and 1.5.
+- `tasks.md` this turn: line 72 (Task 7) and line 75 (7.1, P3) are both still `[ ]`. Recommended: tick 7 after your review; 7.1 stays open.
+- Credits: n/a. Hours: n/a.
+- Next: Step G (Task 7.1, property test P3), then Step H (Task 8, escalation).
