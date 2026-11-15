@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { SCHEMA_VERSION, parseSavedData, serializeSavedData } from './persistence';
+import { SCHEMA_VERSION, loadSavedData, parseSavedData, saveSavedData, serializeSavedData } from './persistence';
 import type { ParseOptions, SavedData } from './persistence';
+import { createMemoryStorage } from './test-helpers';
 import type { Tier } from './types';
 
 /**
@@ -119,5 +120,160 @@ describe('P8: persistence round-trip (pure)', () => {
         expect(doc).toHaveProperty('schemaVersion', SCHEMA_VERSION);
       }),
     );
+  });
+});
+
+describe('P8: persistence round-trip (through Storage)', () => {
+  it('P8: save then load through memory storage round-trips', async () => {
+    await fc.assert(
+      fc.asyncProperty(savedDataArb, async (state) => {
+        const storage = createMemoryStorage();
+        expect(await saveSavedData(storage, state)).toStrictEqual({ ok: true });
+        const result = await loadSavedData(storage, OPTIONS);
+        expect(result.state).toStrictEqual({ ...state, schemaVersion: SCHEMA_VERSION });
+        expect(result.warnings).toStrictEqual([]);
+        expect(result.corruptRaw).toBeNull();
+      }),
+    );
+  });
+
+  it('P8: storage holds one current-version document and no backup', async () => {
+    await fc.assert(
+      fc.asyncProperty(savedDataArb, async (state) => {
+        const storage = createMemoryStorage();
+        await saveSavedData(storage, state);
+        await loadSavedData(storage, OPTIONS);
+        expect(storage.stored()).toBe(serializeSavedData(state));
+        expect(storage.stored()).not.toBeNull();
+        const doc: unknown = JSON.parse(storage.stored() ?? 'null');
+        expect(doc).toHaveProperty('schemaVersion', SCHEMA_VERSION);
+        expect(storage.backups()).toStrictEqual([]);
+      }),
+    );
+  });
+
+  it('P8: a second save replaces the first', async () => {
+    await fc.assert(
+      fc.asyncProperty(savedDataArb, savedDataArb, async (first, second) => {
+        fc.pre(serializeSavedData(first) !== serializeSavedData(second));
+        const storage = createMemoryStorage();
+        await saveSavedData(storage, first);
+        await saveSavedData(storage, second);
+        expect(storage.stored()).toBe(serializeSavedData(second));
+        const result = await loadSavedData(storage, OPTIONS);
+        expect(result.state).toStrictEqual({ ...second, schemaVersion: SCHEMA_VERSION });
+        expect(storage.backups()).toStrictEqual([]);
+      }),
+    );
+  });
+});
+
+/**
+ * Literal cases. Every fixture is hand-written, with a literal schemaVersion of 1. The expected
+ * values never come from the serializer or from SCHEMA_VERSION.
+ */
+describe('P8: persistence round-trip (literal cases)', () => {
+  const literalOptions: ParseOptions = { knownPackIds: ['p1', 'p2'], defaultPackId: 'p1' };
+
+  it('literal: every optional field present', () => {
+    const raw =
+      '{"schemaVersion":1,' +
+      '"games":[' +
+      '{"id":"g1","name":"Chess","source":"manual","executable":"chess.exe","removedAt":0},' +
+      '{"id":"g2","name":"Steamy","source":"steam","steamAppId":9007199254740991}],' +
+      '"goals":{"dailyLimitMinutes":120,"maxContinuousMinutes":1,"breakMinutes":10},' +
+      '"activePackIds":["p1","p1"],' +
+      '"notificationSettings":{"enabled":false,"muted":true},' +
+      '"sessions":[{"id":"s1","gameId":"g1","startedAt":0,"endedAt":4294967296,"lastSeenAt":4294967296}],' +
+      '"reminderState":{"runStart":0,"lastReminderTier":2,"ignoredReminders":4294967296,' +
+      '"pending":[{"reminderId":"r1","tier":1,"issuedAt":0,"deadline":4294967297}]}}';
+    const result = parseSavedData(raw, literalOptions);
+    expect(result.state).toStrictEqual({
+      schemaVersion: 1,
+      games: [
+        { id: 'g1', name: 'Chess', source: 'manual', executable: 'chess.exe', removedAt: 0 },
+        { id: 'g2', name: 'Steamy', source: 'steam', steamAppId: 9007199254740991 },
+      ],
+      goals: { dailyLimitMinutes: 120, maxContinuousMinutes: 1, breakMinutes: 10 },
+      activePackIds: ['p1', 'p1'],
+      notificationSettings: { enabled: false, muted: true },
+      sessions: [{ id: 's1', gameId: 'g1', startedAt: 0, endedAt: 4294967296, lastSeenAt: 4294967296 }],
+      reminderState: {
+        runStart: 0,
+        lastReminderTier: 2,
+        ignoredReminders: 4294967296,
+        pending: [{ reminderId: 'r1', tier: 1, issuedAt: 0, deadline: 4294967297 }],
+      },
+    });
+    expect(result.warnings).toStrictEqual([]);
+    expect(result.corruptRaw).toBeNull();
+  });
+
+  it('literal: every optional field absent', () => {
+    const raw =
+      '{"schemaVersion":1,' +
+      '"games":[{"id":"g1","name":"","source":"manual"}],' +
+      '"goals":{"dailyLimitMinutes":240,"maxContinuousMinutes":120,"breakMinutes":10},' +
+      '"activePackIds":[],' +
+      '"notificationSettings":{"enabled":true,"muted":false},' +
+      '"sessions":[{"id":"s1","gameId":"g1","startedAt":5,"endedAt":null,"lastSeenAt":6}],' +
+      '"reminderState":{"runStart":null,"lastReminderTier":0,"ignoredReminders":0,"pending":[]}}';
+    const result = parseSavedData(raw, literalOptions);
+    expect(result.state).toStrictEqual({
+      schemaVersion: 1,
+      games: [{ id: 'g1', name: '', source: 'manual' }],
+      goals: { dailyLimitMinutes: 240, maxContinuousMinutes: 120, breakMinutes: 10 },
+      activePackIds: [],
+      notificationSettings: { enabled: true, muted: false },
+      sessions: [{ id: 's1', gameId: 'g1', startedAt: 5, endedAt: null, lastSeenAt: 6 }],
+      reminderState: { runStart: null, lastReminderTier: 0, ignoredReminders: 0, pending: [] },
+    });
+    expect(result.warnings).toStrictEqual([]);
+    expect(result.corruptRaw).toBeNull();
+  });
+
+  it('literal: serialized form equals the hand-written document', () => {
+    const state: SavedData = {
+      schemaVersion: 1,
+      games: [
+        { id: 'g1', name: 'Chess', source: 'manual', executable: 'chess.exe' },
+        { id: 'g2', name: 'Steamy', source: 'steam', steamAppId: 42 },
+      ],
+      goals: { dailyLimitMinutes: 90, maxContinuousMinutes: 45, breakMinutes: 5 },
+      activePackIds: ['p1'],
+      notificationSettings: { enabled: true, muted: true },
+      sessions: [
+        { id: 's1', gameId: 'g1', startedAt: 1000, endedAt: 2000, lastSeenAt: 2000 },
+        { id: 's2', gameId: 'g2', startedAt: 3000, endedAt: null, lastSeenAt: 3500 },
+      ],
+      reminderState: {
+        runStart: 3000,
+        lastReminderTier: 1,
+        ignoredReminders: 2,
+        pending: [{ reminderId: 'r1', tier: 2, issuedAt: 3400, deadline: 3500 }],
+      },
+    };
+    const expected: unknown = {
+      schemaVersion: 1,
+      games: [
+        { id: 'g1', name: 'Chess', source: 'manual', executable: 'chess.exe' },
+        { id: 'g2', name: 'Steamy', source: 'steam', steamAppId: 42 },
+      ],
+      goals: { dailyLimitMinutes: 90, maxContinuousMinutes: 45, breakMinutes: 5 },
+      activePackIds: ['p1'],
+      notificationSettings: { enabled: true, muted: true },
+      sessions: [
+        { id: 's1', gameId: 'g1', startedAt: 1000, endedAt: 2000, lastSeenAt: 2000 },
+        { id: 's2', gameId: 'g2', startedAt: 3000, endedAt: null, lastSeenAt: 3500 },
+      ],
+      reminderState: {
+        runStart: 3000,
+        lastReminderTier: 1,
+        ignoredReminders: 2,
+        pending: [{ reminderId: 'r1', tier: 2, issuedAt: 3400, deadline: 3500 }],
+      },
+    };
+    const actual: unknown = JSON.parse(serializeSavedData(state));
+    expect(actual).toStrictEqual(expected);
   });
 });
