@@ -51,7 +51,7 @@ export const savedDataSchema = z.object({
   games: z.array(gameSchema),
   goals: goalsSchema,
   activePackIds: z.array(z.string()),
-  notificationSettings: z.object({ enabled: z.boolean() }),
+  notificationSettings: z.object({ enabled: z.boolean(), muted: z.boolean() }),
   sessions: z.array(sessionSchema),
   reminderState: reminderStateSchema,
 });
@@ -96,7 +96,7 @@ function defaultState(defaultPackId: string): SavedData {
     games: [],
     goals: { ...DEFAULT_GOALS },
     activePackIds: [defaultPackId],
-    notificationSettings: { enabled: true },
+    notificationSettings: { enabled: true, muted: false },
     sessions: [],
     reminderState: { runStart: null, lastReminderTier: 0, ignoredReminders: 0, pending: [] },
   };

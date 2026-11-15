@@ -13,7 +13,7 @@ const BASE = {
   ],
   goals: { dailyLimitMinutes: 90, maxContinuousMinutes: 45, breakMinutes: 7 },
   activePackIds: ['pack-b'],
-  notificationSettings: { enabled: false },
+  notificationSettings: { enabled: false, muted: true },
   sessions: [
     { id: 's1', gameId: 'g1', startedAt: 1000, endedAt: 2000, lastSeenAt: 2000 },
     { id: 's2', gameId: 'g1', startedAt: 3000, endedAt: null, lastSeenAt: 3500 },
@@ -78,9 +78,12 @@ describe('savedDataSchema', () => {
       { name: 'lastReminderTier 3', ok: false, doc: { ...BASE, reminderState: { ...BASE.reminderState, lastReminderTier: 3 } } },
       { name: 'goals as a string', ok: false, doc: { ...BASE, goals: 'x' } },
       { name: 'activePackIds containing a number', ok: false, doc: { ...BASE, activePackIds: [1] } },
-      { name: 'notificationSettings.enabled as a string', ok: false, doc: { ...BASE, notificationSettings: { enabled: 'yes' } } },
+      { name: 'notificationSettings.enabled as a string', ok: false, doc: { ...BASE, notificationSettings: { enabled: 'yes', muted: false } } },
+      { name: 'notificationSettings.muted as a string', ok: false, doc: { ...BASE, notificationSettings: { enabled: true, muted: 'yes' } } },
+      { name: 'notificationSettings with muted missing', ok: false, doc: { ...BASE, notificationSettings: { enabled: true } } },
       // Accepted: positive controls, so rejecting everything cannot pass.
       { name: 'control: valid document', ok: true, doc: BASE },
+      { name: 'control: enabled false and muted true', ok: true, doc: { ...BASE, notificationSettings: { enabled: false, muted: true } } },
       { name: 'control: steam game with steamAppId 7', ok: true, doc: { ...BASE, games: [{ id: 'g1', name: 'A', source: 'steam', steamAppId: 7 }] } },
       { name: 'control: goals 0, -5, 1.5 (validateGoals owns validity)', ok: true, doc: { ...BASE, goals: { dailyLimitMinutes: 0, maxContinuousMinutes: -5, breakMinutes: 1.5 } } },
       { name: 'control: unknown extra key', ok: true, doc: { ...BASE, extra: 'x' } },
@@ -108,7 +111,7 @@ describe('serializeSavedData', () => {
       games: [],
       goals: { dailyLimitMinutes: 90, maxContinuousMinutes: 45, breakMinutes: 7 },
       activePackIds: ['pack-b'],
-      notificationSettings: { enabled: true },
+      notificationSettings: { enabled: true, muted: false },
       sessions: [],
       reminderState: { runStart: null, lastReminderTier: 0, ignoredReminders: 0, pending: [] },
     };
@@ -123,7 +126,7 @@ describe('serializeSavedData', () => {
       games: [{ id: 'g9', name: 'Gamma', source: 'steam', steamAppId: 7, removedAt: 4000 }],
       goals: { dailyLimitMinutes: 30, maxContinuousMinutes: 20, breakMinutes: 4 },
       activePackIds: ['pack-c'],
-      notificationSettings: { enabled: false },
+      notificationSettings: { enabled: false, muted: true },
       sessions: [{ id: 's9', gameId: 'g9', startedAt: 100, endedAt: null, lastSeenAt: 250 }],
       reminderState: {
         runStart: 100,
@@ -139,7 +142,7 @@ describe('serializeSavedData', () => {
       games: [{ id: 'g9', name: 'Gamma', source: 'steam', steamAppId: 7, removedAt: 4000 }],
       goals: { dailyLimitMinutes: 30, maxContinuousMinutes: 20, breakMinutes: 4 },
       activePackIds: ['pack-c'],
-      notificationSettings: { enabled: false },
+      notificationSettings: { enabled: false, muted: true },
       sessions: [{ id: 's9', gameId: 'g9', startedAt: 100, endedAt: null, lastSeenAt: 250 }],
       reminderState: {
         runStart: 100,
@@ -209,7 +212,7 @@ describe('parseSavedData', () => {
     games: [{ id: 'g1', name: 'Alpha', source: 'manual', executable: 'alpha.exe' }],
     goals: GOALS_X,
     activePackIds: ['pack-b'],
-    notificationSettings: { enabled: false },
+    notificationSettings: { enabled: false, muted: true },
     sessions: [{ id: 's1', gameId: 'g1', startedAt: 1000, endedAt: 2000, lastSeenAt: 2000 }],
     reminderState: {
       runStart: null,
@@ -228,7 +231,7 @@ describe('parseSavedData', () => {
       games: [],
       goals: { dailyLimitMinutes: 240, maxContinuousMinutes: 120, breakMinutes: 10 },
       activePackIds: ['pack-a'],
-      notificationSettings: { enabled: true },
+      notificationSettings: { enabled: true, muted: false },
       sessions: [],
       reminderState: { runStart: null, lastReminderTier: 0, ignoredReminders: 0, pending: [] },
     });
@@ -239,6 +242,7 @@ describe('parseSavedData', () => {
     expect(second.state.sessions).not.toBe(first.state.sessions);
     expect(second.state.activePackIds).not.toBe(first.state.activePackIds);
     expect(second.state.goals).not.toBe(first.state.goals);
+    expect(second.state.notificationSettings).not.toBe(first.state.notificationSettings);
     expect(second.state.reminderState).not.toBe(first.state.reminderState);
     expect(second.state.reminderState.pending).not.toBe(first.state.reminderState.pending);
   });
@@ -267,7 +271,7 @@ describe('parseSavedData', () => {
     games: [],
     goals: { dailyLimitMinutes: 240, maxContinuousMinutes: 120, breakMinutes: 10 },
     activePackIds: ['pack-a'],
-    notificationSettings: { enabled: true },
+    notificationSettings: { enabled: true, muted: false },
     sessions: [],
     reminderState: { runStart: null, lastReminderTier: 0, ignoredReminders: 0, pending: [] },
   };
@@ -474,7 +478,7 @@ describe('saveSavedData', () => {
     games: [{ id: 'g1', name: 'Alpha', source: 'manual', executable: 'alpha.exe' }],
     goals: { dailyLimitMinutes: 60, maxContinuousMinutes: 30, breakMinutes: 5 },
     activePackIds: ['pack-a'],
-    notificationSettings: { enabled: true },
+    notificationSettings: { enabled: true, muted: false },
     sessions: [],
     reminderState: { runStart: null, lastReminderTier: 0, ignoredReminders: 0, pending: [] },
   };
@@ -486,7 +490,7 @@ describe('saveSavedData', () => {
     ],
     goals: { dailyLimitMinutes: 180, maxContinuousMinutes: 90, breakMinutes: 15 },
     activePackIds: ['pack-b'],
-    notificationSettings: { enabled: false },
+    notificationSettings: { enabled: false, muted: true },
     sessions: [{ id: 's1', gameId: 'g1', startedAt: 1000, endedAt: null, lastSeenAt: 4000 }],
     reminderState: {
       runStart: 1000,
@@ -503,7 +507,7 @@ describe('saveSavedData', () => {
     ],
     goals: { dailyLimitMinutes: 180, maxContinuousMinutes: 90, breakMinutes: 15 },
     activePackIds: ['pack-b'],
-    notificationSettings: { enabled: false },
+    notificationSettings: { enabled: false, muted: true },
     sessions: [{ id: 's1', gameId: 'g1', startedAt: 1000, endedAt: null, lastSeenAt: 4000 }],
     reminderState: {
       runStart: 1000,
