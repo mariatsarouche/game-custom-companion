@@ -1,0 +1,101 @@
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import { SCHEMA_VERSION, savedDataSchema } from './persistence';
+import type { SavedData } from './persistence';
+import type { Game, Session } from './types';
+
+/** Hand-written document with a literal schemaVersion, never the constant. */
+const BASE = {
+  schemaVersion: 1,
+  games: [
+    { id: 'g1', name: 'Alpha', source: 'manual', executable: 'alpha.exe' },
+    { id: 'g2', name: 'Beta', source: 'manual', executable: 'beta.exe', removedAt: 5000 },
+  ],
+  goals: { dailyLimitMinutes: 90, maxContinuousMinutes: 45, breakMinutes: 7 },
+  activePackIds: ['pack-b'],
+  notificationSettings: { enabled: false },
+  sessions: [
+    { id: 's1', gameId: 'g1', startedAt: 1000, endedAt: 2000, lastSeenAt: 2000 },
+    { id: 's2', gameId: 'g1', startedAt: 3000, endedAt: null, lastSeenAt: 3500 },
+  ],
+  reminderState: {
+    runStart: 3000,
+    lastReminderTier: 1,
+    ignoredReminders: 0,
+    pending: [{ reminderId: 'r1', tier: 1, issuedAt: 3200, deadline: 3800 }],
+  },
+};
+
+function without(key: string): Record<string, unknown> {
+  const copy: Record<string, unknown> = { ...BASE };
+  delete copy[key];
+  return copy;
+}
+
+describe('savedDataSchema', () => {
+  it('schema accepts valid document', () => {
+    expect(SCHEMA_VERSION).toBe(1);
+    expect(savedDataSchema.safeParse(BASE).success).toBe(true);
+    // removedAt present (g2) and absent (g1) are both in BASE.
+    const parsed = savedDataSchema.parse(BASE);
+    expect(parsed.games[0]?.removedAt).toBeUndefined();
+    expect(parsed.games[1]?.removedAt).toBe(5000);
+    // runStart number (BASE) and null.
+    const idle = { ...BASE, reminderState: { ...BASE.reminderState, runStart: null } };
+    expect(savedDataSchema.safeParse(idle).success).toBe(true);
+    expect(parsed.activePackIds).toEqual(['pack-b']);
+  });
+
+  it('schema rejects bad schemaVersion', () => {
+    expect(savedDataSchema.safeParse(without('schemaVersion')).success).toBe(false);
+    for (const bad of [1.5, '1', NaN]) {
+      expect(savedDataSchema.safeParse({ ...BASE, schemaVersion: bad }).success).toBe(false);
+    }
+    // Any integer is accepted by the schema; parseSavedData owns the current-version check.
+    expect(savedDataSchema.safeParse({ ...BASE, schemaVersion: 2 }).success).toBe(true);
+    expect(savedDataSchema.safeParse({ ...BASE, schemaVersion: -1 }).success).toBe(true);
+  });
+
+  it('schema rejects invalid lastSeenAt', () => {
+    for (const bad of [-1, 1.5, NaN]) {
+      const doc = {
+        ...BASE,
+        sessions: [{ id: 's1', gameId: 'g1', startedAt: 1000, endedAt: null, lastSeenAt: bad }],
+      };
+      expect(savedDataSchema.safeParse(doc).success).toBe(false);
+    }
+  });
+
+  it('schema rejects one bad field per section', () => {
+    const rows: { name: string; doc: unknown; ok: boolean }[] = [
+      // Rejected: one thing changed per row.
+      { name: 'game without name', ok: false, doc: { ...BASE, games: [{ id: 'g1', source: 'manual', executable: 'a.exe' }] } },
+      { name: 'game with steamAppId 0', ok: false, doc: { ...BASE, games: [{ id: 'g1', name: 'A', source: 'steam', steamAppId: 0 }] } },
+      { name: 'game with source "other"', ok: false, doc: { ...BASE, games: [{ id: 'g1', name: 'A', source: 'other' }] } },
+      { name: 'session without id', ok: false, doc: { ...BASE, sessions: [{ gameId: 'g1', startedAt: 1000, endedAt: null, lastSeenAt: 1000 }] } },
+      { name: 'session with endedAt "x"', ok: false, doc: { ...BASE, sessions: [{ id: 's1', gameId: 'g1', startedAt: 1000, endedAt: 'x', lastSeenAt: 1000 }] } },
+      { name: 'pending reminder with tier 3', ok: false, doc: { ...BASE, reminderState: { ...BASE.reminderState, pending: [{ reminderId: 'r1', tier: 3, issuedAt: 3200, deadline: 3800 }] } } },
+      { name: 'lastReminderTier 3', ok: false, doc: { ...BASE, reminderState: { ...BASE.reminderState, lastReminderTier: 3 } } },
+      { name: 'goals as a string', ok: false, doc: { ...BASE, goals: 'x' } },
+      { name: 'activePackIds containing a number', ok: false, doc: { ...BASE, activePackIds: [1] } },
+      { name: 'notificationSettings.enabled as a string', ok: false, doc: { ...BASE, notificationSettings: { enabled: 'yes' } } },
+      // Accepted: positive controls, so rejecting everything cannot pass.
+      { name: 'control: valid document', ok: true, doc: BASE },
+      { name: 'control: steam game with steamAppId 7', ok: true, doc: { ...BASE, games: [{ id: 'g1', name: 'A', source: 'steam', steamAppId: 7 }] } },
+      { name: 'control: goals 0, -5, 1.5 (validateGoals owns validity)', ok: true, doc: { ...BASE, goals: { dailyLimitMinutes: 0, maxContinuousMinutes: -5, breakMinutes: 1.5 } } },
+      { name: 'control: unknown extra key', ok: true, doc: { ...BASE, extra: 'x' } },
+    ];
+    for (const row of rows) {
+      const result = savedDataSchema.safeParse(row.doc);
+      expect(result.success, `row "${row.name}" should be ${row.ok ? 'accepted' : 'rejected'}`).toBe(row.ok);
+    }
+    // An unknown key is accepted, then stripped.
+    const stripped = savedDataSchema.parse({ ...BASE, extra: 'x' });
+    expect('extra' in stripped).toBe(false);
+  });
+
+  it('SavedData games and sessions match the Game and Session types', () => {
+    // Verified by tsc; vitest does not type-check at runtime.
+    expectTypeOf<SavedData['games'][number]>().toEqualTypeOf<Game>();
+    expectTypeOf<SavedData['sessions'][number]>().toEqualTypeOf<Session>();
+  });
+});
