@@ -578,3 +578,11 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
 - Not tested: R5.3 and R5.4 have no property test, by decision. Engine wiring and the default `maxTickGapSeconds` belong to Task 12. `lastSeenAt` validation belongs to Task 11.
 - Credits: n/a. Hours: n/a.
 - Next: Task 11 (persistence), then Task 12 (engine).
+#### 2026-11-15 [Kiro IDE] Task 11 persistence (committed, ticked; 11.1 P8 still open)
+- Commits (11a to 11l, HEAD b868b1d, all on `origin/main`): 99b7195 `Storage` port moved into core types plus warning codes (11a); 28cd334 saved-data zod schema and `SCHEMA_VERSION` (11b, 11c); 66b8e41 `serializeSavedData`; 5b90256 in-memory `Storage` with independent failure switches (11e); 8bd82a0 `parseSavedData`; 201928e corrupt document gives defaults, one `STORAGE_CORRUPT` warning and the raw string; 247e18e stored goals go through `validateGoals`; 8da5022 unknown pack ids fall back with `MISSING_PACK`; 8bdb604 `loadSavedData` and `saveSavedData` stay soft on storage failures (11j, 11k). Docs: badedee, 4e63d1e, 167c7c7, b868b1d (tick).
+- `persistence.ts` is 207 lines; `persistence.test.ts` is 578 lines with 27 `it(` blocks. `npx vitest run` this turn: 16 files, 362 tests (335 after Task 10.1), pass. `tsc --noEmit` exit=0, `eslint .` exit=0.
+- Decisions recorded in `tasks.md`: the zod schema checks shape only; `parseSavedData` owns the rules (any `schemaVersion` other than 1 is corrupt, no migration; goals go through `validateGoals`). Pack ids are injected, not imported. 90-day compaction is deferred until after core-v1.
+- Known limitation (167c7c7): a rejected `Storage.load()` returns defaults, and a failed `backup()` on corrupt data still returns the corrupt result, so a later save can overwrite the unreadable document. Accepted for v1.
+- Surprise: `npm run verify` runs `scripts/verify.sh`, which prints evidence (status, diffs, task ticks, last commits) and has no tail-friendly summary; my first run showed only that output. Counts above come from `npx vitest run` directly.
+- Not tested: compaction (deferred); the "save after every change" half of R10.1 (Task 12c); inconsistent but shape-valid documents (Task 12 must test); mutation results for Task 11 are not recorded in this entry.
+- Next: Task 11.1 (P8 save/load round-trip), then Task 12 (engine).
