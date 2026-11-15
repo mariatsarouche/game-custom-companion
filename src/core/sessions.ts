@@ -135,3 +135,28 @@ export function applyGameSignal(
     warnings: [],
   };
 }
+
+/**
+ * Record a heartbeat (R5.1): every open session's `lastSeenAt` moves forward to
+ * `now`, never backward. Closed sessions are untouched (same objects). Nothing
+ * to change returns the SAME array; an invalid `now` (`INVALID_EVENT`) does too.
+ */
+export function recordHeartbeat(sessions: readonly Session[], now: Ms): SessionsResult {
+  if (!isValidTimestamp(now)) return invalidTimestamp(sessions, 'recordHeartbeat', now);
+  const needsUpdate = (s: Session) => s.endedAt === null && s.lastSeenAt < now;
+  if (!sessions.some(needsUpdate)) return ignored(sessions);
+  return {
+    sessions: sessions.map((s) => (needsUpdate(s) ? { ...s, lastSeenAt: now } : s)),
+    warnings: [],
+  };
+}
+
+/**
+ * Suspend detection (R5.2): true when more than `maxTickGapSeconds` passed
+ * between two ticks. Strict greater-than; the seconds-to-ms conversion happens
+ * only here. A zero or negative gap, or an invalid `lastTickAt` or `now`, is false.
+ */
+export function isSuspendGap(lastTickAt: Ms, now: Ms, maxTickGapSeconds: number): boolean {
+  if (!isValidTimestamp(lastTickAt) || !isValidTimestamp(now)) return false;
+  return now - lastTickAt > maxTickGapSeconds * 1000;
+}

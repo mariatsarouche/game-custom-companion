@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { applyGameSignal, closeSessionsForGame, findOpenSession, openSessions } from './sessions';
+import {
+  applyGameSignal,
+  closeSessionsForGame,
+  findOpenSession,
+  isSuspendGap,
+  openSessions,
+  recordHeartbeat,
+} from './sessions';
 import type { Game, Session } from './types';
 
 const games: Game[] = [
@@ -343,5 +350,65 @@ describe('removed games (R3.5, R3.7)', () => {
     const r = closeSessionsForGame(open, 'r', 700);
     expect(r.sessions).toEqual([session('x', 'r', 100, 700), open[1]]);
     expect(r.warnings).toEqual([]);
+  });
+});
+
+describe('recordHeartbeat (R5.1)', () => {
+  it('recordHeartbeat updates only open sessions', () => {
+    const a = session('a1', 'a', 0, null, 0);
+    const b = session('b1', 'b', 60_000, null, 60_000);
+    const c = session('c1', 'a', 0, 120_000);
+    const r = recordHeartbeat([a, b, c], 300_000);
+    expect(r.warnings).toEqual([]);
+    expect(r.sessions[0]).toMatchObject({ startedAt: 0, endedAt: null, lastSeenAt: 300_000 });
+    expect(r.sessions[1]).toMatchObject({ startedAt: 60_000, endedAt: null, lastSeenAt: 300_000 });
+    expect(r.sessions[2]).toBe(c);
+  });
+  it('recordHeartbeat returns same array when nothing changes and never goes backward', () => {
+    const ahead = [session('a1', 'a', 0, null, 500_000)];
+    const r1 = recordHeartbeat(ahead, 300_000);
+    expect(r1.sessions).toBe(ahead);
+    expect(r1.sessions[0]?.lastSeenAt).toBe(500_000);
+    expect(r1.warnings).toEqual([]);
+    const equal = [session('a1', 'a', 0, null, 300_000)];
+    expect(recordHeartbeat(equal, 300_000).sessions).toBe(equal);
+    const closed = [session('c1', 'a', 0, 120_000)];
+    expect(recordHeartbeat(closed, 300_000).sessions).toBe(closed);
+    const behind = session('a1', 'a', 0, null, 0);
+    const ahead2 = session('b1', 'b', 0, null, 500_000);
+    const mixed = recordHeartbeat([behind, ahead2], 300_000);
+    expect(mixed.sessions[0]?.lastSeenAt).toBe(300_000);
+    expect(mixed.sessions[1]?.lastSeenAt).toBe(500_000);
+    expect(mixed.sessions[1]).toBe(ahead2);
+  });
+  it('recordHeartbeat rejects invalid timestamp', () => {
+    for (const bad of [-1, 1.5, NaN]) {
+      const open = [session('a1', 'a', 0, null, 0)];
+      const r = recordHeartbeat(open, bad);
+      expect(r.sessions).toBe(open);
+      expect(r.warnings).toHaveLength(1);
+      expect(r.warnings[0]).toMatchObject({ code: 'INVALID_EVENT' });
+    }
+  });
+});
+
+describe('isSuspendGap (R5.2)', () => {
+  it('isSuspendGap is strict greater-than', () => {
+    expect(isSuspendGap(0, 60_000, 60)).toBe(false);
+    expect(isSuspendGap(0, 60_001, 60)).toBe(true);
+  });
+  it('isSuspendGap converts seconds to ms', () => {
+    expect(isSuspendGap(1_000, 121_000, 120)).toBe(false);
+    expect(isSuspendGap(1_000, 121_001, 120)).toBe(true);
+    expect(isSuspendGap(0, 120, 120)).toBe(false);
+    expect(isSuspendGap(0, 7_200_000, 120)).toBe(true);
+  });
+  it('isSuspendGap is false for zero, negative or invalid input', () => {
+    expect(isSuspendGap(5_000, 5_000, 120)).toBe(false);
+    expect(isSuspendGap(200_000, 100_000, 120)).toBe(false);
+    expect(isSuspendGap(5_000_000, 100_000, 120)).toBe(false);
+    expect(isSuspendGap(-500_000, 100_000, 120)).toBe(false);
+    expect(isSuspendGap(0, 1_000_000.5, 120)).toBe(false);
+    expect(isSuspendGap(NaN, 5_000_000, 120)).toBe(false);
   });
 });
