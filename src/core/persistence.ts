@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { DEFAULT_GOALS } from './goals';
+import type { PersistenceWarningCode } from './types';
 
 /** Current version of the saved document. Any other version is treated as corrupt (no migration in v1). */
 export const SCHEMA_VERSION = 1;
@@ -67,4 +69,47 @@ export function serializeSavedData(state: SavedData): string {
     sessions: state.sessions,
     reminderState: state.reminderState,
   });
+}
+
+export interface PersistenceWarning {
+  type: 'Warning';
+  code: PersistenceWarningCode;
+  message: string;
+}
+
+export interface LoadResult {
+  state: SavedData;
+  warnings: PersistenceWarning[];
+  /** The raw document that was rejected and must be backed up, or null when nothing was rejected. */
+  corruptRaw: string | null;
+}
+
+export interface ParseOptions {
+  knownPackIds: readonly string[];
+  defaultPackId: string;
+}
+
+/** Clean-start state. Built fresh on every call so callers never share arrays or objects. */
+function defaultState(defaultPackId: string): SavedData {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    games: [],
+    goals: { ...DEFAULT_GOALS },
+    activePackIds: [defaultPackId],
+    notificationSettings: { enabled: true },
+    sessions: [],
+    reminderState: { runStart: null, lastReminderTier: 0, ignoredReminders: 0, pending: [] },
+  };
+}
+
+/**
+ * Parses a saved document. `null` is a clean first start (defaults, no warning).
+ * For now, invalid JSON or an invalid document throws; corrupt-data handling comes in a later step.
+ */
+export function parseSavedData(raw: string | null, options: ParseOptions): LoadResult {
+  if (raw === null) {
+    return { state: defaultState(options.defaultPackId), warnings: [], corruptRaw: null };
+  }
+  const state = savedDataSchema.parse(JSON.parse(raw));
+  return { state, warnings: [], corruptRaw: null };
 }

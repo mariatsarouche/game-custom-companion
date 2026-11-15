@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { SCHEMA_VERSION, savedDataSchema, serializeSavedData } from './persistence';
+import { SCHEMA_VERSION, parseSavedData, savedDataSchema, serializeSavedData } from './persistence';
 import type { SavedData } from './persistence';
 import { createMemoryStorage } from './test-helpers';
 import type { Game, Session } from './types';
@@ -198,5 +198,67 @@ describe('createMemoryStorage', () => {
     await storage.backup('b2');
     expect(storage.stored()).toBe('after');
     expect(storage.backups()).toEqual(['b0', 'b2']);
+  });
+});
+
+describe('parseSavedData', () => {
+  const OPTIONS = { knownPackIds: ['pack-a', 'pack-b'], defaultPackId: 'pack-a' };
+  const GOALS_X = { dailyLimitMinutes: 90, maxContinuousMinutes: 45, breakMinutes: 7 };
+  const DOC_X = {
+    schemaVersion: 1,
+    games: [{ id: 'g1', name: 'Alpha', source: 'manual', executable: 'alpha.exe' }],
+    goals: GOALS_X,
+    activePackIds: ['pack-b'],
+    notificationSettings: { enabled: false },
+    sessions: [{ id: 's1', gameId: 'g1', startedAt: 1000, endedAt: 2000, lastSeenAt: 2000 }],
+    reminderState: {
+      runStart: null,
+      lastReminderTier: 1,
+      ignoredReminders: 2,
+      pending: [{ reminderId: 'r1', tier: 1, issuedAt: 1500, deadline: 1900 }],
+    },
+  };
+
+  it('null raw is a clean first start', () => {
+    const first = parseSavedData(null, OPTIONS);
+    expect(first.warnings).toEqual([]);
+    expect(first.corruptRaw).toBeNull();
+    expect(first.state).toEqual({
+      schemaVersion: 1,
+      games: [],
+      goals: { dailyLimitMinutes: 240, maxContinuousMinutes: 120, breakMinutes: 10 },
+      activePackIds: ['pack-a'],
+      notificationSettings: { enabled: true },
+      sessions: [],
+      reminderState: { runStart: null, lastReminderTier: 0, ignoredReminders: 0, pending: [] },
+    });
+    // Fresh instances on every call, equal in content.
+    const second = parseSavedData(null, OPTIONS);
+    expect(second.state).toEqual(first.state);
+    expect(second.state.games).not.toBe(first.state.games);
+    expect(second.state.sessions).not.toBe(first.state.sessions);
+    expect(second.state.activePackIds).not.toBe(first.state.activePackIds);
+    expect(second.state.goals).not.toBe(first.state.goals);
+    expect(second.state.reminderState).not.toBe(first.state.reminderState);
+    expect(second.state.reminderState.pending).not.toBe(first.state.reminderState.pending);
+  });
+
+  it('valid document loads unchanged', () => {
+    const result = parseSavedData(JSON.stringify(DOC_X), OPTIONS);
+    expect(result.state).toEqual(DOC_X);
+    expect(result.warnings).toEqual([]);
+    expect(result.corruptRaw).toBeNull();
+  });
+
+  it('unknown keys are stripped', () => {
+    const raw = JSON.stringify({
+      ...DOC_X,
+      topExtra: 'x',
+      games: [{ id: 'g1', name: 'Alpha', source: 'manual', executable: 'alpha.exe', gameExtra: 'y' }],
+    });
+    const result = parseSavedData(raw, OPTIONS);
+    expect(result.state).toEqual(DOC_X);
+    expect('topExtra' in result.state).toBe(false);
+    expect('gameExtra' in (result.state.games[0] ?? {})).toBe(false);
   });
 });
