@@ -1,8 +1,8 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { SCHEMA_VERSION, parseSavedData, savedDataSchema, serializeSavedData } from './persistence';
+import { SCHEMA_VERSION, loadSavedData, parseSavedData, saveSavedData, savedDataSchema, serializeSavedData } from './persistence';
 import type { SavedData } from './persistence';
 import { createMemoryStorage } from './test-helpers';
-import type { Game, Session } from './types';
+import type { Game, Session, Storage } from './types';
 
 /** Hand-written document with a literal schemaVersion, never the constant. */
 const BASE = {
@@ -307,6 +307,8 @@ describe('parseSavedData', () => {
     expectCorrupt(
       JSON.stringify({ ...DOC_X, schemaVersion: 2, games: [{ id: 'g1', source: 'manual' }] }),
     );
+    // Wrong version AND an unknown pack id: only STORAGE_CORRUPT, no MISSING_PACK.
+    expectCorrupt(JSON.stringify({ ...DOC_X, schemaVersion: 0, activePackIds: ['gone'] }));
   });
 
   it('valid stored goals are used', () => {
@@ -371,5 +373,206 @@ describe('parseSavedData', () => {
     expect(result.warnings).toHaveLength(1);
     expect(result.warnings[0]).toMatchObject({ code: 'MISSING_PACK' });
     expect(result.corruptRaw).toBeNull();
+  });
+
+  /** Wraps a memory storage and records every backup attempt (also failing ones). */
+  function spyStorage(initial: string | null) {
+    const base = createMemoryStorage(initial);
+    const attempts: string[] = [];
+    const storage: Storage = {
+      load: () => base.load(),
+      save: (d) => base.save(d),
+      backup: (d) => {
+        attempts.push(d);
+        return base.backup(d);
+      },
+    };
+    return { base, storage, attempts };
+  }
+
+  it('null load makes no backup', async () => {
+    const empty = spyStorage(null);
+    const result = await loadSavedData(empty.storage, OPTIONS);
+    expect(result.state).toEqual(DEFAULTS_A);
+    expect(result.warnings).toEqual([]);
+    expect(result.corruptRaw).toBeNull();
+    expect(empty.attempts).toEqual([]);
+
+    // A pack fallback is not corruption: no backup either.
+    const fallback = spyStorage(JSON.stringify({ ...DOC_X, activePackIds: ['gone'] }));
+    const second = await loadSavedData(fallback.storage, OPTIONS);
+    expect(second.warnings).toHaveLength(1);
+    expect(second.warnings[0]).toMatchObject({ code: 'MISSING_PACK' });
+    expect(fallback.attempts).toEqual([]);
+  });
+
+  it('corrupt data is backed up once, before returning', async () => {
+    const raw = '[1,   2]'; // valid JSON, fails the schema, not canonical (re-serialising gives "[1,2]")
+    const log: string[] = [];
+    const backups: string[] = [];
+    const storage: Storage = {
+      load: () => {
+        log.push('load');
+        return Promise.resolve(raw);
+      },
+      save: () => Promise.resolve(),
+      backup: async (data) => {
+        log.push('backup-start');
+        backups.push(data);
+        for (let i = 0; i < 3; i += 1) await Promise.resolve();
+        log.push('backup-done');
+      },
+    };
+    const result = await loadSavedData(storage, OPTIONS);
+    expect(log).toEqual(['load', 'backup-start', 'backup-done']);
+    expect(backups).toEqual([raw]);
+    expect(result.state).toEqual(DEFAULTS_A);
+    expect(result.warnings).toHaveLength(1);
+    expect(result.warnings[0]).toMatchObject({ code: 'STORAGE_CORRUPT' });
+    expect(result.corruptRaw).toBe(raw);
+  });
+
+  it('storage failures stay soft', async () => {
+    // A rejecting load: defaults, no warning, no backup.
+    const failingLoad = spyStorage('{"anything":true}');
+    failingLoad.base.failures.load = true;
+    const loaded = await loadSavedData(failingLoad.storage, OPTIONS);
+    expect(loaded.state).toEqual(DEFAULTS_A);
+    expect(loaded.warnings).toEqual([]);
+    expect(loaded.corruptRaw).toBeNull();
+    expect(failingLoad.attempts).toEqual([]);
+
+    // A synchronously throwing load behaves the same.
+    const throwing: Storage = {
+      load: () => {
+        throw new Error('sync boom');
+      },
+      save: () => Promise.resolve(),
+      backup: () => Promise.resolve(),
+    };
+    const thrown = await loadSavedData(throwing, OPTIONS);
+    expect(thrown.state).toEqual(DEFAULTS_A);
+    expect(thrown.warnings).toEqual([]);
+
+    // A rejecting backup on a corrupt raw: the corrupt result, one warning, one attempt.
+    const raw = '{not json';
+    const failingBackup = spyStorage(raw);
+    failingBackup.base.failures.backup = true;
+    const result = await loadSavedData(failingBackup.storage, OPTIONS);
+    expect(result.state).toEqual(DEFAULTS_A);
+    expect(result.warnings).toHaveLength(1);
+    expect(result.warnings[0]).toMatchObject({ code: 'STORAGE_CORRUPT' });
+    expect(result.corruptRaw).toBe(raw);
+    expect(failingBackup.attempts).toEqual([raw]);
+  });
+});
+
+describe('saveSavedData', () => {
+  // Input states carry schemaVersion 99 on purpose: the stored text must say 1.
+  const STATE_A: SavedData = {
+    schemaVersion: 99,
+    games: [{ id: 'g1', name: 'Alpha', source: 'manual', executable: 'alpha.exe' }],
+    goals: { dailyLimitMinutes: 60, maxContinuousMinutes: 30, breakMinutes: 5 },
+    activePackIds: ['pack-a'],
+    notificationSettings: { enabled: true },
+    sessions: [],
+    reminderState: { runStart: null, lastReminderTier: 0, ignoredReminders: 0, pending: [] },
+  };
+  const STATE_B: SavedData = {
+    schemaVersion: 99,
+    games: [
+      { id: 'g1', name: 'Alpha', source: 'manual', executable: 'alpha.exe', removedAt: 9000 },
+      { id: 'g2', name: 'Beta', source: 'steam', steamAppId: 7 },
+    ],
+    goals: { dailyLimitMinutes: 180, maxContinuousMinutes: 90, breakMinutes: 15 },
+    activePackIds: ['pack-b'],
+    notificationSettings: { enabled: false },
+    sessions: [{ id: 's1', gameId: 'g1', startedAt: 1000, endedAt: null, lastSeenAt: 4000 }],
+    reminderState: {
+      runStart: 1000,
+      lastReminderTier: 1,
+      ignoredReminders: 2,
+      pending: [{ reminderId: 'r1', tier: 1, issuedAt: 2000, deadline: 2600 }],
+    },
+  };
+  const EXPECTED_B = {
+    schemaVersion: 1,
+    games: [
+      { id: 'g1', name: 'Alpha', source: 'manual', executable: 'alpha.exe', removedAt: 9000 },
+      { id: 'g2', name: 'Beta', source: 'steam', steamAppId: 7 },
+    ],
+    goals: { dailyLimitMinutes: 180, maxContinuousMinutes: 90, breakMinutes: 15 },
+    activePackIds: ['pack-b'],
+    notificationSettings: { enabled: false },
+    sessions: [{ id: 's1', gameId: 'g1', startedAt: 1000, endedAt: null, lastSeenAt: 4000 }],
+    reminderState: {
+      runStart: 1000,
+      lastReminderTier: 1,
+      ignoredReminders: 2,
+      pending: [{ reminderId: 'r1', tier: 1, issuedAt: 2000, deadline: 2600 }],
+    },
+  };
+
+  it('save writes the full document', async () => {
+    const calls: string[] = [];
+    let stored: string | null = null;
+    const storage: Storage = {
+      load: () => {
+        calls.push('load');
+        return Promise.resolve(stored);
+      },
+      save: (data) => {
+        calls.push('save');
+        stored = data;
+        return Promise.resolve();
+      },
+      backup: () => {
+        calls.push('backup');
+        return Promise.resolve();
+      },
+    };
+    const result = await saveSavedData(storage, STATE_B);
+    expect(result).toEqual({ ok: true });
+    expect(calls).toEqual(['save']);
+    expect(stored).not.toBeNull();
+    expect(JSON.parse(stored ?? 'null')).toEqual(EXPECTED_B);
+  });
+
+  it('save failure returns ok false', async () => {
+    const memory = createMemoryStorage('kept');
+    memory.failures.save = true;
+    expect(await saveSavedData(memory, STATE_B)).toEqual({ ok: false });
+    expect(memory.stored()).toBe('kept');
+
+    const throwing: Storage = {
+      load: () => Promise.resolve(null),
+      save: () => {
+        throw new Error('sync boom');
+      },
+      backup: () => Promise.resolve(),
+    };
+    expect(await saveSavedData(throwing, STATE_B)).toEqual({ ok: false });
+
+    // Rejects only after a few ticks: an un-awaited save would report ok true.
+    const slow: Storage = {
+      load: () => Promise.resolve(null),
+      save: async () => {
+        for (let i = 0; i < 3; i += 1) await Promise.resolve();
+        throw new Error('late boom');
+      },
+      backup: () => Promise.resolve(),
+    };
+    expect(await saveSavedData(slow, STATE_B)).toEqual({ ok: false });
+  });
+
+  it('retry writes the latest full state', async () => {
+    const memory = createMemoryStorage();
+    memory.failures.save = true;
+    expect(await saveSavedData(memory, STATE_A)).toEqual({ ok: false });
+    expect(memory.stored()).toBeNull();
+
+    memory.failures.save = false;
+    expect(await saveSavedData(memory, STATE_B)).toEqual({ ok: true });
+    expect(JSON.parse(memory.stored() ?? 'null')).toEqual(EXPECTED_B);
   });
 });

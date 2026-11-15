@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { DEFAULT_GOALS, validateGoals } from './goals';
-import type { PersistenceWarningCode } from './types';
+import type { PersistenceWarningCode, Storage } from './types';
 
 /** Current version of the saved document. Any other version is treated as corrupt (no migration in v1). */
 export const SCHEMA_VERSION = 1;
@@ -164,4 +164,44 @@ export function parseSavedData(raw: string | null, options: ParseOptions): LoadR
       ]
     : [];
   return { state: { ...parsed.data, goals: goals.goals, activePackIds }, warnings, corruptRaw: null };
+}
+
+/**
+ * Loads and parses the saved document from storage.
+ * - A corrupt document is backed up (awaited, once, raw string unchanged) before the corrupt result is returned.
+ * - A failing backup() is swallowed: the corrupt result is still returned, with no extra warning.
+ * - A failing load() (rejection or synchronous throw) returns the same defaults as a clean start, with no warning.
+ *   Known limitation, accepted for v1: a later save may overwrite data that was unreadable.
+ * Never throws.
+ */
+export async function loadSavedData(storage: Storage, options: ParseOptions): Promise<LoadResult> {
+  let raw: string | null;
+  try {
+    raw = await storage.load();
+  } catch {
+    return parseSavedData(null, options);
+  }
+  const result = parseSavedData(raw, options);
+  if (result.corruptRaw !== null) {
+    try {
+      await storage.backup(result.corruptRaw);
+    } catch {
+      // Soft failure: keep running with the corrupt result.
+    }
+  }
+  return result;
+}
+
+/**
+ * Writes the full document built from `state` (always stamped with SCHEMA_VERSION).
+ * Never throws: a rejecting or synchronously throwing save returns { ok: false }.
+ * No queue and no cached state: the caller retries by calling again with its latest state.
+ */
+export async function saveSavedData(storage: Storage, state: SavedData): Promise<{ ok: boolean }> {
+  try {
+    await storage.save(serializeSavedData(state));
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
 }
