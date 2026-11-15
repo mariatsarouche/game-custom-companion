@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { SCHEMA_VERSION, savedDataSchema } from './persistence';
+import { SCHEMA_VERSION, savedDataSchema, serializeSavedData } from './persistence';
 import type { SavedData } from './persistence';
 import type { Game, Session } from './types';
 
@@ -97,5 +97,55 @@ describe('savedDataSchema', () => {
     // Verified by tsc; vitest does not type-check at runtime.
     expectTypeOf<SavedData['games'][number]>().toEqualTypeOf<Game>();
     expectTypeOf<SavedData['sessions'][number]>().toEqualTypeOf<Session>();
+  });
+});
+
+describe('serializeSavedData', () => {
+  it('serialize stamps schemaVersion', () => {
+    const stale: SavedData = {
+      schemaVersion: 99,
+      games: [],
+      goals: { dailyLimitMinutes: 90, maxContinuousMinutes: 45, breakMinutes: 7 },
+      activePackIds: ['pack-b'],
+      notificationSettings: { enabled: true },
+      sessions: [],
+      reminderState: { runStart: null, lastReminderTier: 0, ignoredReminders: 0, pending: [] },
+    };
+    const out: unknown = JSON.parse(serializeSavedData(stale));
+    expect(out).toMatchObject({ schemaVersion: 1 });
+    expect(SCHEMA_VERSION).toBe(1);
+  });
+
+  it('serialize output validates and keeps all sections', () => {
+    const state: SavedData = {
+      schemaVersion: 1,
+      games: [{ id: 'g9', name: 'Gamma', source: 'steam', steamAppId: 7, removedAt: 4000 }],
+      goals: { dailyLimitMinutes: 30, maxContinuousMinutes: 20, breakMinutes: 4 },
+      activePackIds: ['pack-c'],
+      notificationSettings: { enabled: false },
+      sessions: [{ id: 's9', gameId: 'g9', startedAt: 100, endedAt: null, lastSeenAt: 250 }],
+      reminderState: {
+        runStart: 100,
+        lastReminderTier: 2,
+        ignoredReminders: 3,
+        pending: [{ reminderId: 'r9', tier: 2, issuedAt: 200, deadline: 800 }],
+      },
+    };
+    const parsed: unknown = JSON.parse(serializeSavedData(state));
+    expect(savedDataSchema.safeParse(parsed).success).toBe(true);
+    expect(parsed).toEqual({
+      schemaVersion: 1,
+      games: [{ id: 'g9', name: 'Gamma', source: 'steam', steamAppId: 7, removedAt: 4000 }],
+      goals: { dailyLimitMinutes: 30, maxContinuousMinutes: 20, breakMinutes: 4 },
+      activePackIds: ['pack-c'],
+      notificationSettings: { enabled: false },
+      sessions: [{ id: 's9', gameId: 'g9', startedAt: 100, endedAt: null, lastSeenAt: 250 }],
+      reminderState: {
+        runStart: 100,
+        lastReminderTier: 2,
+        ignoredReminders: 3,
+        pending: [{ reminderId: 'r9', tier: 2, issuedAt: 200, deadline: 800 }],
+      },
+    });
   });
 });

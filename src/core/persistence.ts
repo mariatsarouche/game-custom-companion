@@ -55,3 +55,16 @@ export const savedDataSchema = z.object({
 });
 
 export type SavedData = z.infer<typeof savedDataSchema>;
+
+/** Serialises state to the saved document. Always stamps the current SCHEMA_VERSION, whatever the input carries. */
+export function serializeSavedData(state: SavedData): string {
+  return JSON.stringify({
+    schemaVersion: SCHEMA_VERSION,
+    games: state.games,
+    goals: state.goals,
+    activePackIds: state.activePackIds,
+    notificationSettings: state.notificationSettings,
+    sessions: state.sessions,
+    reminderState: state.reminderState,
+  });
+}
