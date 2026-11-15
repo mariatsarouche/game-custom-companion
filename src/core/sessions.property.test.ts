@@ -1,6 +1,8 @@
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { applyGameSignal, type GameSignal } from './sessions';
+import { applyGameSignal, applyTickToSessions, type GameSignal } from './sessions';
+import { fixedOffsetLocalTime } from './test-helpers';
+import { computeTotals } from './totals';
 import type { Game, Session } from './types';
 
 const games: Game[] = [
@@ -32,6 +34,116 @@ function run(events: readonly GameSignal[]): readonly Session[] {
   let sessions: readonly Session[] = [];
   for (const e of events) sessions = applyGameSignal(sessions, games, e, ids).sessions;
   return sessions;
+}
+
+const MS_PER_DAY = 86_400_000;
+const MS_PER_MINUTE = 60_000;
+
+const offsetArb = fc.constantFrom(-300, 0, 120);
+const limitArb = fc.constantFrom(1, 2, 60, 120);
+const deltaArb = fc.oneof(fc.constantFrom(0, 1, 59_999, 60_000), fc.integer({ min: 0, max: 3_600_000 }));
+
+/** Gaps between ticks in ms, clustered around the suspend limit. Constants come first. */
+function gapArb(limitMs: number): fc.Arbitrary<number> {
+  return fc.oneof(
+    { weight: 3, arbitrary: fc.constant(limitMs - 1) },
+    { weight: 3, arbitrary: fc.constant(limitMs) },
+    { weight: 3, arbitrary: fc.constant(limitMs + 1) },
+    { weight: 2, arbitrary: fc.constant(limitMs + 2) },
+    { weight: 2, arbitrary: fc.integer({ min: 1, max: limitMs - 1 }) },
+    { weight: 2, arbitrary: fc.integer({ min: limitMs + 3, max: 2 * MS_PER_DAY }) },
+  );
+}
+
+interface Scenario {
+  offset: number;
+  limit: number;
+  t0: number;
+  gaps: number[];
+}
+
+const scenarioArb: fc.Arbitrary<Scenario> = fc
+  .record({ offset: offsetArb, limit: limitArb, k: fc.integer({ min: 1, max: 1000 }), delta: deltaArb })
+  .chain(({ offset, limit, k, delta }) =>
+    fc.array(gapArb(limit * 1000), { minLength: 1, maxLength: 12 }).map((gaps) => ({
+      offset,
+      limit,
+      t0: k * MS_PER_DAY - offset * MS_PER_MINUTE - delta,
+      gaps,
+    })),
+  );
+
+/** Hand oracle: length in ms of [from, to) inside [start, start + length). */
+function overlapMs(from: number, to: number, start: number, length: number): number {
+  return Math.max(0, Math.min(to, start + length) - Math.max(from, start));
+}
+
+/** One tick of the shared driver. */
+interface TickStep {
+  last: number;
+  now: number;
+  gap: number;
+  suspended: boolean;
+  before: readonly Session[];
+  after: readonly Session[];
+  warnings: readonly unknown[];
+  /** Counted segments [from, to) up to and including this tick (hand-built). */
+  counted: ReadonlyArray<readonly [number, number]>;
+}
+
+/**
+ * Runs the scenario: game "a" starts at t0, then one tick per gap. After a
+ * suspend the driver reopens "a" at `now` only to keep the scenario going.
+ * Calls `onTick` with the sessions right after applyTickToSessions.
+ */
+function drive(sc: Scenario, onTick: (step: TickStep) => void): void {
+  let n = 0;
+  const ids = () => `s${++n}`;
+  const limitMs = sc.limit * 1000;
+  let sessions: readonly Session[] = applyGameSignal(
+    [],
+    games,
+    { type: 'GameStarted', gameId: 'a', at: sc.t0 },
+    ids,
+  ).sessions;
+  let last = sc.t0;
+  const counted: Array<readonly [number, number]> = [];
+  for (const gap of sc.gaps) {
+    const now = last + gap;
+    const before = sessions;
+    const r = applyTickToSessions(before, last, now, sc.limit);
+    if (gap <= limitMs) counted.push([last, now]);
+    onTick({
+      last,
+      now,
+      gap,
+      suspended: r.suspended,
+      before,
+      after: r.sessions,
+      warnings: r.warnings,
+      counted: [...counted],
+    });
+    sessions = r.suspended
+      ? applyGameSignal(r.sessions, games, { type: 'GameStarted', gameId: 'a', at: now }, ids).sessions
+      : r.sessions;
+    last = now;
+  }
+}
+
+/** Hand-computed expected minutes for the day and the week containing `now`. */
+function expectedMinutes(step: TickStep, offset: number): { day: number; week: number } {
+  const off = offset * MS_PER_MINUTE;
+  const d = Math.floor((step.now + off) / MS_PER_DAY);
+  const dayStart = d * MS_PER_DAY - off;
+  const wd = (((d + 3) % 7) + 7) % 7;
+  const weekStart = (d - wd) * MS_PER_DAY - off;
+  let dayMs = 0;
+  let weekMs = 0;
+  for (const [from, to] of step.counted) {
+    dayMs += overlapMs(from, to, dayStart, MS_PER_DAY);
+    weekMs += overlapMs(from, to, weekStart, 7 * MS_PER_DAY);
+  }
+  return { day: dayMs / MS_PER_MINUTE, week: weekMs / MS_PER_MINUTE };
 }
 
 const isCleanTime = (t: number) => Number.isInteger(t) && t >= 0;
@@ -89,6 +201,50 @@ describe('sessions properties', () => {
         }
         if ([...openPerGame.values()].some((n) => n > 1)) return false;
         return new Set(sessions.map((s) => s.id)).size === sessions.length;
+      }),
+    );
+  });
+
+  /**
+   * P9: a gap above the limit adds nothing, a gap at or below it adds its exact
+   * length. Totals are taken right after applyTickToSessions (the pre-tick
+   * snapshot would count the open session up to now for one tick).
+   * **Validates: Requirements 5.2**
+   */
+  it('P9: gaps above the limit add nothing, gaps at or below it add their exact length', () => {
+    fc.assert(
+      fc.property(scenarioArb, (sc) => {
+        drive(sc, (step) => {
+          expect(step.suspended).toBe(step.gap > sc.limit * 1000);
+          const totals = computeTotals(step.after, games, step.now, fixedOffsetLocalTime(sc.offset));
+          const want = expectedMinutes(step, sc.offset);
+          expect(totals.todayMinutes).toBe(want.day);
+          expect(totals.weekMinutes).toBe(want.week);
+          expect(totals.perGame['a'] ?? 0).toBe(want.day);
+        });
+      }),
+    );
+  });
+
+  /** P9: a suspend closes every open session at its previous heartbeat. **Validates: Requirements 5.2** */
+  it('P9: a suspend closes every open session at its previous heartbeat', () => {
+    fc.assert(
+      fc.property(scenarioArb, (sc) => {
+        drive(sc, (step) => {
+          if (!step.suspended) return;
+          expect(step.warnings).toEqual([]);
+          for (const prev of step.before) {
+            const now = step.after.find((s) => s.id === prev.id);
+            expect(now).toBeDefined();
+            if (prev.endedAt !== null) {
+              expect(now).toBe(prev); // closed sessions are the same objects
+              continue;
+            }
+            expect(now?.endedAt).toBe(step.last);
+            expect(now?.endedAt).not.toBe(step.now);
+            expect(now?.lastSeenAt).not.toBe(step.now);
+          }
+        });
       }),
     );
   });
