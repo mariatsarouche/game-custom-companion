@@ -1,13 +1,5 @@
 /**
- * Persistence port. Concrete implementations live in adapters (web
- * localStorage, Electron file storage) and an in-memory version for tests.
- * The engine holds only this interface, never a concrete store.
+ * Persistence port. The interface lives in src/core/types.ts so that core
+ * code can use it; this file re-exports it for adapters and composition roots.
  */
-export interface Storage {
-  /** Returns the saved document, or null if nothing has been saved yet. */
-  load(): Promise<string | null>;
-  /** Persists the document. */
-  save(data: string): Promise<void>;
-  /** Preserves a copy of raw data (used to back up corrupt documents before falling back to defaults). */
-  backup(data: string): Promise<void>;
-}
+export type { Storage } from '../core/types';
