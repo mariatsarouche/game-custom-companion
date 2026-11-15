@@ -586,3 +586,13 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
 - Surprise: `npm run verify` runs `scripts/verify.sh`, which prints evidence (status, diffs, task ticks, last commits) and has no tail-friendly summary; my first run showed only that output. Counts above come from `npx vitest run` directly.
 - Not tested: compaction (deferred); the "save after every change" half of R10.1 (Task 12c); inconsistent but shape-valid documents (Task 12 must test); mutation results for Task 11 are not recorded in this entry.
 - Next: Task 11.1 (P8 save/load round-trip), then Task 12 (engine).
+#### 2026-11-16 [Kiro IDE + Kiro Web] Task 11.1 P8 save/load round-trip (committed, ticked)
+- Commits on `origin/main` (HEAD ecfac4c; fde60c1 is local, not yet pushed): c8597b6 P8 round trip for the saved document (11.1a, `persistence.property.test.ts` +123); bcb7d21 P8 storage round trip and hand-written literal cases (11.1b, 11.1c, +157/-1); ecfac4c tick Task 11.1; fde60c1 workflow rule for `-t` names and skipped runs.
+- Test counts: 362 before Task 11.1, then 365, 368, 371. `npm run verify` this turn: 371 passed (371).
+- Why the `notificationSettings` amendment came first (139cc8b `{ enabled, muted }`, docs 78dd0bf): product.md makes mute (sound only) and disable (notifications only) independent, so the saved shape had to carry both before P8 generated documents. Done as 11m and 11n before 11.1, so P8 was written once against the final shape. No migration; `SCHEMA_VERSION` stays 1 because no saved data exists yet.
+- Fix: `fc.record` builds null-prototype objects, which `toStrictEqual` rejects; every record in `persistence.property.test.ts` now sets `noNullPrototype: true` (lines 59, 68, 75).
+- Mutation work (counts from my notes, not re-run this turn): 47 guard-removal edits; 30 detection mutations, each detected 20 of 20 runs; 4 equivalent mutants, reported and not fixed.
+- Surprises: (1) the `-t` filter takes a regex, so test names with regex characters matched the wrong tests or none. fde60c1 turned this into a workflow rule. (2) A timeout raced a mutation run and produced an invalid batch, which was discarded and redone.
+- Not tested: R10.5 compaction (deferred); the engine wiring (Task 12c); the overwrite-after-failed-load limitation (167c7c7: a later save can overwrite an unreadable document).
+- Scope moves (78dd0bf): Task 13 moved to the spec platform-and-web-shell; the core-v1 gate moved from Nov 15 to Nov 19 in scope.md.
+- Next: Task 12 (engine).
