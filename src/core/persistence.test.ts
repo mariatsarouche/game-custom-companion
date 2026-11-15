@@ -331,4 +331,45 @@ describe('parseSavedData', () => {
       }
     }
   });
+
+  it('known pack id is kept', () => {
+    for (const ids of [['pack-b'], ['pack-a', 'pack-b']]) {
+      const result = parseSavedData(JSON.stringify({ ...DOC_X, activePackIds: ids }), OPTIONS);
+      expect(result.state).toEqual({ ...DOC_X, activePackIds: ids });
+      expect(result.warnings).toEqual([]);
+      expect(result.corruptRaw).toBeNull();
+    }
+  });
+
+  it('unknown pack ids fall back in place, one warning', () => {
+    const rows: { saved: string[]; expected: string[]; known?: string[] }[] = [
+      { saved: ['gone'], expected: ['pack-a'] },
+      { saved: ['pack-b', 'gone', 'old'], expected: ['pack-b', 'pack-a', 'pack-a'] },
+      // knownPackIds[0] is not the default here, so "use the first known id" would differ.
+      { saved: ['gone'], expected: ['pack-a'], known: ['pack-b', 'pack-a'] },
+    ];
+    for (const row of rows) {
+      const options = { knownPackIds: row.known ?? OPTIONS.knownPackIds, defaultPackId: 'pack-a' };
+      const result = parseSavedData(JSON.stringify({ ...DOC_X, activePackIds: row.saved }), options);
+      const label = `saved ${JSON.stringify(row.saved)}`;
+      expect(result.state, label).toEqual({ ...DOC_X, activePackIds: row.expected });
+      expect(result.warnings, label).toHaveLength(1);
+      expect(result.warnings[0], label).toMatchObject({ type: 'Warning', code: 'MISSING_PACK' });
+      expect(result.corruptRaw, label).toBeNull();
+    }
+    // An empty saved list stays empty, with no warning.
+    const empty = parseSavedData(JSON.stringify({ ...DOC_X, activePackIds: [] }), OPTIONS);
+    expect(empty.state).toEqual({ ...DOC_X, activePackIds: [] });
+    expect(empty.warnings).toEqual([]);
+    expect(empty.corruptRaw).toBeNull();
+  });
+
+  it('empty known pack list', () => {
+    const options = { knownPackIds: [] as string[], defaultPackId: 'pack-a' };
+    const result = parseSavedData(JSON.stringify({ ...DOC_X, activePackIds: ['x'] }), options);
+    expect(result.state).toEqual({ ...DOC_X, activePackIds: ['pack-a'] });
+    expect(result.warnings).toHaveLength(1);
+    expect(result.warnings[0]).toMatchObject({ code: 'MISSING_PACK' });
+    expect(result.corruptRaw).toBeNull();
+  });
 });

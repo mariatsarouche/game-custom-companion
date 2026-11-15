@@ -121,7 +121,8 @@ function corruptResult(raw: string, defaultPackId: string): LoadResult {
  * Parses a saved document. `null` is a clean first start (defaults, no warning).
  * Invalid JSON, a document that fails the schema, or any schemaVersion other than
  * SCHEMA_VERSION is corrupt: defaults, one STORAGE_CORRUPT warning, `corruptRaw` = raw.
- * Order: JSON.parse, then the schema, then the version comparison, then validateGoals.
+ * Order: JSON.parse, then the schema, then the version comparison, then validateGoals,
+ * then the pack check (unknown pack ids become the default pack with one MISSING_PACK warning).
  */
 export function parseSavedData(raw: string | null, options: ParseOptions): LoadResult {
   if (raw === null) {
@@ -145,5 +146,22 @@ export function parseSavedData(raw: string | null, options: ParseOptions): LoadR
   if (!goals.ok) {
     return corruptResult(raw, options.defaultPackId);
   }
-  return { state: { ...parsed.data, goals: goals.goals }, warnings: [], corruptRaw: null };
+  // Unknown pack ids fall back to the default pack in place (no de-duplication). This is not corruption.
+  const known = new Set(options.knownPackIds);
+  let missingPack = false;
+  const activePackIds = parsed.data.activePackIds.map((id) => {
+    if (known.has(id)) return id;
+    missingPack = true;
+    return options.defaultPackId;
+  });
+  const warnings: PersistenceWarning[] = missingPack
+    ? [
+        {
+          type: 'Warning',
+          code: 'MISSING_PACK',
+          message: 'A saved theme pack is missing. The default pack is used in its place.',
+        },
+      ]
+    : [];
+  return { state: { ...parsed.data, goals: goals.goals, activePackIds }, warnings, corruptRaw: null };
 }
