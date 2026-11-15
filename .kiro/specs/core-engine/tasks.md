@@ -90,7 +90,7 @@ Work through these tasks in order. After each task: run the tests and typecheck,
 - [x] 10. Suspend and crash recovery
   - Heartbeat on tick, suspend detection via `maxTickGapSeconds`, startup recovery of open sessions.
   - Unit tests: laptop sleep, app restart with an open session, game still running after restart.
-  - [ ] 10.1 Property test P9: suspend gaps never counted.
+  - [x] 10.1 Property test P9: suspend gaps never counted.
   - _Requirements: R5.1-R5.4_
 
 - [ ] 11. Persistence
