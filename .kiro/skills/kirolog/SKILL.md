@@ -1,5 +1,3 @@
-cp .kiro/skills/kirolog/SKILL.md /tmp/kirolog.bak
-cat > .kiro/skills/kirolog/SKILL.md <<'EOF'
 ---
 name: kirolog
 description: Write or update today's entry in docs/kiro-log.md using only facts verified from git and the filesystem this turn. Use when asked to log progress, write a log entry, or update the kiro log.
@@ -21,5 +19,3 @@ description: Write or update today's entry in docs/kiro-log.md using only facts 
    Include a "Not tested" line when the work has known untested cases.
 5. Edit docs/kiro-log.md only. Do not touch any other file. Do not commit — I commit after reviewing.
 6. If an existing entry for today already exists, extend it rather than duplicating a new heading.
-EOF
-diff /tmp/kirolog.bak .kiro/skills/kirolog/SKILL.md
