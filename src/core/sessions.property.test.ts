@@ -73,6 +73,34 @@ const scenarioArb: fc.Arbitrary<Scenario> = fc
     })),
   );
 
+/** Like scenarioArb, but one gap above the limit is always inserted, so at least one suspend happens. */
+const suspendScenarioArb: fc.Arbitrary<Scenario> = fc
+  .tuple(scenarioArb, fc.nat({ max: 1_000 }), fc.integer({ min: 0, max: 2 * MS_PER_DAY }))
+  .chain(([sc, pos, extra]) => {
+    const above = sc.limit * 1000 + 1 + extra;
+    const at = pos % (sc.gaps.length + 1);
+    return fc.constant({ ...sc, gaps: [...sc.gaps.slice(0, at), above, ...sc.gaps.slice(at)] });
+  });
+
+/** Liveness scenario: only gaps at or below the limit, so no tick is a suspend. */
+const liveScenarioArb: fc.Arbitrary<Scenario> = fc
+  .record({ offset: offsetArb, limit: limitArb, k: fc.integer({ min: 1, max: 1000 }), delta: deltaArb })
+  .chain(({ offset, limit, k, delta }) => {
+    const limitMs = limit * 1000;
+    const gap = fc.oneof(
+      fc.constant(limitMs - 1),
+      fc.constant(limitMs),
+      fc.constant(1),
+      fc.integer({ min: 1, max: limitMs - 1 }),
+    );
+    return fc.array(gap, { minLength: 1, maxLength: 12 }).map((gaps) => ({
+      offset,
+      limit,
+      t0: k * MS_PER_DAY - offset * MS_PER_MINUTE - delta,
+      gaps,
+    }));
+  });
+
 /** Hand oracle: length in ms of [from, to) inside [start, start + length). */
 function overlapMs(from: number, to: number, start: number, length: number): number {
   return Math.max(0, Math.min(to, start + length) - Math.max(from, start));
@@ -229,9 +257,11 @@ describe('sessions properties', () => {
   /** P9: a suspend closes every open session at its previous heartbeat. **Validates: Requirements 5.2** */
   it('P9: a suspend closes every open session at its previous heartbeat', () => {
     fc.assert(
-      fc.property(scenarioArb, (sc) => {
+      fc.property(suspendScenarioArb, (sc) => {
+        let suspends = 0;
         drive(sc, (step) => {
           if (!step.suspended) return;
+          suspends++;
           expect(step.warnings).toEqual([]);
           for (const prev of step.before) {
             const now = step.after.find((s) => s.id === prev.id);
@@ -245,7 +275,40 @@ describe('sessions properties', () => {
             expect(now?.lastSeenAt).not.toBe(step.now);
           }
         });
+        expect(suspends).toBeGreaterThanOrEqual(1);
       }),
     );
+  });
+
+  /** P9 liveness: gaps at or below the limit never suspend. **Validates: Requirements 5.2** */
+  it('P9 liveness: a gap at or below the limit is never a suspend', () => {
+    fc.assert(
+      fc.property(liveScenarioArb, (sc) => {
+        drive(sc, (step) => {
+          expect(step.suspended).toBe(false);
+          expect(step.warnings).toEqual([]);
+          const open = step.after.filter((s) => s.endedAt === null);
+          expect(open).toHaveLength(1);
+          expect(open[0]?.lastSeenAt).toBe(step.now);
+          const totals = computeTotals(step.after, games, step.now, fixedOffsetLocalTime(sc.offset));
+          const want = expectedMinutes(step, sc.offset);
+          expect(totals.todayMinutes).toBe(want.day);
+        });
+      }),
+    );
+  });
+
+  /** P9 boundary: exactly the limit counts, one millisecond more suspends. **Validates: Requirements 5.2** */
+  it('P9 boundary: exactly the limit counts, one millisecond more suspends', () => {
+    const local = fixedOffsetLocalTime(0);
+    const open: Session = { id: 's1', gameId: 'a', startedAt: 3_600_000, endedAt: null, lastSeenAt: 3_600_000 };
+    const first = applyTickToSessions([open], 3_600_000, 3_720_000, 120);
+    expect(first.suspended).toBe(false);
+    expect(first.sessions[0]?.lastSeenAt).toBe(3_720_000);
+    expect(computeTotals(first.sessions, games, 3_720_000, local).todayMinutes).toBe(2);
+    const second = applyTickToSessions(first.sessions, 3_720_000, 3_840_001, 120);
+    expect(second.suspended).toBe(true);
+    expect(second.sessions[0]?.endedAt).toBe(3_720_000);
+    expect(computeTotals(second.sessions, games, 3_840_001, local).todayMinutes).toBe(2);
   });
 });
