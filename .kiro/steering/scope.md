@@ -41,7 +41,7 @@ out-of-scope items without an explicit decision to change this file.
 
 ## Timebox (keep only if ahead of schedule)
 - Second/third option on each theme axis. Ship ONE character pack + ONE modifier first;
-  add a second only if specs 1–4 are done and polished (decide at the Nov 27 checkpoint).
+  add a second only if specs 1–5 are done and polished (decide at the Nov 27 checkpoint).
 
 ## Fallback ladder (if behind — cut in THIS order)
 1. Drop the second theme option (one pack only).
@@ -51,7 +51,7 @@ out-of-scope items without an explicit decision to change this file.
 Never cut: escalation logic, per-tier visuals/sound, the video, the Kiro write-up, `/.kiro` hygiene.
 
 ## Gates (early-warning checkpoints)
-- **Nov 15** — core-engine done + tests green, tagged `core-v1`. If not, drop the second theme pack now.
+- **Nov 19** — core-engine done + tests green, tagged `core-v1` (moved from Nov 15; Task 13 now lives in platform-and-web-shell). If not, drop the second theme pack now.
 - **Dec 1** — dev `.deb` runs on Linux Mint. If not, fall back to screen-recording the web demo.
 - **Dec 2 night** — HARD FREEZE. No new features after this, bug fixes only.
 

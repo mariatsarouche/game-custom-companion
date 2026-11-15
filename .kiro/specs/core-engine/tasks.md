@@ -16,8 +16,7 @@ Work through these tasks in order. After each task: run the tests and typecheck,
     { "wave": 7, "tasks": ["9"], "dependsOn": ["8"] },
     { "wave": 8, "tasks": ["11"], "dependsOn": ["3", "6", "9", "10"] },
     { "wave": 9, "tasks": ["12"], "dependsOn": ["11"] },
-    { "wave": 10, "tasks": ["13"], "dependsOn": ["12"] },
-    { "wave": 11, "tasks": ["14"], "dependsOn": ["13"] }
+    { "wave": 10, "tasks": ["14"], "dependsOn": ["12"] }
   ]
 }
 ```
@@ -108,14 +107,11 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - [ ] 12.1 Property test P11: determinism over random event sequences (same clock + seed).
   - _Requirements: R11.1-R11.4, R12.1-R12.2_
 
-- [ ] 13. Web adapter and developer panel (minimal)
-  - `adapters/web`: localStorage `Storage`, a fake `ProcessWatcher` driven by buttons, and a fast-forward control that advances the `SimulatedClock`.
-  - A plain developer panel showing the snapshot (tier, continuous, totals) and the outgoing event log. No styling yet.
-  - _Requirements: R11.4_
+- 13. Web adapter and developer panel: MOVED to the spec platform-and-web-shell (its first tasks). Not built in core-engine.
 
 - [ ] 14. Checkpoint
   - All tests, including property tests, pass. Lint and typecheck pass. Tag the commit `core-v1`.
-  - Verify items 1 to 5, 7, 8 and 9 of the core checklist in `product.md` work in the developer panel.
+  - Verification of items 1 to 5, 7, 8 and 9 of the core checklist in product.md in a developer panel moves to the spec platform-and-web-shell.
 
 ## Notes
 - Suggested agent hook: on save of any file in `src/core/**`, run `vitest run` and report failures. A good "agent hooks" example for the write-up.
@@ -144,7 +140,7 @@ Only steps A, B and C may chain, and only if verify passes. Every other step sto
 - Step P: Task 12 in three parts: 12a (state, dispatch, snapshot), 12b (tick, suspend, tier,
   reminders, outgoing events), 12c (persistence wiring, subscribers, evening integration test).
 - Step Q: Task 12.1 (P11).
-- Step R: Task 13 (web adapter and dev panel).
+- Step R: (Task 13 moved to platform-and-web-shell).
 - Step S: Task 14 (checkpoint, tag core-v1).
 - After core-v1: soft-delete Step 4 (MATCHES_REMOVED) and Step 5 (restoreGame).
 
@@ -195,3 +191,7 @@ Task 11 clarification: the zod schema checks shape only (schemaVersion any integ
 Known limitation (Task 11): a rejected Storage.load() returns defaults, and a failed Storage.backup() on corrupt data still returns the corrupt result; a following save may overwrite the unreadable or corrupt document. Accepted for v1. Revisit with an unsafeToSave flag if the Electron file adapter ships.
 
 Task 12 must test: loading a shape-valid but inconsistent document (a session with endedAt before startedAt or lastSeenAt before startedAt, duplicate game or session ids, a session for an unknown game) does not throw and the engine runs; persistence validates shape only, and the existing core functions (clamps, ID_COLLISION, R4.7) handle these cases.
+
+Task 11 amendment: notificationSettings is { enabled: boolean; muted: boolean } (product.md: mute silences sound only, disable stops notifications only), default { enabled: true, muted: false }, both fields required, no migration (SCHEMA_VERSION stays 1: no saved data exists yet). Notification frequency is not persisted until a spec defines it. Done in sub-steps 11m (schema, defaults, fixtures) and 11n (cross-check) before Task 11.1.
+
+Task 12 decisions (pre-plan): the engine exposes activePackIds and notificationSettings in Snapshot and accepts events to change them (names chosen in the Task 12 plan), and persists after each change (R10.1). The engine does not know packs: createEngine receives knownPackIds and defaultPackId; how an unknown id in a change event is handled is decided in the plan (proposal: ignore with Warning('MISSING_PACK')). The Snapshot and EngineEvent changes update types.ts and design.md. Task 13 moved to the spec platform-and-web-shell. Task 14 stays as the core checkpoint (tests, lint, typecheck, tag core-v1).
