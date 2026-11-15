@@ -97,7 +97,7 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - In-memory `Storage` implementation for tests.
   - Note: the zod schema has optional `removedAt`. Saved data keeps removed games. Compaction drops removed games with no remaining sessions.
   - Unit tests for corrupt data, save failure, and missing pack id.
-  - [ ] 11.1 Property test P8: save/load round-trip.
+  - [x] 11.1 Property test P8: save/load round-trip.
   - _Requirements: R10.1-R10.6_
 
 - [ ] 12. Engine
