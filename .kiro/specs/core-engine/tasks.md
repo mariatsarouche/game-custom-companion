@@ -87,7 +87,7 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - [x] 9.1 Property test P10: at most one reminder per tier per continuous run.
   - _Requirements: R9.1-R9.5_
 
-- [ ] 10. Suspend and crash recovery
+- [x] 10. Suspend and crash recovery
   - Heartbeat on tick, suspend detection via `maxTickGapSeconds`, startup recovery of open sessions.
   - Unit tests: laptop sleep, app restart with an open session, game still running after restart.
   - [ ] 10.1 Property test P9: suspend gaps never counted.
@@ -181,3 +181,7 @@ Task 9 findings: the R8.4 ignore bump cannot change the tier in a normal run, be
 Task 10 additions: isSuspendGap returns false and never throws when lastTickAt or now is invalid. applyTickToSessions with an invalid now returns the same array, suspended false, and one INVALID_EVENT warning, and closes nothing; an invalid non-null lastTickAt is treated like null (no suspend, heartbeat recorded). Both reuse the existing timestamp validation helper in sessions.ts. The reopen-after-suspend case is covered by the 10e test that a GameStarted after recovery opens a new session from now. Task 11 must validate lastSeenAt as a non-negative integer when loading sessions.
 
 Task 12 must test: the default maxTickGapSeconds is 120 (R5.2); the engine holds lastTickAt and calls applyTickToSessions on every tick; startup recovery calls closeOpenSessionsAtHeartbeat before any signal is processed; a suspend detection runs before totals are computed in the same tick.
+
+Task 10.1 decisions: P9 covers R5.2 only (P9's own "Validates" line); R5.1, R5.3 and R5.4 are mapped to existing sessions.test.ts tests in the 10.1c cross-check, with MISSING listed. P9 holds for totals computed after applyTickToSessions; the pre-tick snapshot counts an open session to now for one tick (tasks.md Task 10 decisions). The property lives in src/core/sessions.property.test.ts. There is no reopen assertion (the 10e test covers it); the test-local driver reopens the game at `now` after a suspend only to keep the scenario going, as the watcher does. No hostile lastSeenAt is generated: open sessions keep startedAt <= lastSeenAt <= lastTickAt, because Task 11 validates lastSeenAt on load. The oracle sums minutes by hand from the generated tick times and never calls toIntervals, computeTotals or minutesInWindow to compute expected values. A "run" is one `npx vitest --run src/core/sessions.property.test.ts -t "<test name>"` invocation (one fc.assert per property, default case count, fresh random seed, no numRuns); detection means at least 18 of 20 consecutive runs fail under a mutation.
+
+Task 12 must validate EngineConfig on createEngine: maxTickGapSeconds a positive finite number (a negative value would make every tick a suspend; NaN would disable detection). isSuspendGap has no guard by decision (see Task 8: out-of-contract input is validated upstream).
