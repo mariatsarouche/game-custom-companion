@@ -294,7 +294,7 @@ describe('parseSavedData', () => {
   });
 
   it('schema failure is corrupt', () => {
-    for (const raw of ['[]', '"x"', '{}']) {
+    for (const raw of ['[]', '"x"', '{}', 'null']) {
       expectCorrupt(raw);
     }
   });
@@ -307,5 +307,28 @@ describe('parseSavedData', () => {
     expectCorrupt(
       JSON.stringify({ ...DOC_X, schemaVersion: 2, games: [{ id: 'g1', source: 'manual' }] }),
     );
+  });
+
+  it('valid stored goals are used', () => {
+    // Differ from DEFAULT_GOALS (240/120/10) in every field, then the smallest valid value (1) for each field.
+    for (const goals of [
+      { dailyLimitMinutes: 1000, maxContinuousMinutes: 500, breakMinutes: 300 },
+      { dailyLimitMinutes: 1, maxContinuousMinutes: 1, breakMinutes: 1 },
+    ]) {
+      const result = parseSavedData(JSON.stringify({ ...DOC_X, goals }), OPTIONS);
+      expect(result.state).toEqual({ ...DOC_X, goals });
+      expect(result.warnings).toEqual([]);
+      expect(result.corruptRaw).toBeNull();
+    }
+  });
+
+  it('invalid stored goals are corrupt via validateGoals', () => {
+    // validateGoals has no upper bound, so there is no "just above the maximum" row.
+    const valid = { dailyLimitMinutes: 90, maxContinuousMinutes: 45, breakMinutes: 7 };
+    for (const field of ['dailyLimitMinutes', 'maxContinuousMinutes', 'breakMinutes']) {
+      for (const bad of [0, -1, 1.5]) {
+        expectCorrupt(JSON.stringify({ ...DOC_X, goals: { ...valid, [field]: bad } }));
+      }
+    }
   });
 });

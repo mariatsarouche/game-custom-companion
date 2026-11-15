@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_GOALS } from './goals';
+import { DEFAULT_GOALS, validateGoals } from './goals';
 import type { PersistenceWarningCode } from './types';
 
 /** Current version of the saved document. Any other version is treated as corrupt (no migration in v1). */
@@ -121,7 +121,7 @@ function corruptResult(raw: string, defaultPackId: string): LoadResult {
  * Parses a saved document. `null` is a clean first start (defaults, no warning).
  * Invalid JSON, a document that fails the schema, or any schemaVersion other than
  * SCHEMA_VERSION is corrupt: defaults, one STORAGE_CORRUPT warning, `corruptRaw` = raw.
- * Order: JSON.parse, then the schema, then the version comparison.
+ * Order: JSON.parse, then the schema, then the version comparison, then validateGoals.
  */
 export function parseSavedData(raw: string | null, options: ParseOptions): LoadResult {
   if (raw === null) {
@@ -140,5 +140,10 @@ export function parseSavedData(raw: string | null, options: ParseOptions): LoadR
   if (parsed.data.schemaVersion !== SCHEMA_VERSION) {
     return corruptResult(raw, options.defaultPackId);
   }
-  return { state: parsed.data, warnings: [], corruptRaw: null };
+  // The schema checks shape only; validateGoals is the authority on goal values.
+  const goals = validateGoals(parsed.data.goals);
+  if (!goals.ok) {
+    return corruptResult(raw, options.defaultPackId);
+  }
+  return { state: { ...parsed.data, goals: goals.goals }, warnings: [], corruptRaw: null };
 }
