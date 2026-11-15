@@ -191,3 +191,5 @@ Task 11 decisions: this 11a-11l list replaces the two-part 11a/11b split in the 
 Task 12c must test: the "after every change" half of R10.1 (engine calls saveSavedData after each state change). Task 12 must close open sessions at startup using the persisted lastSeenAt (R5.3).
 
 Task 11 clarification: the zod schema checks shape only (schemaVersion any integer; goal fields any number). parseSavedData owns the rules: it compares schemaVersion with SCHEMA_VERSION (1; any other integer is corrupt, no migration) and runs validateGoals. Fixtures use hand-written documents with a literal schemaVersion 1, not the constant.
+
+Known limitation (Task 11): a rejected Storage.load() returns defaults, and a failed Storage.backup() on corrupt data still returns the corrupt result; a following save may overwrite the unreadable or corrupt document. Accepted for v1. Revisit with an unsafeToSave flag if the Electron file adapter ships.
