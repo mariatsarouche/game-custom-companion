@@ -568,3 +568,13 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
 - Surprise: `observeRun` not resetting on a null `runStart` failed nothing in 20 runs. The driver always follows a null with a non-null `runStart`, so the mutant is equivalent here.
 - Not tested: no property asserts `ignoredReminders` is 0 after a reset (U tests in `reminders.test.ts` cover it on fixed examples); nothing covers `engine.ts` wiring, which is the Task 12 integration test.
 - Next: Task 10 (decisions already recorded in da4421e), then Task 12.
+#### 2026-11-15 [Kiro IDE] Tasks 10 and 10.1 suspend and crash recovery (committed, ticked, pushed)
+- Commits on `origin/main` (HEAD 739d877): fa65e66 (`recordHeartbeat`, `isSuspendGap`, 10a, 10b), 8a38cdf (`closeOpenSessionsAtHeartbeat`, `applyTickToSessions`, 10c, 10d), 2277f8e (restart recovery and suspend edge cases, 10e, 10f), 9f91cd2 (tick Task 10, Task 12 must validate `maxTickGapSeconds`), d626362 (P9 property test, 10.1a), b56f568 (P9 liveness and boundary tests, guaranteed suspend, 10.1b), 739d877 (tick Task 10.1). ce68be1 records that Task 12 must test the default `maxTickGapSeconds` and the tick wiring.
+- Test counts: Task 10 went 312, 315, 318, 321, 325, 328, 331 across its sub-steps; Task 10.1 went 333 then 335. `npm test` this turn: 15 files, 335 tests, exit=0. `git status --short` is empty.
+- Task 10 mutation evidence: mutations were run per sub-step, each restored and confirmed with `cmp`. M5 is an equivalent mutant (no observable behavior change), reported and not fixed. One guard in `applyTickToSessions` is redundant: removing it fails nothing because the other path already produces the same result. It stays as written; no test was added for it.
+- Task 10.1 guard results: the P9 guards all came out as expected. Seven mutations were run against P9, and test 1 failed 20/20 on all seven. (Per-mutation counts for tests 2 and 3 are not recorded here.)
+- Surprise: P9 test 2 passed vacuously on the "never close" mutation until a suspend was guaranteed in the scenario (b56f568). Before that fix the generator could produce runs with no suspend, so a function that never closes could pass.
+- Surprise: the first oracle compared `computeTotals` with itself, so it could not fail. It was corrected to compare against an independent expectation.
+- Not tested: R5.3 and R5.4 have no property test, by decision. Engine wiring and the default `maxTickGapSeconds` belong to Task 12. `lastSeenAt` validation belongs to Task 11.
+- Credits: n/a. Hours: n/a.
+- Next: Task 11 (persistence), then Task 12 (engine).
