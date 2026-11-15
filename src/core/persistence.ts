@@ -102,14 +102,43 @@ function defaultState(defaultPackId: string): SavedData {
   };
 }
 
+/** One result for any corrupt document: fresh defaults, one STORAGE_CORRUPT warning, the raw string kept for backup. */
+function corruptResult(raw: string, defaultPackId: string): LoadResult {
+  return {
+    state: defaultState(defaultPackId),
+    warnings: [
+      {
+        type: 'Warning',
+        code: 'STORAGE_CORRUPT',
+        message: 'Saved data was unreadable or invalid. A backup was kept and defaults are in use.',
+      },
+    ],
+    corruptRaw: raw,
+  };
+}
+
 /**
  * Parses a saved document. `null` is a clean first start (defaults, no warning).
- * For now, invalid JSON or an invalid document throws; corrupt-data handling comes in a later step.
+ * Invalid JSON, a document that fails the schema, or any schemaVersion other than
+ * SCHEMA_VERSION is corrupt: defaults, one STORAGE_CORRUPT warning, `corruptRaw` = raw.
+ * Order: JSON.parse, then the schema, then the version comparison.
  */
 export function parseSavedData(raw: string | null, options: ParseOptions): LoadResult {
   if (raw === null) {
     return { state: defaultState(options.defaultPackId), warnings: [], corruptRaw: null };
   }
-  const state = savedDataSchema.parse(JSON.parse(raw));
-  return { state, warnings: [], corruptRaw: null };
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return corruptResult(raw, options.defaultPackId);
+  }
+  const parsed = savedDataSchema.safeParse(json);
+  if (!parsed.success) {
+    return corruptResult(raw, options.defaultPackId);
+  }
+  if (parsed.data.schemaVersion !== SCHEMA_VERSION) {
+    return corruptResult(raw, options.defaultPackId);
+  }
+  return { state: parsed.data, warnings: [], corruptRaw: null };
 }

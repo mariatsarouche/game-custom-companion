@@ -261,4 +261,51 @@ describe('parseSavedData', () => {
     expect('topExtra' in result.state).toBe(false);
     expect('gameExtra' in (result.state.games[0] ?? {})).toBe(false);
   });
+
+  const DEFAULTS_A = {
+    schemaVersion: 1,
+    games: [],
+    goals: { dailyLimitMinutes: 240, maxContinuousMinutes: 120, breakMinutes: 10 },
+    activePackIds: ['pack-a'],
+    notificationSettings: { enabled: true },
+    sessions: [],
+    reminderState: { runStart: null, lastReminderTier: 0, ignoredReminders: 0, pending: [] },
+  };
+
+  function expectCorrupt(raw: string): void {
+    const result = parseSavedData(raw, OPTIONS);
+    expect(result.state, `raw ${raw}`).toEqual(DEFAULTS_A);
+    expect(result.warnings, `raw ${raw}`).toHaveLength(1);
+    expect(result.warnings[0], `raw ${raw}`).toMatchObject({ type: 'Warning', code: 'STORAGE_CORRUPT' });
+    expect(result.corruptRaw, `raw ${raw}`).toBe(raw);
+  }
+
+  it('invalid JSON is corrupt', () => {
+    for (const raw of ['{not json', '', '{"schemaVersion":1,']) {
+      expectCorrupt(raw);
+    }
+    // Fresh defaults on the corrupt path too.
+    const a = parseSavedData('{not json', OPTIONS);
+    const b = parseSavedData('{not json', OPTIONS);
+    expect(b.state.games).not.toBe(a.state.games);
+    expect(b.state.activePackIds).not.toBe(a.state.activePackIds);
+    expect(b.state.goals).not.toBe(a.state.goals);
+    expect(b.state.reminderState).not.toBe(a.state.reminderState);
+  });
+
+  it('schema failure is corrupt', () => {
+    for (const raw of ['[]', '"x"', '{}']) {
+      expectCorrupt(raw);
+    }
+  });
+
+  it('non-current schemaVersion is corrupt', () => {
+    for (const version of [0, 2, -1]) {
+      expectCorrupt(JSON.stringify({ ...DOC_X, schemaVersion: version }));
+    }
+    // Wrong version AND an invalid game: still exactly one warning.
+    expectCorrupt(
+      JSON.stringify({ ...DOC_X, schemaVersion: 2, games: [{ id: 'g1', source: 'manual' }] }),
+    );
+  });
 });
