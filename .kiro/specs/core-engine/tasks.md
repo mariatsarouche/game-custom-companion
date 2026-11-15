@@ -93,8 +93,8 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - [x] 10.1 Property test P9: suspend gaps never counted.
   - _Requirements: R5.1-R5.4_
 
-- [ ] 11. Persistence
-  - Define the zod schema with `schemaVersion`; implement load, save, backup-on-corruption, retry on save failure, missing/renamed pack fallback, and 90-day compaction.
+- [x] 11. Persistence
+  - Define the zod schema with `schemaVersion`; implement load, save, backup-on-corruption, retry on save failure, missing/renamed pack fallback, and 90-day compaction (compaction is deferred until after core-v1, see Decisions).
   - In-memory `Storage` implementation for tests.
   - Note: the zod schema has optional `removedAt`. Saved data keeps removed games. Compaction drops removed games with no remaining sessions.
   - Unit tests for corrupt data, save failure, and missing pack id.
@@ -193,3 +193,5 @@ Task 12c must test: the "after every change" half of R10.1 (engine calls saveSav
 Task 11 clarification: the zod schema checks shape only (schemaVersion any integer; goal fields any number). parseSavedData owns the rules: it compares schemaVersion with SCHEMA_VERSION (1; any other integer is corrupt, no migration) and runs validateGoals. Fixtures use hand-written documents with a literal schemaVersion 1, not the constant.
 
 Known limitation (Task 11): a rejected Storage.load() returns defaults, and a failed Storage.backup() on corrupt data still returns the corrupt result; a following save may overwrite the unreadable or corrupt document. Accepted for v1. Revisit with an unsafeToSave flag if the Electron file adapter ships.
+
+Task 12 must test: loading a shape-valid but inconsistent document (a session with endedAt before startedAt or lastSeenAt before startedAt, duplicate game or session ids, a session for an unknown game) does not throw and the engine runs; persistence validates shape only, and the existing core functions (clamps, ID_COLLISION, R4.7) handle these cases.
