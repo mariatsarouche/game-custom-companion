@@ -29,3 +29,4 @@ Sub-step labels are the task number plus a letter (`10a`, `10b`; `10.1a` for Tas
 - Never run `npm run verify` or other checks in parallel with a mutation, because the file under test is changed at that moment.
 - Audits and plan reviews never change repo state (no checkout, switch, stash, reset, clean, restore). Baseline counts for an earlier state come from the log or from me, never from checking out old commits. The current count comes from running the suite.
 - A mutation is a temporary edit to the file under test. Save it first with cp, restore with cp and confirm with cmp after each mutation, and leave no mutation in the file.
+- In every repeated mutation loop, test names passed to -t are regex: escape them or avoid regex characters. A run in which any unexpected test was skipped is invalid and is redone. Print the skipped count with each run.
