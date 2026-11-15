@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyGameSignal,
+  applyTickToSessions,
+  closeOpenSessionsAtHeartbeat,
   closeSessionsForGame,
   findOpenSession,
   isSuspendGap,
   openSessions,
   recordHeartbeat,
 } from './sessions';
+import { fixedOffsetLocalTime } from './test-helpers';
+import { minutesInWindow, toIntervals } from './totals';
 import type { Game, Session } from './types';
 
 const games: Game[] = [
@@ -410,5 +414,74 @@ describe('isSuspendGap (R5.2)', () => {
     expect(isSuspendGap(-500_000, 100_000, 120)).toBe(false);
     expect(isSuspendGap(0, 1_000_000.5, 120)).toBe(false);
     expect(isSuspendGap(NaN, 5_000_000, 120)).toBe(false);
+  });
+});
+
+describe('closeOpenSessionsAtHeartbeat (R5.2, R5.3)', () => {
+  it('closeOpenSessionsAtHeartbeat closes at lastSeenAt', () => {
+    const a = session('a1', 'a', 0, null, 90_000);
+    const b = session('b1', 'b', 30_000, null, 150_000);
+    const c = session('c1', 'a', 0, 60_000, 40_000);
+    const r = closeOpenSessionsAtHeartbeat([a, b, c]);
+    expect(r[0]).toMatchObject({ startedAt: 0, endedAt: 90_000 });
+    expect(r[1]).toMatchObject({ startedAt: 30_000, endedAt: 150_000 });
+    expect(r[2]).toBe(c);
+  });
+  it('closeOpenSessionsAtHeartbeat no-op returns same array', () => {
+    const closedOnly = [session('c1', 'a', 0, 60_000, 40_000)];
+    expect(closeOpenSessionsAtHeartbeat(closedOnly)).toBe(closedOnly);
+    const empty: Session[] = [];
+    expect(closeOpenSessionsAtHeartbeat(empty)).toBe(empty);
+  });
+  it('closeOpenSessionsAtHeartbeat clamps to start', () => {
+    const r = closeOpenSessionsAtHeartbeat([session('a1', 'a', 100_000, null, 40_000)]);
+    expect(r[0]?.endedAt).toBe(100_000);
+  });
+});
+
+describe('applyTickToSessions (R5.1, R5.2)', () => {
+  it('applyTickToSessions normal tick heartbeats', () => {
+    const open = [session('a1', 'a', 0, null, 0)];
+    const r1 = applyTickToSessions(open, 60_000, 120_000, 120);
+    expect(r1.suspended).toBe(false);
+    expect(r1.warnings).toEqual([]);
+    expect(r1.sessions[0]).toMatchObject({ endedAt: null, lastSeenAt: 120_000 });
+    // gap of exactly the max (120 s) is not a suspend
+    const r2 = applyTickToSessions(open, 0, 120_000, 120);
+    expect(r2.suspended).toBe(false);
+    expect(r2.sessions[0]).toMatchObject({ endedAt: null, lastSeenAt: 120_000 });
+  });
+  it('laptop sleep: gap not counted in totals', () => {
+    // T0 = 2024-10-04 00:00 UTC, a Friday, day-aligned.
+    const T0 = 1_728_000_000_000;
+    const H = 3_600_000;
+    const M = 60_000;
+    expect(fixedOffsetLocalTime(0).dayStart(T0)).toBe(T0);
+    const open = [session('a1', 'a', T0 + 9 * H, null, T0 + 9 * H + 10 * M)];
+    const r = applyTickToSessions(open, T0 + 9 * H + 10 * M, T0 + 10 * H + 10 * M, 120);
+    expect(r.suspended).toBe(true);
+    expect(r.warnings).toEqual([]);
+    expect(r.sessions[0]).toMatchObject({ endedAt: T0 + 9 * H + 10 * M });
+    const now = T0 + 10 * H + 10 * M;
+    const day = { start: T0, end: T0 + 86_400_000 };
+    expect(minutesInWindow(toIntervals(r.sessions, now), day)).toBe(10);
+  });
+  it('applyTickToSessions first tick and invalid lastTickAt are not suspends', () => {
+    const open = [session('a1', 'a', 0, null, 0)];
+    const r1 = applyTickToSessions(open, null, 10_000_000, 120);
+    expect(r1.suspended).toBe(false);
+    expect(r1.sessions[0]).toMatchObject({ endedAt: null, lastSeenAt: 10_000_000 });
+    const r2 = applyTickToSessions(open, NaN, 10_000_000, 120);
+    expect(r2.suspended).toBe(false);
+    expect(r2.sessions[0]).toMatchObject({ endedAt: null, lastSeenAt: 10_000_000 });
+  });
+  it('applyTickToSessions invalid now closes nothing', () => {
+    const open = [session('a1', 'a', 0, null, 0)];
+    const r = applyTickToSessions(open, 0, -1, 120);
+    expect(r.sessions).toBe(open);
+    expect(r.suspended).toBe(false);
+    expect(r.warnings).toHaveLength(1);
+    expect(r.warnings[0]).toMatchObject({ code: 'INVALID_EVENT' });
+    expect(r.sessions[0]?.endedAt).toBeNull();
   });
 });

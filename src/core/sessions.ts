@@ -160,3 +160,43 @@ export function isSuspendGap(lastTickAt: Ms, now: Ms, maxTickGapSeconds: number)
   if (!isValidTimestamp(lastTickAt) || !isValidTimestamp(now)) return false;
   return now - lastTickAt > maxTickGapSeconds * 1000;
 }
+
+/**
+ * Close every open session at its own last heartbeat (R5.2, R5.3), for suspend
+ * and restart recovery. `endedAt` is clamped to each session's start.
+ * Nothing open returns the SAME array; closed sessions stay the same objects.
+ */
+export function closeOpenSessionsAtHeartbeat(sessions: readonly Session[]): readonly Session[] {
+  const isOpen = (s: Session) => s.endedAt === null;
+  if (!sessions.some(isOpen)) return sessions;
+  return sessions.map((s) => (isOpen(s) ? closeAt(s, s.lastSeenAt) : s));
+}
+
+export interface TickResult {
+  sessions: readonly Session[];
+  /** True when the gap since the previous tick was a suspend (R5.2). */
+  suspended: boolean;
+  warnings: SessionWarning[];
+}
+
+/**
+ * One tick over the sessions (R5.1, R5.2). Suspend detection runs BEFORE any
+ * heartbeat update: on a suspend the open sessions close at their previous
+ * heartbeat and no heartbeat is recorded; otherwise a heartbeat is recorded.
+ * A `null` or invalid `lastTickAt` is never a suspend. An invalid `now`
+ * (`INVALID_EVENT`) returns the same array, `suspended: false`, and closes nothing.
+ */
+export function applyTickToSessions(
+  sessions: readonly Session[],
+  lastTickAt: Ms | null,
+  now: Ms,
+  maxTickGapSeconds: number,
+): TickResult {
+  if (!isValidTimestamp(now)) {
+    return { ...invalidTimestamp(sessions, 'applyTickToSessions', now), suspended: false };
+  }
+  if (lastTickAt !== null && isSuspendGap(lastTickAt, now, maxTickGapSeconds)) {
+    return { sessions: closeOpenSessionsAtHeartbeat(sessions), suspended: true, warnings: [] };
+  }
+  return { ...recordHeartbeat(sessions, now), suspended: false };
+}
