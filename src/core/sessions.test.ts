@@ -10,7 +10,8 @@ import {
   recordHeartbeat,
 } from './sessions';
 import { fixedOffsetLocalTime } from './test-helpers';
-import { minutesInWindow, toIntervals } from './totals';
+import { computeRunStart } from './continuous';
+import { minutesInWindow, perGameMinutes, toIntervals } from './totals';
 import type { Game, Session } from './types';
 
 const games: Game[] = [
@@ -426,6 +427,7 @@ describe('closeOpenSessionsAtHeartbeat (R5.2, R5.3)', () => {
     expect(r[0]).toMatchObject({ startedAt: 0, endedAt: 90_000 });
     expect(r[1]).toMatchObject({ startedAt: 30_000, endedAt: 150_000 });
     expect(r[2]).toBe(c);
+    expect(r[2]?.endedAt).toBe(60_000);
   });
   it('closeOpenSessionsAtHeartbeat no-op returns same array', () => {
     const closedOnly = [session('c1', 'a', 0, 60_000, 40_000)];
@@ -483,5 +485,108 @@ describe('applyTickToSessions (R5.1, R5.2)', () => {
     expect(r.warnings).toHaveLength(1);
     expect(r.warnings[0]).toMatchObject({ code: 'INVALID_EVENT' });
     expect(r.sessions[0]?.endedAt).toBeNull();
+  });
+});
+
+describe('restart and recovery (R5.3, R5.4)', () => {
+  // T0 = 2024-10-04 00:00 UTC (Friday), day-aligned; window = that UTC day.
+  const T0 = 1_728_000_000_000;
+  const H = 3_600_000;
+  const M = 60_000;
+  const day = { start: T0, end: T0 + 86_400_000 };
+  const minutesAt = (sessions: readonly Session[], now: number) =>
+    minutesInWindow(toIntervals(sessions, now), day);
+
+  it('restart with open session closes at heartbeat', () => {
+    expect(fixedOffsetLocalTime(0).dayStart(T0)).toBe(T0);
+    const open = [session('s1', 'a', T0 + 9 * H, null, T0 + 9 * H + 20 * M)];
+    const recovered = closeOpenSessionsAtHeartbeat(open);
+    expect(recovered[0]).toMatchObject({ endedAt: T0 + 9 * H + 20 * M });
+    // restart at T0 + 12h: 20 minutes, not 180
+    expect(minutesAt(recovered, T0 + 12 * H)).toBe(20);
+  });
+  it('a GameStarted after recovery opens a NEW session from now', () => {
+    const open = [session('s1', 'a', T0 + 9 * H, null, T0 + 9 * H + 20 * M)];
+    const recovered = closeOpenSessionsAtHeartbeat(open);
+    const r = applyGameSignal(recovered, games, start('a', T0 + 12 * H), () => 's2');
+    expect(r.warnings).toEqual([]);
+    expect(r.sessions).toHaveLength(2);
+    expect(r.sessions[0]).toBe(recovered[0]);
+    expect(r.sessions[1]).toEqual({
+      id: 's2',
+      gameId: 'a',
+      startedAt: T0 + 12 * H,
+      endedAt: null,
+      lastSeenAt: T0 + 12 * H,
+    });
+    expect(findOpenSession(r.sessions, 'a')).toBe(r.sessions[1]);
+    // 20 (old) + 30 (new) at T0 + 12h30m
+    expect(minutesAt(r.sessions, T0 + 12 * H + 30 * M)).toBe(50);
+
+    // suspend path: same outcome through applyTickToSessions
+    const tick = applyTickToSessions(open, T0 + 9 * H + 20 * M, T0 + 12 * H, 120);
+    expect(tick.suspended).toBe(true);
+    const r2 = applyGameSignal(tick.sessions, games, start('a', T0 + 12 * H), () => 's2');
+    expect(r2.sessions).toHaveLength(2);
+    expect(r2.sessions[0]).toMatchObject({ id: 's1', endedAt: T0 + 9 * H + 20 * M });
+    expect(r2.sessions[1]).toMatchObject({ id: 's2', startedAt: T0 + 12 * H, endedAt: null });
+    expect(minutesAt(r2.sessions, T0 + 12 * H + 30 * M)).toBe(50);
+  });
+  it('crash before first heartbeat yields zero-length session', () => {
+    const open = [session('s1', 'a', T0 + 10 * H, null, T0 + 10 * H)];
+    const recovered = closeOpenSessionsAtHeartbeat(open);
+    expect(recovered).toHaveLength(1);
+    expect(recovered[0]).toMatchObject({ id: 's1', startedAt: T0 + 10 * H, endedAt: T0 + 10 * H });
+    expect(minutesAt(recovered, T0 + 12 * H)).toBe(0);
+  });
+});
+
+describe('suspend edge cases (R5.2, R5.3)', () => {
+  // T0 = 2024-10-04 00:00 UTC (Friday), day-aligned; fixedOffsetLocalTime(0).
+  const T0 = 1_728_000_000_000;
+  const H = 3_600_000;
+  const M = 60_000;
+  const day1 = { start: T0, end: T0 + 24 * H };
+  const day2 = { start: T0 + 24 * H, end: T0 + 48 * H };
+
+  it('suspend closes overlapping sessions at own heartbeats', () => {
+    const sessions = [
+      session('s1', 'a', T0 + 9 * H, null, T0 + 9 * H + 30 * M),
+      session('s2', 'b', T0 + 9 * H + 10 * M, null, T0 + 9 * H + 20 * M),
+    ];
+    const now = T0 + 10 * H + 30 * M;
+    const r = applyTickToSessions(sessions, T0 + 9 * H + 30 * M, now, 120);
+    expect(r.suspended).toBe(true);
+    expect(r.sessions[0]).toMatchObject({ endedAt: T0 + 9 * H + 30 * M });
+    expect(r.sessions[1]).toMatchObject({ endedAt: T0 + 9 * H + 20 * M });
+    expect(perGameMinutes(r.sessions, now, day1)).toEqual({ a: 30, b: 10 });
+    expect(minutesInWindow(toIntervals(r.sessions, now), day1)).toBe(30);
+  });
+  it('suspend across midnight counts nothing', () => {
+    expect(fixedOffsetLocalTime(0).dayStart(T0)).toBe(T0);
+    const open = [session('s1', 'a', T0 + 23 * H + 30 * M, null, T0 + 23 * H + 50 * M)];
+    const now = T0 + 26 * H;
+    const r = applyTickToSessions(open, T0 + 23 * H + 50 * M, now, 120);
+    expect(r.suspended).toBe(true);
+    expect(r.sessions[0]).toMatchObject({ endedAt: T0 + 23 * H + 50 * M });
+    expect(minutesInWindow(toIntervals(r.sessions, now), day1)).toBe(20);
+    expect(minutesInWindow(toIntervals(r.sessions, now), day2)).toBe(0);
+  });
+  it('suspend splits a run only when the gap reaches breakMinutes', () => {
+    const now = T0 + 10 * H;
+    const runStartFor = (newStart: number): number | null => {
+      const open = [session('s1', 'a', T0 + 9 * H, null, T0 + 9 * H + 20 * M)];
+      const tick = applyTickToSessions(open, T0 + 9 * H + 20 * M, newStart, 120);
+      expect(tick.suspended).toBe(true);
+      const r = applyGameSignal(tick.sessions, games, start('a', newStart), () => 's2');
+      expect(r.sessions).toHaveLength(2);
+      return computeRunStart(r.sessions, now, 10);
+    };
+    // gap 5 min (< 10): same run
+    expect(runStartFor(T0 + 9 * H + 25 * M)).toBe(T0 + 9 * H);
+    // gap exactly 10 min: a break, new run
+    expect(runStartFor(T0 + 9 * H + 30 * M)).toBe(T0 + 9 * H + 30 * M);
+    // gap 11 min: new run
+    expect(runStartFor(T0 + 9 * H + 31 * M)).toBe(T0 + 9 * H + 31 * M);
   });
 });
