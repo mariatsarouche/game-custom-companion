@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { SCHEMA_VERSION, savedDataSchema, serializeSavedData } from './persistence';
 import type { SavedData } from './persistence';
+import { createMemoryStorage } from './test-helpers';
 import type { Game, Session } from './types';
 
 /** Hand-written document with a literal schemaVersion, never the constant. */
@@ -147,5 +148,55 @@ describe('serializeSavedData', () => {
         pending: [{ reminderId: 'r9', tier: 2, issuedAt: 200, deadline: 800 }],
       },
     });
+  });
+});
+
+describe('createMemoryStorage', () => {
+  it('memory storage round-trips', async () => {
+    const storage = createMemoryStorage();
+    expect(await storage.load()).toBeNull();
+    await storage.save('{"a":1}');
+    expect(await storage.load()).toBe('{"a":1}');
+    await storage.save('{"a":2}');
+    expect(await storage.load()).toBe('{"a":2}');
+    expect(await createMemoryStorage('seed').load()).toBe('seed');
+  });
+
+  it('memory backup is separate', async () => {
+    const storage = createMemoryStorage('main-doc');
+    await storage.backup('raw-1');
+    await storage.backup('raw-2');
+    expect(storage.backups()).toEqual(['raw-1', 'raw-2']);
+    expect(await storage.load()).toBe('main-doc');
+    expect(storage.stored()).toBe('main-doc');
+  });
+
+  it('memory storage failure rejects without change', async () => {
+    const storage = createMemoryStorage('kept');
+    await storage.backup('b0');
+
+    storage.failures.save = true;
+    await expect(storage.save('new')).rejects.toThrow('save failed');
+    expect(storage.stored()).toBe('kept');
+    expect(await storage.load()).toBe('kept');
+    storage.failures.save = false;
+
+    storage.failures.backup = true;
+    await expect(storage.backup('b1')).rejects.toThrow('backup failed');
+    expect(storage.backups()).toEqual(['b0']);
+    expect(storage.stored()).toBe('kept');
+    storage.failures.backup = false;
+
+    storage.failures.load = true;
+    await expect(storage.load()).rejects.toThrow('load failed');
+    storage.failures.load = false;
+    expect(await storage.load()).toBe('kept');
+
+    // Switches are independent: failing load leaves save and backup working.
+    storage.failures.load = true;
+    await storage.save('after');
+    await storage.backup('b2');
+    expect(storage.stored()).toBe('after');
+    expect(storage.backups()).toEqual(['b0', 'b2']);
   });
 });
