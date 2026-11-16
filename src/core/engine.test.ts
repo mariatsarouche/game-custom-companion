@@ -128,4 +128,90 @@ describe('createEngine skeleton', () => {
     expect(d.engine.config).toStrictEqual({ maxTickGapSeconds: 120, ackWindowMinutes: 10 });
     expect(d.engine.startupEvents).toStrictEqual([]);
   });
+
+  it('valid goals replace the snapshot goals', async () => {
+    const { engine } = await makeEngine();
+    const out = engine.dispatch({
+      type: 'GoalsChanged',
+      goals: { dailyLimitMinutes: 180, maxContinuousMinutes: 90, breakMinutes: 5 },
+    });
+    expect(out).toStrictEqual([]);
+    expect(engine.getSnapshot().goals).toStrictEqual({
+      dailyLimitMinutes: 180,
+      maxContinuousMinutes: 90,
+      breakMinutes: 5,
+    });
+  });
+
+  it('invalid goals keep the previous goals and warn INVALID_GOALS', async () => {
+    for (const bad of [0, 1.5]) {
+      const { engine } = await makeEngine();
+      const out = engine.dispatch({
+        type: 'GoalsChanged',
+        goals: { dailyLimitMinutes: bad, maxContinuousMinutes: 120, breakMinutes: 10 },
+      });
+      expect(out, `value ${bad}`).toHaveLength(1);
+      expect(out[0], `value ${bad}`).toMatchObject({ type: 'Warning', code: 'INVALID_GOALS' });
+      expect(engine.getSnapshot().goals, `value ${bad}`).toStrictEqual({
+        dailyLimitMinutes: 240,
+        maxContinuousMinutes: 120,
+        breakMinutes: 10,
+      });
+    }
+  });
+
+  it('goals are copied, not aliased', async () => {
+    const { engine } = await makeEngine();
+    const goals = { dailyLimitMinutes: 180, maxContinuousMinutes: 90, breakMinutes: 5 };
+    engine.dispatch({ type: 'GoalsChanged', goals });
+    goals.dailyLimitMinutes = 1;
+    expect(engine.getSnapshot().goals).toStrictEqual({
+      dailyLimitMinutes: 180,
+      maxContinuousMinutes: 90,
+      breakMinutes: 5,
+    });
+  });
+
+  it('a valid add appears in snapshot.games with the injected id', async () => {
+    const { engine } = await makeEngine();
+    const out = engine.dispatch({
+      type: 'GameAdded',
+      game: { name: 'Doom', source: 'manual', executable: 'doom.exe' },
+    });
+    expect(out).toStrictEqual([]);
+    expect(engine.getSnapshot().games).toStrictEqual([
+      { id: 'id-1', name: 'Doom', source: 'manual', executable: 'doom.exe' },
+    ]);
+  });
+
+  it('an invalid add leaves games unchanged and warns INVALID_EVENT', async () => {
+    const bad = [
+      { name: '', source: 'manual' as const, executable: 'doom.exe' },
+      { name: 'Doom', source: 'manual' as const, executable: '' },
+    ];
+    for (const game of bad) {
+      const { engine } = await makeEngine();
+      const out = engine.dispatch({ type: 'GameAdded', game });
+      expect(out, JSON.stringify(game)).toHaveLength(1);
+      expect(out[0], JSON.stringify(game)).toMatchObject({ type: 'Warning', code: 'INVALID_EVENT' });
+      expect(engine.getSnapshot().games, JSON.stringify(game)).toStrictEqual([]);
+    }
+  });
+
+  it('a shared executable adds the game and reports EXECUTABLE_CONFLICT', async () => {
+    const { engine } = await makeEngine();
+    // library.ts findConflicts (lines 90 and 96) compares trim().toLowerCase(), so ' X.EXE ' is shared.
+    const first = engine.dispatch({
+      type: 'GameAdded',
+      game: { name: 'A', source: 'manual', executable: 'x.exe' },
+    });
+    const second = engine.dispatch({
+      type: 'GameAdded',
+      game: { name: 'B', source: 'manual', executable: ' X.EXE ' },
+    });
+    expect(first).toStrictEqual([]);
+    expect(second).toHaveLength(1);
+    expect(second[0]).toMatchObject({ type: 'Warning', code: 'EXECUTABLE_CONFLICT' });
+    expect(engine.getSnapshot().games).toHaveLength(2);
+  });
 });

@@ -1,9 +1,10 @@
 import { computeContinuousMinutes } from './continuous';
+import { validateGoals } from './goals';
+import { addGame } from './library';
 import { parseSavedData } from './persistence';
 import type { Rng } from './rng';
 import { computeTotals } from './totals';
-import type { Clock, EngineConfig, LocalTime, Snapshot, Storage } from './types';
-import type { OutgoingEvent } from './types';
+import type { Clock, EngineConfig, EngineEvent, LocalTime, OutgoingEvent, Snapshot, Storage } from './types';
 
 /** maxTickGapSeconds stays in seconds (documented exception to the minutes rule). */
 export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
@@ -24,6 +25,8 @@ export interface EngineDeps {
 }
 
 export interface Engine {
+  /** Applies one event and returns the outgoing events it caused. */
+  dispatch(event: EngineEvent): OutgoingEvent[];
   getSnapshot(): Snapshot;
   /** Startup warnings, read-only. */
   readonly startupEvents: readonly OutgoingEvent[];
@@ -70,6 +73,58 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
   };
 
   return {
+    dispatch(event: EngineEvent): OutgoingEvent[] {
+      switch (event.type) {
+        case 'GoalsChanged': {
+          const result = validateGoals(event.goals);
+          if (!result.ok) {
+            return [
+              {
+                type: 'Warning',
+                code: 'INVALID_GOALS',
+                message: `Goals not changed: ${result.errors.join('; ')}`,
+              },
+            ];
+          }
+          state.goals = result.goals;
+          return [];
+        }
+        case 'GameAdded': {
+          const result = addGame(state.games, event.game, deps.ids);
+          if (!result.ok) {
+            return [
+              {
+                type: 'Warning',
+                code: 'INVALID_EVENT',
+                message: `Game not added: ${result.errors.join('; ')}`,
+              },
+            ];
+          }
+          state.games = result.library;
+          if (result.conflicts.length > 0) {
+            return [
+              {
+                type: 'Warning',
+                code: 'EXECUTABLE_CONFLICT',
+                message: `Game '${result.game.name}' shares its executable with another game.`,
+              },
+            ];
+          }
+          return [];
+        }
+        case 'GameStarted':
+        case 'GameStopped':
+        case 'ReminderAcknowledged':
+        case 'GameRemoved':
+        case 'ActivePacksChanged':
+        case 'NotificationSettingsChanged':
+          return [];
+        default: {
+          const unreachable: never = event;
+          return unreachable;
+        }
+      }
+    },
     getSnapshot(): Snapshot {
       const now = deps.clock.now();
       return {
