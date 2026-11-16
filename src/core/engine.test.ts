@@ -214,4 +214,72 @@ describe('createEngine skeleton', () => {
     expect(second[0]).toMatchObject({ type: 'Warning', code: 'EXECUTABLE_CONFLICT' });
     expect(engine.getSnapshot().games).toHaveLength(2);
   });
+
+  it('a start opens a session at event.at', async () => {
+    const { engine } = await makeEngine();
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+    const out = engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: 640_740_000 });
+    expect(out).toStrictEqual([]);
+    expect(engine.getSnapshot().openSessions).toStrictEqual([
+      { id: 'id-2', gameId: 'id-1', startedAt: 640_740_000, endedAt: null, lastSeenAt: 640_740_000 },
+    ]);
+  });
+
+  it('a duplicate start leaves the snapshot unchanged and does not warn', async () => {
+    const { engine } = await makeEngine();
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+    engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: 640_740_000 });
+    const before = engine.getSnapshot().openSessions;
+    const out = engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: 640_740_000 });
+    expect(out).toStrictEqual([]);
+    const after = engine.getSnapshot().openSessions;
+    expect(after).toStrictEqual(before);
+    expect(after).toHaveLength(1);
+  });
+
+  it('a start for an unknown game warns UNKNOWN_GAME', async () => {
+    const { engine } = await makeEngine();
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+    const out = engine.dispatch({ type: 'GameStarted', gameId: 'nope', at: 640_740_000 });
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ type: 'Warning', code: 'UNKNOWN_GAME' });
+    expect(engine.getSnapshot().openSessions).toStrictEqual([]);
+  });
+
+  it('a stop closes the session at event.at', async () => {
+    const { engine, clock } = await makeEngine();
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+    engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: T });
+    clock.set(T + 45 * MINUTE);
+    const out = engine.dispatch({ type: 'GameStopped', gameId: 'id-1', at: T + 30 * MINUTE });
+    expect(out).toStrictEqual([]);
+    clock.set(T + 60 * MINUTE);
+    const snap = engine.getSnapshot();
+    expect(snap.openSessions).toStrictEqual([]);
+    expect(snap.totals.todayMinutes).toBe(30);
+    expect(snap.totals.perGame).toStrictEqual({ 'id-1': 30 });
+  });
+
+  it('a stop with no open session warns only when the game is unknown', async () => {
+    const { engine } = await makeEngine();
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+    expect(engine.dispatch({ type: 'GameStopped', gameId: 'id-1', at: T })).toStrictEqual([]);
+    const out = engine.dispatch({ type: 'GameStopped', gameId: 'nope', at: T });
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ type: 'Warning', code: 'UNKNOWN_GAME' });
+  });
+
+  it('an invalid timestamp leaves sessions unchanged and warns INVALID_EVENT', async () => {
+    for (const bad of [NaN, -1, 1.5]) {
+      const { engine } = await makeEngine();
+      engine.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+      engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: T });
+      const out = engine.dispatch({ type: 'GameStopped', gameId: 'id-1', at: bad });
+      expect(out, `value ${bad}`).toHaveLength(1);
+      expect(out[0], `value ${bad}`).toMatchObject({ type: 'Warning', code: 'INVALID_EVENT' });
+      expect(engine.getSnapshot().openSessions, `value ${bad}`).toStrictEqual([
+        { id: 'id-2', gameId: 'id-1', startedAt: T, endedAt: null, lastSeenAt: T },
+      ]);
+    }
+  });
 });

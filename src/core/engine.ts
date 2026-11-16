@@ -3,6 +3,7 @@ import { validateGoals } from './goals';
 import { addGame } from './library';
 import { parseSavedData } from './persistence';
 import type { Rng } from './rng';
+import { applyGameSignal } from './sessions';
 import { computeTotals } from './totals';
 import type { Clock, EngineConfig, EngineEvent, LocalTime, OutgoingEvent, Snapshot, Storage } from './types';
 
@@ -113,7 +114,11 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
           return [];
         }
         case 'GameStarted':
-        case 'GameStopped':
+        case 'GameStopped': {
+          const result = applyGameSignal(state.sessions, state.games, event, deps.ids);
+          state.sessions = [...result.sessions];
+          return [...result.warnings];
+        }
         case 'ReminderAcknowledged':
         case 'GameRemoved':
         case 'ActivePacksChanged':
