@@ -2,7 +2,7 @@ import { computeContinuousMinutes, computeRunStart } from './continuous';
 import { computeTier } from './escalation';
 import { validateGoals } from './goals';
 import { addGame, removeGame } from './library';
-import { parseSavedData } from './persistence';
+import { loadSavedData } from './persistence';
 import { acknowledgeReminder, expireReminders, issueReminder, observeRun } from './reminders';
 import type { Rng } from './rng';
 import { applyGameSignal, applyTickToSessions, closeSessionsForGame } from './sessions';
@@ -57,10 +57,6 @@ function resolveConfigField(
 }
 
 export async function createEngine(deps: EngineDeps): Promise<Engine> {
-  const state = parseSavedData(null, {
-    knownPackIds: deps.knownPackIds,
-    defaultPackId: deps.defaultPackId,
-  }).state;
   const startupEvents: OutgoingEvent[] = [];
   const config: EngineConfig = {
     maxTickGapSeconds: resolveConfigField(
@@ -76,6 +72,14 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
       startupEvents,
     ),
   };
+
+  // Load after the config is resolved: config warnings first, then load warnings.
+  const loaded = await loadSavedData(deps.storage, {
+    knownPackIds: deps.knownPackIds,
+    defaultPackId: deps.defaultPackId,
+  });
+  const state = loaded.state;
+  startupEvents.push(...loaded.warnings);
 
   let lastTickAt: Ms | null = null;
   // Evaluated only on tick (initial 0).
