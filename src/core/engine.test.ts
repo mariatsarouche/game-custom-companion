@@ -200,7 +200,7 @@ describe('createEngine skeleton', () => {
 
   it('a shared executable adds the game and reports EXECUTABLE_CONFLICT', async () => {
     const { engine } = await makeEngine();
-    // library.ts findConflicts (lines 90 and 96) compares trim().toLowerCase(), so ' X.EXE ' is shared.
+    // library.ts findConflicts compares trim().toLowerCase(), so ' X.EXE ' is shared.
     const first = engine.dispatch({
       type: 'GameAdded',
       game: { name: 'A', source: 'manual', executable: 'x.exe' },
@@ -357,7 +357,7 @@ describe('createEngine skeleton', () => {
     const unknown = engine.dispatch({ type: 'GameRemoved', gameId: 'nope' });
     expect(unknown).toHaveLength(1);
     expect(unknown[0]).toMatchObject({ type: 'Warning', code: 'INVALID_EVENT' });
-    // library.ts lines 184-186: an already-removed id is an error, not a silent success.
+    // library.ts removeGame: an already-removed id is an error, not a silent success.
     clock.set(T + 40 * MINUTE);
     const again = engine.dispatch({ type: 'GameRemoved', gameId: 'id-1' });
     expect(again).toHaveLength(1);
@@ -425,7 +425,16 @@ describe('createEngine skeleton', () => {
   });
 
   it('a non-boolean value is rejected with INVALID_EVENT and nothing changes', async () => {
-    const bad = [{ enabled: 'no' }, { muted: 1 }, { enabled: undefined, muted: 'x' }];
+    const bad: unknown[] = [
+      { enabled: 'no' },
+      { muted: 1 },
+      { enabled: undefined, muted: 'x' },
+      // not a plain object
+      null,
+      [true],
+      'x',
+      42,
+    ];
     for (const settings of bad) {
       const { engine } = await makeEngine();
       const out = engine.dispatch({
