@@ -31,12 +31,43 @@ export interface Engine {
   readonly config: Readonly<EngineConfig>;
 }
 
+/** Not provided (undefined) uses the default silently. Not a positive finite number: default plus one warning. */
+function resolveConfigField(
+  name: keyof EngineConfig,
+  value: number | undefined,
+  fallback: number,
+  warnings: OutgoingEvent[],
+): number {
+  if (value === undefined) return fallback;
+  if (Number.isFinite(value) && value > 0) return value;
+  warnings.push({
+    type: 'Warning',
+    code: 'INVALID_CONFIG',
+    message: `${name} must be a positive finite number, got ${String(value)}. Using ${fallback}.`,
+  });
+  return fallback;
+}
+
 export async function createEngine(deps: EngineDeps): Promise<Engine> {
   const state = parseSavedData(null, {
     knownPackIds: deps.knownPackIds,
     defaultPackId: deps.defaultPackId,
   }).state;
-  const config: EngineConfig = { ...DEFAULT_ENGINE_CONFIG, ...deps.config };
+  const startupEvents: OutgoingEvent[] = [];
+  const config: EngineConfig = {
+    maxTickGapSeconds: resolveConfigField(
+      'maxTickGapSeconds',
+      deps.config?.maxTickGapSeconds,
+      DEFAULT_ENGINE_CONFIG.maxTickGapSeconds,
+      startupEvents,
+    ),
+    ackWindowMinutes: resolveConfigField(
+      'ackWindowMinutes',
+      deps.config?.ackWindowMinutes,
+      DEFAULT_ENGINE_CONFIG.ackWindowMinutes,
+      startupEvents,
+    ),
+  };
 
   return {
     getSnapshot(): Snapshot {
@@ -54,7 +85,7 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
         notificationSettings: { ...state.notificationSettings },
       };
     },
-    startupEvents: [],
+    startupEvents,
     config,
   };
 }

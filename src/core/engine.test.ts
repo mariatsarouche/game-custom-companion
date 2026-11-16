@@ -86,4 +86,46 @@ describe('createEngine skeleton', () => {
     expect(engine.config).toStrictEqual({ maxTickGapSeconds: 0.5, ackWindowMinutes: 10 });
     expect(engine.startupEvents).toStrictEqual([]);
   });
+
+  it('an invalid maxTickGapSeconds falls back to 120 with one INVALID_CONFIG startup warning', async () => {
+    for (const bad of [0, -1, NaN, Infinity]) {
+      const { engine } = await makeEngine({ maxTickGapSeconds: bad });
+      expect(engine.config, `value ${bad}`).toStrictEqual({ maxTickGapSeconds: 120, ackWindowMinutes: 10 });
+      expect(engine.startupEvents, `value ${bad}`).toHaveLength(1);
+      expect(engine.startupEvents[0]).toMatchObject({ type: 'Warning', code: 'INVALID_CONFIG' });
+    }
+  });
+
+  it('an invalid ackWindowMinutes falls back to 10 with one INVALID_CONFIG startup warning', async () => {
+    for (const bad of [0, -5, NaN, Infinity]) {
+      const { engine } = await makeEngine({ ackWindowMinutes: bad });
+      expect(engine.config, `value ${bad}`).toStrictEqual({ maxTickGapSeconds: 120, ackWindowMinutes: 10 });
+      expect(engine.startupEvents, `value ${bad}`).toHaveLength(1);
+      expect(engine.startupEvents[0]).toMatchObject({ type: 'Warning', code: 'INVALID_CONFIG' });
+    }
+  });
+
+  it('a valid value is kept when the other is invalid', async () => {
+    const a = await makeEngine({ maxTickGapSeconds: 30, ackWindowMinutes: NaN });
+    expect(a.engine.config).toStrictEqual({ maxTickGapSeconds: 30, ackWindowMinutes: 10 });
+    expect(a.engine.startupEvents).toHaveLength(1);
+    expect(a.engine.startupEvents[0]).toMatchObject({ code: 'INVALID_CONFIG' });
+
+    const b = await makeEngine({ maxTickGapSeconds: 0, ackWindowMinutes: 3 });
+    expect(b.engine.config).toStrictEqual({ maxTickGapSeconds: 120, ackWindowMinutes: 3 });
+    expect(b.engine.startupEvents).toHaveLength(1);
+    expect(b.engine.startupEvents[0]).toMatchObject({ code: 'INVALID_CONFIG' });
+
+    const c = await makeEngine({ maxTickGapSeconds: 0, ackWindowMinutes: NaN });
+    expect(c.engine.config).toStrictEqual({ maxTickGapSeconds: 120, ackWindowMinutes: 10 });
+    expect(c.engine.startupEvents).toHaveLength(2);
+    expect(c.engine.startupEvents[0]).toMatchObject({ code: 'INVALID_CONFIG' });
+    expect((c.engine.startupEvents[0] as { message: string }).message).toContain('maxTickGapSeconds');
+    expect(c.engine.startupEvents[1]).toMatchObject({ code: 'INVALID_CONFIG' });
+    expect((c.engine.startupEvents[1] as { message: string }).message).toContain('ackWindowMinutes');
+
+    const d = await makeEngine({ maxTickGapSeconds: undefined, ackWindowMinutes: undefined });
+    expect(d.engine.config).toStrictEqual({ maxTickGapSeconds: 120, ackWindowMinutes: 10 });
+    expect(d.engine.startupEvents).toStrictEqual([]);
+  });
 });
