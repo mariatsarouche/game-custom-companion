@@ -1,11 +1,12 @@
 import { computeContinuousMinutes } from './continuous';
+import { computeTier } from './escalation';
 import { validateGoals } from './goals';
 import { addGame, removeGame } from './library';
 import { parseSavedData } from './persistence';
 import type { Rng } from './rng';
 import { applyGameSignal, applyTickToSessions, closeSessionsForGame } from './sessions';
 import { computeTotals } from './totals';
-import type { Clock, EngineConfig, EngineEvent, LocalTime, Ms, OutgoingEvent, Session, Snapshot, Storage } from './types';
+import type { Clock, EngineConfig, EngineEvent, LocalTime, Ms, OutgoingEvent, Session, Snapshot, Storage, Tier } from './types';
 
 /** maxTickGapSeconds stays in seconds (documented exception to the minutes rule). */
 export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
@@ -76,6 +77,8 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
   };
 
   let lastTickAt: Ms | null = null;
+  // Evaluated only on tick (initial 0).
+  let tier: Tier = 0;
 
   return {
     dispatch(event: EngineEvent): OutgoingEvent[] {
@@ -192,6 +195,18 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
       // readonly dropped; see the Task 12 note (identity) in tasks.md
       state.sessions = result.sessions as Session[];
       lastTickAt = now;
+      // Tier input: continuous play counts only while a session is open (R8.5).
+      const running = state.sessions.some((x) => x.endedAt === null);
+      tier = computeTier(
+        {
+          continuousMinutes: running
+            ? computeContinuousMinutes(state.sessions, now, state.goals.breakMinutes)
+            : 0,
+          todayMinutes: computeTotals(state.sessions, state.games, now, deps.localTime).todayMinutes,
+          ignoredReminders: state.reminderState.ignoredReminders,
+        },
+        state.goals,
+      );
       return [];
     },
     getSnapshot(): Snapshot {
@@ -202,7 +217,7 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
         openSessions: state.sessions.filter((s) => s.endedAt === null).map((s) => ({ ...s })),
         totals: computeTotals(state.sessions, state.games, now, deps.localTime),
         continuousMinutes: computeContinuousMinutes(state.sessions, now, state.goals.breakMinutes),
-        tier: 0,
+        tier,
         ignoredReminders: state.reminderState.ignoredReminders,
         goals: { ...state.goals },
         activePackIds: [...state.activePackIds],
