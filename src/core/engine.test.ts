@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { SimulatedClock } from './clock';
+import { createEngine } from './engine';
+import { SeededRng } from './rng';
+import { createMemoryStorage, fixedOffsetLocalTime } from './test-helpers';
+
+const T = 640_800_000; // 1970-01-08 10:00 UTC, a Thursday
+const MINUTE = 60_000;
+
+async function makeEngine() {
+  const clock = new SimulatedClock(T);
+  let n = 0;
+  const ids = (): string => `id-${++n}`;
+  const storage = createMemoryStorage();
+  const engine = await createEngine({
+    clock,
+    rng: new SeededRng(1),
+    storage,
+    localTime: fixedOffsetLocalTime(0),
+    ids,
+    knownPackIds: ['p-default', 'p-two'],
+    defaultPackId: 'p-default',
+  });
+  return { engine, clock, storage };
+}
+
+describe('createEngine skeleton', () => {
+  it('a fresh engine snapshot holds the defaults', async () => {
+    const { engine } = await makeEngine();
+    expect(engine.getSnapshot()).toStrictEqual({
+      now: 640_800_000,
+      goals: { dailyLimitMinutes: 240, maxContinuousMinutes: 120, breakMinutes: 10 },
+      activePackIds: ['p-default'],
+      notificationSettings: { enabled: true, muted: false },
+      games: [],
+      openSessions: [],
+      totals: { todayMinutes: 0, weekMinutes: 0, perGame: {} },
+      continuousMinutes: 0,
+      tier: 0,
+      ignoredReminders: 0,
+    });
+    expect(engine.startupEvents).toStrictEqual([]);
+  });
+
+  it('snapshot.now reads the injected clock on every call', async () => {
+    const { engine, clock } = await makeEngine();
+    clock.set(T + 5 * MINUTE);
+    expect(engine.getSnapshot().now).toBe(641_100_000);
+  });
+
+  it('getSnapshot returns a copy', async () => {
+    const { engine } = await makeEngine();
+    const first = engine.getSnapshot();
+    first.goals.dailyLimitMinutes = 1;
+    first.games.push({ id: 'x', name: 'X', source: 'manual', executable: 'x' });
+    first.activePackIds.push('p-two');
+    first.notificationSettings.enabled = false;
+    first.notificationSettings.muted = true;
+    first.totals.todayMinutes = 99;
+    first.totals.perGame['x'] = 99;
+    first.openSessions.push({ id: 's', gameId: 'x', startedAt: T, endedAt: null, lastSeenAt: T });
+    const second = engine.getSnapshot();
+    expect(second.goals.dailyLimitMinutes).toBe(240);
+    expect(second.games).toStrictEqual([]);
+    expect(second.activePackIds).toStrictEqual(['p-default']);
+    expect(second.notificationSettings).toStrictEqual({ enabled: true, muted: false });
+    expect(second.totals).toStrictEqual({ todayMinutes: 0, weekMinutes: 0, perGame: {} });
+    expect(second.openSessions).toStrictEqual([]);
+  });
+});
