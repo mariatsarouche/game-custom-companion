@@ -420,3 +420,102 @@ describe('engine break reset', () => {
     expect(engine.getSnapshot().ignoredReminders).toBe(0);
   });
 });
+
+describe('engine suspend and runs', () => {
+  const MIN = 60_000;
+  const G60 = { dailyLimitMinutes: 240, maxContinuousMinutes: 60, breakMinutes: 10 };
+  const issuedOf = (events: OutgoingEvent[]): OutgoingEvent[] =>
+    events.filter((e) => e.type === 'ReminderIssued');
+
+  /** Goals G60, 45 ticks of 60 s: reminder id-3 (tier 1) is issued by the 45th. */
+  async function after45Ticks() {
+    const made = await makeEngine();
+    made.engine.dispatch({ type: 'GoalsChanged', goals: G60 });
+    const tickAt = (t: number): OutgoingEvent[] => {
+      made.clock.t = t;
+      return made.engine.tick();
+    };
+    for (let k = 1; k <= 44; k++) tickAt(T + k * MIN);
+    expect(issuedOf(tickAt(T + 45 * MIN))).toStrictEqual([
+      { type: 'ReminderIssued', reminderId: 'id-3', tier: 1, at: 643_500_000 },
+    ]);
+    return { ...made, tickAt };
+  }
+
+  it('a short suspend keeps runStart and does not re-issue', async () => {
+    const { engine, tickAt } = await after45Ticks();
+    const suspendTick = tickAt(643_800_000); // T + 50 min, 300 s gap: a suspend
+    expect(issuedOf(suspendTick)).toStrictEqual([]);
+    expect(engine.getSnapshot().openSessions).toStrictEqual([]);
+    engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: 643_800_000 }); // session id-4
+    const next = tickAt(T + 51 * MIN);
+    expect(issuedOf(next)).toStrictEqual([]);
+    const snap = engine.getSnapshot();
+    expect(snap.continuousMinutes).toBe(51);
+    expect(snap.ignoredReminders).toBe(0);
+  });
+
+  it('a suspend of at least breakMinutes resets reminder state through observeRun', async () => {
+    const { engine, tickAt } = await after45Ticks();
+    tickAt(644_100_000); // T + 55 min: a suspend, idle exactly 10 min
+    engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: 644_100_000 }); // session id-4
+    const issued: OutgoingEvent[][] = [];
+    for (let k = 56; k <= 100; k++) issued.push(issuedOf(tickAt(T + k * MIN)));
+    expect(issued).toHaveLength(45);
+    expect(issued.slice(0, -1).flat()).toStrictEqual([]);
+    expect(issued[44]).toStrictEqual([
+      { type: 'ReminderIssued', reminderId: 'id-5', tier: 1, at: 646_800_000 },
+    ]);
+  });
+
+  it('after a suspend and before re-announce the idle tier input is 0', async () => {
+    const { engine, tickAt } = await after45Ticks();
+    const events = tickAt(643_800_000); // T + 50 min
+    expect(events.filter((e) => e.type === 'TierChanged')).toStrictEqual([
+      { type: 'TierChanged', from: 1, to: 0, at: 643_800_000 },
+    ]);
+    const snap = engine.getSnapshot();
+    expect(snap.tier).toBe(0);
+    expect(snap.openSessions).toStrictEqual([]);
+    expect(snap.continuousMinutes).toBe(50);
+  });
+});
+
+describe('engine outgoing event order', () => {
+  const types = (events: OutgoingEvent[]): string[] => events.map((e) => e.type);
+
+  /** n ticks of 120 s from the current clock; returns the events of the last one. */
+  function tickTo(engine: { tick(): OutgoingEvent[] }, clock: TestClock, n: number): OutgoingEvent[] {
+    let last: OutgoingEvent[] = [];
+    for (let i = 0; i < n; i++) {
+      clock.t += 120_000;
+      last = engine.tick();
+    }
+    return last;
+  }
+
+  it('within a tick, TierChanged comes before ReminderIssued', async () => {
+    const { engine, clock } = await makeEngine();
+    tickTo(engine, clock, 44);
+    expect(types(tickTo(engine, clock, 1))).toStrictEqual(['TierChanged', 'ReminderIssued']);
+  });
+
+  it('each event is delivered once and never replayed on the next tick', async () => {
+    const { engine, clock } = await makeEngine();
+    tickTo(engine, clock, 45);
+    expect(tickTo(engine, clock, 1)).toStrictEqual([]);
+  });
+
+  it('an invalid-clock tick returns only its warning and no tier or reminder events', async () => {
+    const { engine, clock } = await makeEngine();
+    tickTo(engine, clock, 44);
+    expect(clock.t).toBe(646_080_000);
+    clock.t = NaN;
+    const bad = engine.tick();
+    expect(bad).toHaveLength(1);
+    expect(bad[0]).toMatchObject({ type: 'Warning', code: 'INVALID_EVENT' });
+    expect(engine.getSnapshot().tier).toBe(0);
+    clock.t = 646_200_000;
+    expect(types(engine.tick())).toStrictEqual(['TierChanged', 'ReminderIssued']);
+  });
+});
