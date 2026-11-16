@@ -3,6 +3,7 @@ import { computeTier } from './escalation';
 import { validateGoals } from './goals';
 import { addGame, removeGame } from './library';
 import { parseSavedData } from './persistence';
+import { acknowledgeReminder, expireReminders, issueReminder } from './reminders';
 import type { Rng } from './rng';
 import { applyGameSignal, applyTickToSessions, closeSessionsForGame } from './sessions';
 import { computeTotals } from './totals';
@@ -180,6 +181,13 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
           return [];
         }
         case 'ReminderAcknowledged':
+          // An unknown, already-acknowledged or late id leaves the state as it is, with no warning.
+          // readonly dropped; see the Task 12 note (identity) in tasks.md
+          state.reminderState = acknowledgeReminder(
+            state.reminderState,
+            event.reminderId,
+            event.at,
+          ) as typeof state.reminderState;
           return [];
         default: {
           const unreachable: never = event;
@@ -197,6 +205,10 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
       lastTickAt = now;
       // Tier input: continuous play counts only while a session is open (R8.5).
       const running = state.sessions.some((x) => x.endedAt === null);
+      // Tick order: sessions, (break detection later), expire reminders, tier, issue.
+      // readonly dropped; see the Task 12 note (identity) in tasks.md
+      state.reminderState = expireReminders(state.reminderState, now) as typeof state.reminderState;
+      const previousTier = tier;
       tier = computeTier(
         {
           continuousMinutes: running
@@ -207,7 +219,16 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
         },
         state.goals,
       );
-      return [];
+      const events: OutgoingEvent[] = [];
+      if (tier !== previousTier) {
+        events.push({ type: 'TierChanged', from: previousTier, to: tier, at: now });
+      }
+      // The engine always emits ReminderIssued; adapters honour notificationSettings.
+      const issued = issueReminder(state.reminderState, { tier, running, now }, config, deps.ids);
+      // readonly dropped; see the Task 12 note (identity) in tasks.md
+      state.reminderState = issued.state as typeof state.reminderState;
+      events.push(...issued.events);
+      return events;
     },
     getSnapshot(): Snapshot {
       const now = deps.clock.now();

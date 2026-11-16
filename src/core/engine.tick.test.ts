@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEngine } from './engine';
-import type { EngineConfig } from './types';
+import type { EngineConfig, OutgoingEvent } from './types';
 import { SeededRng } from './rng';
 import { createMemoryStorage, fixedOffsetLocalTime } from './test-helpers';
 
@@ -44,7 +44,7 @@ describe('engine tick skeleton', () => {
   it('the first tick is never a suspend', async () => {
     const { engine, clock } = await makeEngine();
     clock.t = 651_600_000;
-    expect(engine.tick()).toStrictEqual([]);
+    expect(engine.tick().filter((e) => e.type === 'Warning')).toStrictEqual([]);
     expect(engine.getSnapshot().openSessions).toStrictEqual([
       { id: 'id-2', gameId: 'id-1', startedAt: 640_800_000, endedAt: null, lastSeenAt: 651_600_000 },
     ]);
@@ -187,5 +187,162 @@ describe('engine tier input wiring', () => {
     clock.t = T + 62 * MIN;
     expect(engine.tick()).toStrictEqual([]);
     expect(engine.getSnapshot().tier).toBe(2);
+  });
+});
+
+describe('engine TierChanged', () => {
+  /** n ticks, each after advancing the clock by `ms`; returns the events of each tick. */
+  function tickEvents(
+    engine: { tick(): OutgoingEvent[] },
+    clock: TestClock,
+    n: number,
+    ms: number,
+  ): OutgoingEvent[][] {
+    const out: OutgoingEvent[][] = [];
+    for (let i = 0; i < n; i++) {
+      clock.t += ms;
+      out.push(engine.tick());
+    }
+    return out;
+  }
+  const tierChanges = (events: OutgoingEvent[]): OutgoingEvent[] =>
+    events.filter((e) => e.type === 'TierChanged');
+
+  it('a rise emits TierChanged with from, to and at', async () => {
+    const { engine, clock } = await makeEngine();
+    const first44 = tickEvents(engine, clock, 44, 120_000);
+    for (const events of first44) expect(tierChanges(events)).toStrictEqual([]);
+    const [tick45] = tickEvents(engine, clock, 1, 120_000);
+    expect(tierChanges(tick45 ?? [])).toStrictEqual([
+      { type: 'TierChanged', from: 0, to: 1, at: 646_200_000 },
+    ]);
+  });
+
+  it('a drop after a break emits TierChanged', async () => {
+    const { engine, clock } = await makeEngine();
+    tickEvents(engine, clock, 50, 120_000); // T + 100 min = 646_800_000
+    engine.dispatch({ type: 'GameStopped', gameId: 'id-1', at: 646_800_000 });
+    const [tick] = tickEvents(engine, clock, 1, 120_000); // T + 102 min = 646_920_000
+    expect(tierChanges(tick ?? [])).toStrictEqual([
+      { type: 'TierChanged', from: 1, to: 0, at: 646_920_000 },
+    ]);
+  });
+
+  it('the same tier on consecutive ticks emits nothing', async () => {
+    const { engine, clock } = await makeEngine();
+    tickEvents(engine, clock, 45, 120_000);
+    const [tick46] = tickEvents(engine, clock, 1, 120_000); // T + 92 min
+    expect(tierChanges(tick46 ?? [])).toStrictEqual([]);
+  });
+});
+
+describe('engine ReminderIssued', () => {
+  const issuedOf = (events: OutgoingEvent[]): OutgoingEvent[] =>
+    events.filter((e) => e.type === 'ReminderIssued');
+  /** n ticks, each after advancing the clock by `ms`; returns the events of each tick. */
+  function ticks(engine: { tick(): OutgoingEvent[] }, clock: TestClock, n: number, ms: number): OutgoingEvent[][] {
+    const out: OutgoingEvent[][] = [];
+    for (let i = 0; i < n; i++) {
+      clock.t += ms;
+      out.push(engine.tick());
+    }
+    return out;
+  }
+  const expectedReminder = { type: 'ReminderIssued', reminderId: 'id-3', tier: 1, at: 646_200_000 };
+
+  it('a tier rise while running issues one reminder with an injected id and at = now', async () => {
+    // Case 1: default notification settings.
+    const one = await makeEngine();
+    ticks(one.engine, one.clock, 44, 120_000);
+    const [tick45] = ticks(one.engine, one.clock, 1, 120_000);
+    expect(issuedOf(tick45 ?? [])).toStrictEqual([expectedReminder]);
+
+    // Case 2: notifications disabled and muted. The engine still emits; adapters honour the settings.
+    const two = await makeEngine();
+    two.engine.dispatch({
+      type: 'NotificationSettingsChanged',
+      settings: { enabled: false, muted: true },
+    });
+    ticks(two.engine, two.clock, 44, 120_000);
+    const [tick45b] = ticks(two.engine, two.clock, 1, 120_000);
+    expect(issuedOf(tick45b ?? [])).toStrictEqual([expectedReminder]);
+  });
+
+  it('tier 0 and an idle state issue no reminder', async () => {
+    const a = await makeEngine();
+    for (const events of ticks(a.engine, a.clock, 44, 120_000)) {
+      expect(issuedOf(events)).toStrictEqual([]);
+    }
+
+    const b = await makeEngine();
+    ticks(b.engine, b.clock, 20, 120_000); // 40 min, tier 0
+    b.engine.dispatch({ type: 'GameStopped', gameId: 'id-1', at: T + 40 * 60_000 });
+    b.engine.dispatch({
+      type: 'GoalsChanged',
+      goals: { dailyLimitMinutes: 50, maxContinuousMinutes: 120, breakMinutes: 10 },
+    });
+    const [tick] = ticks(b.engine, b.clock, 1, 120_000);
+    expect(tick).toStrictEqual([{ type: 'TierChanged', from: 0, to: 1, at: T + 42 * 60_000 }]);
+  });
+
+  it('a second tick at the same tier issues nothing', async () => {
+    const { engine, clock } = await makeEngine();
+    ticks(engine, clock, 45, 120_000);
+    const [tick46] = ticks(engine, clock, 1, 120_000);
+    expect(issuedOf(tick46 ?? [])).toStrictEqual([]);
+  });
+});
+
+describe('engine acknowledge and expiry', () => {
+  /** 45 ticks of 120 s issue id-3 at 646_200_000 (deadline 646_800_000); 4 more ticks reach 646_680_000. */
+  async function withPendingReminder() {
+    const { engine, clock } = await makeEngine();
+    for (let i = 0; i < 49; i++) {
+      clock.t += 120_000;
+      engine.tick();
+    }
+    expect(clock.t).toBe(646_680_000);
+    return { engine, clock };
+  }
+
+  it('an ack at deadline minus 1 ms, dispatched before the expiring tick, leaves ignoredReminders at 0', async () => {
+    const { engine, clock } = await withPendingReminder();
+    clock.t = 646_799_999;
+    expect(
+      engine.dispatch({ type: 'ReminderAcknowledged', reminderId: 'id-3', at: 646_799_999 }),
+    ).toStrictEqual([]);
+    clock.t = 646_800_000;
+    engine.tick();
+    expect(engine.getSnapshot().ignoredReminders).toBe(0);
+  });
+
+  it('an ack at exactly the deadline is late and the reminder counts as ignored', async () => {
+    const { engine, clock } = await withPendingReminder();
+    expect(
+      engine.dispatch({ type: 'ReminderAcknowledged', reminderId: 'id-3', at: 646_800_000 }),
+    ).toStrictEqual([]);
+    clock.t = 646_800_000;
+    engine.tick();
+    expect(engine.getSnapshot().ignoredReminders).toBe(1);
+  });
+
+  it('an ack for an unknown or repeated id changes nothing', async () => {
+    const a = await withPendingReminder();
+    expect(
+      a.engine.dispatch({ type: 'ReminderAcknowledged', reminderId: 'nope', at: 646_680_000 }),
+    ).toStrictEqual([]);
+    a.clock.t = 646_800_000;
+    a.engine.tick();
+    expect(a.engine.getSnapshot().ignoredReminders).toBe(1);
+
+    const b = await withPendingReminder();
+    b.clock.t = 646_799_999;
+    b.engine.dispatch({ type: 'ReminderAcknowledged', reminderId: 'id-3', at: 646_799_999 });
+    expect(
+      b.engine.dispatch({ type: 'ReminderAcknowledged', reminderId: 'id-3', at: 646_799_999 }),
+    ).toStrictEqual([]);
+    b.clock.t = 646_800_000;
+    b.engine.tick();
+    expect(b.engine.getSnapshot().ignoredReminders).toBe(0);
   });
 });
