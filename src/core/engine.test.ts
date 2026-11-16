@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { SimulatedClock } from './clock';
 import { createEngine } from './engine';
+import type { EngineConfig } from './types';
 import { SeededRng } from './rng';
 import { createMemoryStorage, fixedOffsetLocalTime } from './test-helpers';
 
 const T = 640_800_000; // 1970-01-08 10:00 UTC, a Thursday
 const MINUTE = 60_000;
 
-async function makeEngine() {
+async function makeEngine(config?: Partial<EngineConfig>) {
   const clock = new SimulatedClock(T);
   let n = 0;
   const ids = (): string => `id-${++n}`;
@@ -20,6 +21,7 @@ async function makeEngine() {
     ids,
     knownPackIds: ['p-default', 'p-two'],
     defaultPackId: 'p-default',
+    ...(config === undefined ? {} : { config }),
   });
   return { engine, clock, storage };
 }
@@ -66,5 +68,22 @@ describe('createEngine skeleton', () => {
     expect(second.notificationSettings).toStrictEqual({ enabled: true, muted: false });
     expect(second.totals).toStrictEqual({ todayMinutes: 0, weekMinutes: 0, perGame: {} });
     expect(second.openSessions).toStrictEqual([]);
+  });
+
+  it('DEFAULT_ENGINE_CONFIG is 120 seconds and 10 minutes', async () => {
+    const { engine } = await makeEngine();
+    expect(engine.config).toStrictEqual({ maxTickGapSeconds: 120, ackWindowMinutes: 10 });
+  });
+
+  it('a partial config is merged with the defaults', async () => {
+    const { engine } = await makeEngine({ ackWindowMinutes: 5 });
+    expect(engine.config).toStrictEqual({ maxTickGapSeconds: 120, ackWindowMinutes: 5 });
+    expect(engine.startupEvents).toStrictEqual([]);
+  });
+
+  it('a small positive finite maxTickGapSeconds is accepted unchanged', async () => {
+    const { engine } = await makeEngine({ maxTickGapSeconds: 0.5 });
+    expect(engine.config).toStrictEqual({ maxTickGapSeconds: 0.5, ackWindowMinutes: 10 });
+    expect(engine.startupEvents).toStrictEqual([]);
   });
 });

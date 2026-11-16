@@ -36,6 +36,7 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
     knownPackIds: deps.knownPackIds,
     defaultPackId: deps.defaultPackId,
   }).state;
+  const config: EngineConfig = { ...DEFAULT_ENGINE_CONFIG, ...deps.config };
 
   return {
     getSnapshot(): Snapshot {
@@ -54,6 +55,6 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
       };
     },
     startupEvents: [],
-    config: { ...DEFAULT_ENGINE_CONFIG },
+    config,
   };
 }
