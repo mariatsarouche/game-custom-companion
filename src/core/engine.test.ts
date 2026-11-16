@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { SimulatedClock } from './clock';
 import { createEngine } from './engine';
-import type { EngineConfig } from './types';
+import type { EngineConfig, LocalTime } from './types';
 import { SeededRng } from './rng';
 import { createMemoryStorage, fixedOffsetLocalTime } from './test-helpers';
 
 const T = 640_800_000; // 1970-01-08 10:00 UTC, a Thursday
 const MINUTE = 60_000;
 
-async function makeEngine(config?: Partial<EngineConfig>) {
+async function makeEngine(config?: Partial<EngineConfig>, localTime: LocalTime = fixedOffsetLocalTime(0)) {
   const clock = new SimulatedClock(T);
   let n = 0;
   const ids = (): string => `id-${++n}`;
@@ -17,7 +17,7 @@ async function makeEngine(config?: Partial<EngineConfig>) {
     clock,
     rng: new SeededRng(1),
     storage,
-    localTime: fixedOffsetLocalTime(0),
+    localTime,
     ids,
     knownPackIds: ['p-default', 'p-two'],
     defaultPackId: 'p-default',
@@ -281,5 +281,41 @@ describe('createEngine skeleton', () => {
         { id: 'id-2', gameId: 'id-1', startedAt: T, endedAt: null, lastSeenAt: T },
       ]);
     }
+  });
+
+  it('totals use the injected localTime and count an open session up to now', async () => {
+    const { engine, clock } = await makeEngine(undefined, fixedOffsetLocalTime(120));
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+    engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: 682_200_000 });
+    clock.set(687_600_000);
+    const snap = engine.getSnapshot();
+    expect(snap.totals.todayMinutes).toBe(60);
+    expect(snap.totals.weekMinutes).toBe(90);
+    expect(snap.totals.perGame).toStrictEqual({ 'id-1': 60 });
+  });
+
+  it('continuousMinutes keeps a gap shorter than breakMinutes and resets at exactly breakMinutes', async () => {
+    const { engine, clock } = await makeEngine();
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+    engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: T });
+    engine.dispatch({ type: 'GameStopped', gameId: 'id-1', at: T + 30 * MINUTE });
+    clock.set(643_140_000);
+    expect(engine.getSnapshot().continuousMinutes).toBe(39);
+    clock.set(643_200_000);
+    expect(engine.getSnapshot().continuousMinutes).toBe(0);
+  });
+
+  it('a GoalsChanged breakMinutes change alters continuousMinutes', async () => {
+    const { engine, clock } = await makeEngine();
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+    engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: T });
+    engine.dispatch({ type: 'GameStopped', gameId: 'id-1', at: T + 30 * MINUTE });
+    clock.set(643_140_000);
+    expect(engine.getSnapshot().continuousMinutes).toBe(39);
+    engine.dispatch({
+      type: 'GoalsChanged',
+      goals: { dailyLimitMinutes: 240, maxContinuousMinutes: 120, breakMinutes: 5 },
+    });
+    expect(engine.getSnapshot().continuousMinutes).toBe(0);
   });
 });
