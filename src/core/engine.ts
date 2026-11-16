@@ -132,14 +132,47 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
             ];
           }
           const closed = closeSessionsForGame(state.sessions, event.gameId, at);
-          // Stored by reference (no copy). closeSessionsForGame is typed readonly; the cast only drops that.
+          // readonly dropped; see the Task 12 note (identity) in tasks.md
           state.games = removed.library;
           state.sessions = closed.sessions as Session[];
           return [...closed.warnings];
         }
+        case 'ActivePacksChanged': {
+          const ids = event.activePackIds;
+          // Checks in order, the first that fails ignores the whole event.
+          if (ids.length === 0) {
+            return [{ type: 'Warning', code: 'INVALID_EVENT', message: 'Active packs not changed: the list is empty.' }];
+          }
+          const unknown = ids.find((id) => !deps.knownPackIds.includes(id));
+          if (unknown !== undefined) {
+            return [{ type: 'Warning', code: 'MISSING_PACK', message: `Active packs not changed: unknown pack '${unknown}'.` }];
+          }
+          if (new Set(ids).size !== ids.length) {
+            return [{ type: 'Warning', code: 'INVALID_EVENT', message: 'Active packs not changed: duplicate pack id.' }];
+          }
+          state.activePackIds = [...ids];
+          return [];
+        }
+        case 'NotificationSettingsChanged': {
+          // Untrusted at runtime: every provided field must be a boolean, else the whole event is ignored.
+          const provided: unknown = event.settings;
+          if (typeof provided !== 'object' || provided === null || Array.isArray(provided)) {
+            return [{ type: 'Warning', code: 'INVALID_EVENT', message: 'Notification settings not changed: settings must be an object.' }];
+          }
+          const candidate = provided as Record<string, unknown>;
+          const next = { ...state.notificationSettings };
+          for (const key of ['enabled', 'muted'] as const) {
+            if (!(key in candidate)) continue;
+            const value = candidate[key];
+            if (typeof value !== 'boolean') {
+              return [{ type: 'Warning', code: 'INVALID_EVENT', message: `Notification settings not changed: ${key} must be a boolean.` }];
+            }
+            next[key] = value;
+          }
+          state.notificationSettings = next;
+          return [];
+        }
         case 'ReminderAcknowledged':
-        case 'ActivePacksChanged':
-        case 'NotificationSettingsChanged':
           return [];
         default: {
           const unreachable: never = event;

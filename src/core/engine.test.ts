@@ -364,4 +364,72 @@ describe('createEngine skeleton', () => {
     expect(again[0]).toMatchObject({ type: 'Warning', code: 'INVALID_EVENT' });
     expect(engine.getSnapshot().games[0]?.removedAt).toBe(642_000_000);
   });
+
+  it('known ids replace activePackIds and the array is copied', async () => {
+    const { engine } = await makeEngine();
+    const ids = ['p-two'];
+    const out = engine.dispatch({ type: 'ActivePacksChanged', activePackIds: ids });
+    expect(out).toStrictEqual([]);
+    expect(engine.getSnapshot().activePackIds).toStrictEqual(['p-two']);
+    ids.push('p-default');
+    expect(engine.getSnapshot().activePackIds).toStrictEqual(['p-two']);
+  });
+
+  it('an unknown id ignores the whole event and warns MISSING_PACK', async () => {
+    const { engine } = await makeEngine();
+    const out = engine.dispatch({ type: 'ActivePacksChanged', activePackIds: ['p-two', 'ghost'] });
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ type: 'Warning', code: 'MISSING_PACK' });
+    expect(engine.getSnapshot().activePackIds).toStrictEqual(['p-default']);
+    const dup = engine.dispatch({ type: 'ActivePacksChanged', activePackIds: ['ghost', 'ghost'] });
+    expect(dup).toHaveLength(1);
+    expect(dup[0]).toMatchObject({ type: 'Warning', code: 'MISSING_PACK' });
+    expect(engine.getSnapshot().activePackIds).toStrictEqual(['p-default']);
+  });
+
+  it('an empty list or a duplicate id is rejected with INVALID_EVENT', async () => {
+    for (const ids of [[], ['p-two', 'p-two']]) {
+      const { engine } = await makeEngine();
+      const out = engine.dispatch({ type: 'ActivePacksChanged', activePackIds: ids });
+      expect(out, JSON.stringify(ids)).toHaveLength(1);
+      expect(out[0], JSON.stringify(ids)).toMatchObject({ type: 'Warning', code: 'INVALID_EVENT' });
+      expect(engine.getSnapshot().activePackIds, JSON.stringify(ids)).toStrictEqual(['p-default']);
+    }
+  });
+
+  it('changing enabled leaves muted unchanged', async () => {
+    const { engine } = await makeEngine();
+    const first = { muted: true };
+    const second = { enabled: false };
+    expect(engine.dispatch({ type: 'NotificationSettingsChanged', settings: first })).toStrictEqual([]);
+    expect(engine.dispatch({ type: 'NotificationSettingsChanged', settings: second })).toStrictEqual([]);
+    expect(engine.getSnapshot().notificationSettings).toStrictEqual({ enabled: false, muted: true });
+    first.muted = false;
+    Object.assign(second, { enabled: true, muted: false });
+    expect(engine.getSnapshot().notificationSettings).toStrictEqual({ enabled: false, muted: true });
+  });
+
+  it('changing muted leaves enabled unchanged', async () => {
+    const { engine } = await makeEngine();
+    engine.dispatch({ type: 'NotificationSettingsChanged', settings: { enabled: false } });
+    engine.dispatch({ type: 'NotificationSettingsChanged', settings: { muted: true } });
+    expect(engine.getSnapshot().notificationSettings).toStrictEqual({ enabled: false, muted: true });
+  });
+
+  it('a non-boolean value is rejected with INVALID_EVENT and nothing changes', async () => {
+    const bad = [{ enabled: 'no' }, { muted: 1 }];
+    for (const settings of bad) {
+      const { engine } = await makeEngine();
+      const out = engine.dispatch({
+        type: 'NotificationSettingsChanged',
+        settings: settings as unknown as { enabled?: boolean; muted?: boolean },
+      });
+      expect(out, JSON.stringify(settings)).toHaveLength(1);
+      expect(out[0], JSON.stringify(settings)).toMatchObject({ type: 'Warning', code: 'INVALID_EVENT' });
+      expect(engine.getSnapshot().notificationSettings, JSON.stringify(settings)).toStrictEqual({
+        enabled: true,
+        muted: false,
+      });
+    }
+  });
 });
