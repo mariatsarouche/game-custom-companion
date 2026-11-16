@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createEngine } from './engine';
+import { SimulatedClock } from './clock';
+import { advance, createEngine } from './engine';
+import type { AdvanceableClock } from './engine';
 import type { EngineConfig, OutgoingEvent } from './types';
 import { SeededRng } from './rng';
 import { createMemoryStorage, fixedOffsetLocalTime } from './test-helpers';
@@ -517,5 +519,67 @@ describe('engine outgoing event order', () => {
     expect(engine.getSnapshot().tier).toBe(0);
     clock.t = 646_200_000;
     expect(types(engine.tick())).toStrictEqual(['TierChanged', 'ReminderIssued']);
+  });
+});
+
+describe('engine advance stepping', () => {
+  /** ONE recording wrapper goes to createEngine and to advance. */
+  async function advanceFixture(config?: Partial<EngineConfig>) {
+    const sim = new SimulatedClock(T);
+    const steps: number[] = [];
+    const clock: AdvanceableClock = {
+      now: () => sim.now(),
+      advance: (ms: number) => {
+        steps.push(ms);
+        sim.advance(ms);
+      },
+    };
+    let n = 0;
+    const engine = await createEngine({
+      clock,
+      rng: new SeededRng(1),
+      storage: createMemoryStorage(),
+      localTime: fixedOffsetLocalTime(0),
+      ids: () => `id-${++n}`,
+      knownPackIds: ['p-default', 'p-two'],
+      defaultPackId: 'p-default',
+      ...(config === undefined ? {} : { config }),
+    });
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+    engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: T });
+    return { engine, clock, steps };
+  }
+
+  it('no step exceeds maxTickGapSeconds and the clock ends at the target time', async () => {
+    const { engine, clock, steps } = await advanceFixture();
+    advance(engine, clock, 300_000);
+    expect(steps).toStrictEqual([120_000, 120_000, 60_000]);
+    expect(clock.now()).toBe(641_100_000);
+    expect(engine.getSnapshot().now).toBe(641_100_000);
+  });
+
+  it('the tick count is the number of steps with a shorter final step', async () => {
+    const cases: { config?: Partial<EngineConfig>; ms: number; steps: number[] }[] = [
+      { ms: 240_000, steps: [120_000, 120_000] },
+      { ms: 250_000, steps: [120_000, 120_000, 10_000] },
+      { config: { maxTickGapSeconds: 30 }, ms: 100_000, steps: [30_000, 30_000, 30_000, 10_000] },
+      { config: { maxTickGapSeconds: 0.0015 }, ms: 3, steps: [1, 1, 1] },
+    ];
+    for (const c of cases) {
+      const { engine, clock, steps } = await advanceFixture(c.config);
+      advance(engine, clock, c.ms);
+      expect(steps, `ms ${c.ms}`).toStrictEqual(c.steps);
+    }
+  });
+
+  it('a fast-forward never triggers a suspend', async () => {
+    const { engine, clock } = await advanceFixture();
+    advance(engine, clock, 10_800_000); // 90 ticks of 120 s
+    const snap = engine.getSnapshot();
+    expect(snap.openSessions).toStrictEqual([
+      { id: 'id-2', gameId: 'id-1', startedAt: 640_800_000, endedAt: null, lastSeenAt: 651_600_000 },
+    ]);
+    expect(snap.totals.todayMinutes).toBe(180);
+    expect(snap.continuousMinutes).toBe(180);
   });
 });

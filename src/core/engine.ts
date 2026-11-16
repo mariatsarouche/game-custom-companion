@@ -251,3 +251,24 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
     config,
   };
 }
+
+/** A clock the engine can read and a driver can move forward (SimulatedClock fits). */
+export type AdvanceableClock = Clock & { advance(ms: number): void };
+
+/**
+ * Moves `clock` forward by `ms` and ticks `engine` in steps of at most
+ * max(1, floor(maxTickGapSeconds * 1000)) ms, so a fast-forward never looks like a suspend.
+ * The last step is the remainder. Returns every event, in order.
+ * `clock` MUST be the same object that was given to createEngine.
+ * Does nothing and returns [] when `ms` is not a positive integer.
+ */
+export function advance(engine: Engine, clock: AdvanceableClock, ms: number): OutgoingEvent[] {
+  if (!Number.isInteger(ms) || ms <= 0) return [];
+  const step = Math.max(1, Math.floor(engine.config.maxTickGapSeconds * 1000));
+  const events: OutgoingEvent[] = [];
+  for (let done = 0; done < ms; done += step) {
+    clock.advance(Math.min(step, ms - done));
+    events.push(...engine.tick());
+  }
+  return events;
+}
