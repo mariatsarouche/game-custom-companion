@@ -162,8 +162,8 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
           const candidate = provided as Record<string, unknown>;
           const next = { ...state.notificationSettings };
           for (const key of ['enabled', 'muted'] as const) {
-            if (!(key in candidate)) continue;
             const value = candidate[key];
+            if (value === undefined) continue; // an explicit undefined means "not provided"
             if (typeof value !== 'boolean') {
               return [{ type: 'Warning', code: 'INVALID_EVENT', message: `Notification settings not changed: ${key} must be a boolean.` }];
             }

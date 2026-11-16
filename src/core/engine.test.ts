@@ -414,10 +414,18 @@ describe('createEngine skeleton', () => {
     engine.dispatch({ type: 'NotificationSettingsChanged', settings: { enabled: false } });
     engine.dispatch({ type: 'NotificationSettingsChanged', settings: { muted: true } });
     expect(engine.getSnapshot().notificationSettings).toStrictEqual({ enabled: false, muted: true });
+    // An explicit undefined means "not provided": the other field is still applied.
+    engine.dispatch({ type: 'NotificationSettingsChanged', settings: { enabled: false, muted: false } });
+    const out = engine.dispatch({ type: 'NotificationSettingsChanged', settings: { enabled: undefined, muted: true } });
+    expect(out).toStrictEqual([]);
+    expect(engine.getSnapshot().notificationSettings).toStrictEqual({ enabled: false, muted: true });
+    // No provided field: nothing changes, returns [].
+    expect(engine.dispatch({ type: 'NotificationSettingsChanged', settings: { enabled: undefined } })).toStrictEqual([]);
+    expect(engine.getSnapshot().notificationSettings).toStrictEqual({ enabled: false, muted: true });
   });
 
   it('a non-boolean value is rejected with INVALID_EVENT and nothing changes', async () => {
-    const bad = [{ enabled: 'no' }, { muted: 1 }];
+    const bad = [{ enabled: 'no' }, { muted: 1 }, { enabled: undefined, muted: 'x' }];
     for (const settings of bad) {
       const { engine } = await makeEngine();
       const out = engine.dispatch({
