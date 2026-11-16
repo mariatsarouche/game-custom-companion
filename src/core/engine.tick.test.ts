@@ -582,4 +582,33 @@ describe('engine advance stepping', () => {
     expect(snap.totals.todayMinutes).toBe(180);
     expect(snap.continuousMinutes).toBe(180);
   });
+
+  const FOUR_EVENTS = [
+    { type: 'TierChanged', from: 0, to: 1, at: 646_200_000 },
+    { type: 'ReminderIssued', reminderId: 'id-3', tier: 1, at: 646_200_000 },
+    { type: 'TierChanged', from: 1, to: 2, at: 648_000_000 },
+    { type: 'ReminderIssued', reminderId: 'id-4', tier: 2, at: 648_000_000 },
+  ];
+
+  it('reminders and tier changes fire during one fast-forward call', async () => {
+    const { engine, clock } = await advanceFixture();
+    expect(advance(engine, clock, 7_200_000)).toStrictEqual(FOUR_EVENTS);
+  });
+
+  it('zero, negative, NaN and non-integer ms do nothing', async () => {
+    for (const bad of [0, -1, NaN, 1.5]) {
+      const { engine, clock, steps } = await advanceFixture();
+      expect(advance(engine, clock, bad), `ms ${bad}`).toStrictEqual([]);
+      expect(steps, `ms ${bad}`).toStrictEqual([]);
+      expect(clock.now(), `ms ${bad}`).toBe(640_800_000);
+      expect(engine.getSnapshot().openSessions[0]?.lastSeenAt, `ms ${bad}`).toBe(640_800_000);
+    }
+  });
+
+  it('the returned events equal the events of two half-length calls in order', async () => {
+    const { engine, clock } = await advanceFixture();
+    const first = advance(engine, clock, 3_600_000);
+    const second = advance(engine, clock, 3_600_000);
+    expect([...first, ...second]).toStrictEqual(FOUR_EVENTS);
+  });
 });
