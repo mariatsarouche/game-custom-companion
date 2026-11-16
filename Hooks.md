@@ -1,7 +1,0 @@
-# Hooks
-
-| Hook | Trigger / type | What it does | Why it exists |
-|---|---|---|---|
-| **`core-tests-on-save`** (`.kiro/hooks/core-tests-on-save.json`, commit c6eb0d6) | `PostFileSave`, matcher `src/core/.*\.ts$`, action type `agent` | When the agent saves a file under `src/core`, it's instructed to run `npx vitest run src/core --reporter=dot` before finishing, report pass/fail counts, and not claim the step is done if anything fails. | Closes the same gap `step-task`'s per-step `npm run verify` covers, but without being asked each time. A `command`-type version was tried first: it ran the suite in the background and wrote to a log file, but its output never reached the agent — confirmed by a trace file showing `ran <timestamp>` lines while the agent reported seeing nothing. The `agent`-type version was kept because it actually works, confirmed live: it ran the suite on its own and correctly reported a deliberately broken test (1 failed, 153 passed) without being asked. Cost: uses an agent turn per firing instead of being free, unlike a command hook. Confirmed to fire on agent edits to `src/core`. Firing on a manual save made directly in the editor was never cleanly confirmed either way — every test of that case was either run before the hook was loaded in that session, or got tangled with another concurrent edit. Treat it as untested, not as "doesn't fire on manual saves." |
-
-## Fix the typo while you're in there
