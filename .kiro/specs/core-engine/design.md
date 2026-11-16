@@ -54,13 +54,21 @@ export interface EngineConfig {
 
 export type Tier = 0 | 1 | 2; // 0 spooky, 1 scary, 2 nightmare
 
+/** Mute silences sound only; enabled=false stops notifications only. Independent switches. */
+export interface NotificationSettings {
+  enabled: boolean;
+  muted: boolean;
+}
+
 export type EngineEvent =
   | { type: 'GameStarted'; gameId: string; at: Ms }
   | { type: 'GameStopped'; gameId: string; at: Ms }
   | { type: 'ReminderAcknowledged'; reminderId: string; at: Ms }
   | { type: 'GoalsChanged'; goals: Goals }
   | { type: 'GameAdded'; game: Omit<Game, 'id'> }
-  | { type: 'GameRemoved'; gameId: string };
+  | { type: 'GameRemoved'; gameId: string }
+  | { type: 'ActivePacksChanged'; activePackIds: string[] }                        // full replace
+  | { type: 'NotificationSettingsChanged'; settings: Partial<NotificationSettings> }; // merged
 
 export type OutgoingEvent =
   | { type: 'ReminderIssued'; reminderId: string; tier: Tier; at: Ms }
@@ -76,6 +84,8 @@ export interface Snapshot {
   tier: Tier;
   ignoredReminders: number;
   goals: Goals;
+  activePackIds: string[];
+  notificationSettings: NotificationSettings;
 }
 ```
 
@@ -86,7 +96,36 @@ Ports (interfaces only): `Storage` (`load(): Promise<string | null>`, `save(data
 plus the `Clock` above. Engine tuning values (`maxTickGapSeconds`, `ackWindowMinutes`) live in an `EngineConfig` object passed to `createEngine`, kept separate from user-facing `Goals`. Randomness uses a seedable `Rng` (`next(): number`) defined in `src/core/rng.ts`
 with a deterministic implementation, so core stays pure and reproducible.
 
-`GameRemoved` calls `removeGame(library, id, at)` and `closeSessionsForGame(sessions, id, at)` in the same dispatch.
+`GameRemoved` has no `at`. It reads `clock.now()` once and calls `removeGame(library, id, at)` and `closeSessionsForGame(sessions, id, at)` with that value in the same dispatch.
+
+### Engine (`src/core/engine.ts`, Task 12)
+Status: `createEngine`, `dispatch`, `getSnapshot`, `startupEvents` (config warnings) and `config` are built in Part 1. Loading saved data, startup recovery, saving, `tick`, `subscribe` and `advance` are built in Part 2 and Part 3.
+
+```ts
+createEngine(deps: {
+  clock: Clock; rng: Rng; storage: Storage; localTime: LocalTime;
+  ids: () => string;                       // ONE shared function for games, sessions and reminders
+  config?: Partial<EngineConfig>;
+  knownPackIds: readonly string[]; defaultPackId: string;
+}): Promise<Engine>
+```
+- `createEngine` is async and resolves only after the saved data is loaded and startup recovery has run. There is no ready promise and no startup queue. `rng` is accepted and unused.
+- `dispatch(event)` and `tick()` return `OutgoingEvent[]`. There is no `onEvent` listener.
+- `engine.startupEvents` (read-only) holds the warnings produced while starting: config warnings first, then load warnings.
+- `engine.config` (read-only) is the resolved `EngineConfig`: `config` merged with `DEFAULT_ENGINE_CONFIG` (`maxTickGapSeconds` 120, `ackWindowMinutes` 10). A field that is not a positive finite number falls back to its default and adds one startup `Warning('INVALID_CONFIG')`, `maxTickGapSeconds` first. An explicit `undefined` means not provided: the default is used and there is no warning.
+- `maxTickGapSeconds` stays in seconds. This is a documented exception to the "durations in config are in minutes" rule in `tech.md`, because R5.2 is stated in seconds.
+- `getSnapshot()` returns a copy. It derives `now`, `totals` and `continuousMinutes` at `clock.now()` on every read. `tier` is evaluated only on `tick()`: it starts at 0, so the first `TierChanged` has `from: 0`.
+- `subscribe` (Parts 2 and 3): subscribers are notified after every effective dispatch and every valid tick, not after an ignored dispatch or an invalid-clock tick.
+- `advance(engine, clock, ms)` is a core export of `engine.ts` for tests and the web demo's fast-forward (Parts 2 and 3). It moves `clock` forward and calls `tick()` in steps of at most `maxTickGapSeconds` (the last step may be shorter), and returns all events in order. It does nothing and returns `[]` when `ms` is not a positive integer. It must receive the same clock object that was given to `createEngine`.
+- The engine always emits `ReminderIssued`, even when `notificationSettings.enabled` is false. Adapters honour the settings.
+
+`ActivePacksChanged` (full replace). The engine does not know packs; it checks against `knownPackIds`. Checks in this order, the first that fails ignores the whole event, changes nothing and does not save:
+1. an empty list: `Warning('INVALID_EVENT')`;
+2. any id not in `knownPackIds`: `Warning('MISSING_PACK')`;
+3. a duplicate id: `Warning('INVALID_EVENT')`.
+Otherwise `activePackIds` is replaced by a copy of the event array and the dispatch returns `[]`.
+
+`NotificationSettingsChanged` (merge). Each provided field must be a boolean. An explicit `undefined` means not provided. Provided fields are merged into a new settings object and the other field keeps its value. Any provided non-boolean field rejects the whole event with `Warning('INVALID_EVENT')` and nothing changes. An object with no provided field changes nothing and returns `[]`.
 
 ## Key algorithms
 
@@ -166,6 +205,11 @@ reminder emitted on the same tick (no circularity). A break resets continuous pl
 | Missing/renamed pack id | Fall back to default pack, `Warning('MISSING_PACK')` |
 | Save failure | Keep in memory, retry on next change |
 | Tick gap too large | Treat as suspend (R5) |
+| Invalid `EngineConfig` field (not a positive finite number) | Use the default, add a startup `Warning('INVALID_CONFIG')` |
+| Shared executable on `GameAdded` | Game is added, `Warning('EXECUTABLE_CONFLICT')` |
+| Invalid `GameAdded`, `GameRemoved` or notification settings, or an invalid clock value on tick | Ignore, change nothing, `Warning('INVALID_EVENT')` |
+| Already-removed game on `GameRemoved` | Ignore, keep the original `removedAt`, `Warning('INVALID_EVENT')` |
+| Invalid `ActivePacksChanged` | Ignore the whole event, no save: `Warning('MISSING_PACK')` for an unknown id, `Warning('INVALID_EVENT')` for an empty list or a duplicate |
 
 ## Testing Strategy
 Unit tests cover the algorithms with fixed examples (every threshold boundary, midnight crossing,
