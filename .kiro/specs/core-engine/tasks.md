@@ -103,7 +103,7 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - [x] 11.1 Property test P8: save/load round-trip.
   - _Requirements: R10.1-R10.6_
 
-- [ ] 12. Engine
+- [x] 12. Engine
   - Compose everything into `createEngine({ clock, rng, storage, localTime, ids, config })` with `dispatch`, `tick`, `getSnapshot`, `subscribe`, and outgoing events.
   - Integration tests: a full evening of play in a few lines using the simulated clock.
   - Note: on `GameRemoved` the engine calls `removeGame` and `closeSessionsForGame` in the same dispatch. Process watching and conflict checks use `activeGames`. The UI offers restore on `MATCHES_REMOVED`.
