@@ -47,13 +47,21 @@ export interface EngineConfig {
 
 export type Tier = 0 | 1 | 2; // 0 spooky, 1 scary, 2 nightmare
 
+/** Mute silences sound only; disabled stops notifications only. Independent switches. */
+export interface NotificationSettings {
+  enabled: boolean;
+  muted: boolean;
+}
+
 export type EngineEvent =
   | { type: 'GameStarted'; gameId: string; at: Ms }
   | { type: 'GameStopped'; gameId: string; at: Ms }
   | { type: 'ReminderAcknowledged'; reminderId: string; at: Ms }
   | { type: 'GoalsChanged'; goals: Goals }
   | { type: 'GameAdded'; game: Omit<Game, 'id'> }
-  | { type: 'GameRemoved'; gameId: string };
+  | { type: 'GameRemoved'; gameId: string }
+  | { type: 'ActivePacksChanged'; activePackIds: string[] }              // full replace
+  | { type: 'NotificationSettingsChanged'; settings: Partial<NotificationSettings> }; // merged
 
 export type OutgoingEvent =
   | { type: 'ReminderIssued'; reminderId: string; tier: Tier; at: Ms }
@@ -69,6 +77,8 @@ export interface Snapshot {
   tier: Tier;
   ignoredReminders: number;
   goals: Goals;
+  activePackIds: string[];
+  notificationSettings: NotificationSettings;
 }
 
 /**
