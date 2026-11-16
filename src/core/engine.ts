@@ -1,9 +1,9 @@
-import { computeContinuousMinutes } from './continuous';
+import { computeContinuousMinutes, computeRunStart } from './continuous';
 import { computeTier } from './escalation';
 import { validateGoals } from './goals';
 import { addGame, removeGame } from './library';
 import { parseSavedData } from './persistence';
-import { acknowledgeReminder, expireReminders, issueReminder } from './reminders';
+import { acknowledgeReminder, expireReminders, issueReminder, observeRun } from './reminders';
 import type { Rng } from './rng';
 import { applyGameSignal, applyTickToSessions, closeSessionsForGame } from './sessions';
 import { computeTotals } from './totals';
@@ -205,8 +205,10 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
       lastTickAt = now;
       // Tier input: continuous play counts only while a session is open (R8.5).
       const running = state.sessions.some((x) => x.endedAt === null);
-      // Tick order: sessions, (break detection later), expire reminders, tier, issue.
+      // Tick order: sessions, observeRun (break detection), expireReminders, tier, issue.
       // readonly dropped; see the Task 12 note (identity) in tasks.md
+      const runStart = computeRunStart(state.sessions, now, state.goals.breakMinutes);
+      state.reminderState = observeRun(state.reminderState, runStart) as typeof state.reminderState;
       state.reminderState = expireReminders(state.reminderState, now) as typeof state.reminderState;
       const previousTier = tier;
       tier = computeTier(

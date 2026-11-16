@@ -346,3 +346,77 @@ describe('engine acknowledge and expiry', () => {
     expect(b.engine.getSnapshot().ignoredReminders).toBe(0);
   });
 });
+
+describe('engine break reset', () => {
+  const MIN = 60_000;
+  const G60 = { dailyLimitMinutes: 240, maxContinuousMinutes: 60, breakMinutes: 10 };
+  const issuedOf = (events: OutgoingEvent[]): OutgoingEvent[] =>
+    events.filter((e) => e.type === 'ReminderIssued');
+
+  async function setup() {
+    const made = await makeEngine();
+    made.engine.dispatch({ type: 'GoalsChanged', goals: G60 });
+    const tickAt = (t: number): OutgoingEvent[] => {
+      made.clock.t = t;
+      return made.engine.tick();
+    };
+    return { ...made, tickAt };
+  }
+
+  /** Runs the fixture of tests 2 and 3 up to the idle tick at T+69M. */
+  async function untilIdle69() {
+    const s = await setup();
+    for (let k = 1; k <= 55; k++) s.tickAt(T + k * MIN);
+    expect(s.engine.getSnapshot().ignoredReminders).toBe(1); // id-3 expired at T+55M
+    for (let k = 56; k <= 59; k++) s.tickAt(T + k * MIN);
+    const tick60 = s.tickAt(T + 60 * MIN);
+    expect(issuedOf(tick60)).toStrictEqual([
+      { type: 'ReminderIssued', reminderId: 'id-4', tier: 2, at: 644_400_000 },
+    ]);
+    s.engine.dispatch({ type: 'GameStopped', gameId: 'id-1', at: T + 60 * MIN });
+    for (let k = 61; k <= 69; k++) {
+      s.tickAt(T + k * MIN);
+      expect(s.engine.getSnapshot().ignoredReminders, `idle tick T+${k}M`).toBe(1);
+    }
+    return s;
+  }
+
+  it('a gap shorter than breakMinutes keeps the run and does not re-issue the tier', async () => {
+    const { engine, clock, tickAt } = await setup();
+    for (let k = 1; k <= 44; k++) tickAt(T + k * MIN);
+    expect(issuedOf(tickAt(T + 45 * MIN))).toStrictEqual([
+      { type: 'ReminderIssued', reminderId: 'id-3', tier: 1, at: 643_500_000 },
+    ]);
+    engine.dispatch({ type: 'GameStopped', gameId: 'id-1', at: T + 45 * MIN });
+    for (let k = 46; k <= 54; k++) tickAt(T + k * MIN);
+    engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: T + 54 * MIN });
+    expect(issuedOf(tickAt(T + 55 * MIN))).toStrictEqual([]);
+    expect(issuedOf(tickAt(T + 56 * MIN))).toStrictEqual([]);
+    expect(clock.t).toBe(T + 56 * MIN);
+    const snap = engine.getSnapshot();
+    expect(snap.continuousMinutes).toBe(56);
+    expect(snap.ignoredReminders).toBe(1);
+    expect(snap.tier).toBe(1);
+  });
+
+  it('a gap of exactly breakMinutes resets ignoredReminders and allows a new reminder', async () => {
+    const { engine, tickAt } = await untilIdle69();
+    tickAt(T + 70 * MIN); // 645_000_000
+    expect(engine.getSnapshot().ignoredReminders).toBe(0);
+    engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: T + 70 * MIN }); // session id-5
+    const issued: OutgoingEvent[][] = [];
+    for (let k = 71; k <= 115; k++) issued.push(issuedOf(tickAt(T + k * MIN)));
+    expect(issued.slice(0, -1).flat()).toStrictEqual([]);
+    expect(issued[issued.length - 1]).toStrictEqual([
+      { type: 'ReminderIssued', reminderId: 'id-6', tier: 1, at: 647_700_000 },
+    ]);
+  });
+
+  it('one millisecond short of breakMinutes is not a break', async () => {
+    const { engine, tickAt } = await untilIdle69();
+    tickAt(644_999_999);
+    expect(engine.getSnapshot().ignoredReminders).toBe(1);
+    tickAt(645_000_000);
+    expect(engine.getSnapshot().ignoredReminders).toBe(0);
+  });
+});
