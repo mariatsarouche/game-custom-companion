@@ -318,4 +318,50 @@ describe('createEngine skeleton', () => {
     });
     expect(engine.getSnapshot().continuousMinutes).toBe(0);
   });
+
+  it('a removal archives the game and closes its open sessions at now in one dispatch', async () => {
+    const { engine, clock } = await makeEngine();
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+    engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: T });
+    clock.set(T + 20 * MINUTE);
+    const out = engine.dispatch({ type: 'GameRemoved', gameId: 'id-1' });
+    expect(out).toStrictEqual([]);
+    const snap = engine.getSnapshot();
+    expect(snap.games).toStrictEqual([
+      { id: 'id-1', name: 'Doom', source: 'manual', executable: 'doom.exe', removedAt: 642_000_000 },
+    ]);
+    expect(snap.openSessions).toStrictEqual([]);
+    const stop = engine.dispatch({ type: 'GameStopped', gameId: 'id-1', at: 642_000_000 });
+    expect(stop).toHaveLength(1);
+    expect(stop[0]).toMatchObject({ type: 'Warning', code: 'UNKNOWN_GAME' });
+  });
+
+  it("a removed game's sessions still count in totals", async () => {
+    const { engine, clock } = await makeEngine();
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+    engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: T });
+    clock.set(T + 20 * MINUTE);
+    engine.dispatch({ type: 'GameRemoved', gameId: 'id-1' });
+    clock.set(T + 50 * MINUTE);
+    const snap = engine.getSnapshot();
+    expect(snap.totals.todayMinutes).toBe(20);
+    expect(snap.totals.perGame).toStrictEqual({ 'id-1': 20 });
+  });
+
+  it('an unknown or already-removed id warns INVALID_EVENT and changes nothing', async () => {
+    const { engine, clock } = await makeEngine();
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+    engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: T });
+    clock.set(T + 20 * MINUTE);
+    engine.dispatch({ type: 'GameRemoved', gameId: 'id-1' });
+    const unknown = engine.dispatch({ type: 'GameRemoved', gameId: 'nope' });
+    expect(unknown).toHaveLength(1);
+    expect(unknown[0]).toMatchObject({ type: 'Warning', code: 'INVALID_EVENT' });
+    // library.ts lines 184-186: an already-removed id is an error, not a silent success.
+    clock.set(T + 40 * MINUTE);
+    const again = engine.dispatch({ type: 'GameRemoved', gameId: 'id-1' });
+    expect(again).toHaveLength(1);
+    expect(again[0]).toMatchObject({ type: 'Warning', code: 'INVALID_EVENT' });
+    expect(engine.getSnapshot().games[0]?.removedAt).toBe(642_000_000);
+  });
 });

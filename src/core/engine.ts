@@ -1,11 +1,11 @@
 import { computeContinuousMinutes } from './continuous';
 import { validateGoals } from './goals';
-import { addGame } from './library';
+import { addGame, removeGame } from './library';
 import { parseSavedData } from './persistence';
 import type { Rng } from './rng';
-import { applyGameSignal } from './sessions';
+import { applyGameSignal, closeSessionsForGame } from './sessions';
 import { computeTotals } from './totals';
-import type { Clock, EngineConfig, EngineEvent, LocalTime, OutgoingEvent, Snapshot, Storage } from './types';
+import type { Clock, EngineConfig, EngineEvent, LocalTime, OutgoingEvent, Session, Snapshot, Storage } from './types';
 
 /** maxTickGapSeconds stays in seconds (documented exception to the minutes rule). */
 export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
@@ -119,8 +119,25 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
           state.sessions = [...result.sessions];
           return [...result.warnings];
         }
+        case 'GameRemoved': {
+          const at = deps.clock.now();
+          const removed = removeGame(state.games, event.gameId, at);
+          if (!removed.ok) {
+            return [
+              {
+                type: 'Warning',
+                code: 'INVALID_EVENT',
+                message: `Game not removed: ${removed.errors.join('; ')}`,
+              },
+            ];
+          }
+          const closed = closeSessionsForGame(state.sessions, event.gameId, at);
+          // Stored by reference (no copy). closeSessionsForGame is typed readonly; the cast only drops that.
+          state.games = removed.library;
+          state.sessions = closed.sessions as Session[];
+          return [...closed.warnings];
+        }
         case 'ReminderAcknowledged':
-        case 'GameRemoved':
         case 'ActivePacksChanged':
         case 'NotificationSettingsChanged':
           return [];
