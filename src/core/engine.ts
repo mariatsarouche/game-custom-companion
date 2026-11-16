@@ -3,9 +3,9 @@ import { validateGoals } from './goals';
 import { addGame, removeGame } from './library';
 import { parseSavedData } from './persistence';
 import type { Rng } from './rng';
-import { applyGameSignal, closeSessionsForGame } from './sessions';
+import { applyGameSignal, applyTickToSessions, closeSessionsForGame } from './sessions';
 import { computeTotals } from './totals';
-import type { Clock, EngineConfig, EngineEvent, LocalTime, OutgoingEvent, Session, Snapshot, Storage } from './types';
+import type { Clock, EngineConfig, EngineEvent, LocalTime, Ms, OutgoingEvent, Session, Snapshot, Storage } from './types';
 
 /** maxTickGapSeconds stays in seconds (documented exception to the minutes rule). */
 export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
@@ -28,6 +28,8 @@ export interface EngineDeps {
 export interface Engine {
   /** Applies one event and returns the outgoing events it caused. */
   dispatch(event: EngineEvent): OutgoingEvent[];
+  /** Advances the engine to clock.now(): heartbeat, suspend detection. Returns the outgoing events. */
+  tick(): OutgoingEvent[];
   getSnapshot(): Snapshot;
   /** Startup warnings, read-only. */
   readonly startupEvents: readonly OutgoingEvent[];
@@ -72,6 +74,8 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
       startupEvents,
     ),
   };
+
+  let lastTickAt: Ms | null = null;
 
   return {
     dispatch(event: EngineEvent): OutgoingEvent[] {
@@ -179,6 +183,16 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
           return unreachable;
         }
       }
+    },
+    tick(): OutgoingEvent[] {
+      const now = deps.clock.now();
+      const result = applyTickToSessions(state.sessions, lastTickAt, now, config.maxTickGapSeconds);
+      // An invalid now (INVALID_EVENT) changes nothing and lastTickAt is not stored.
+      if (result.warnings.length > 0) return [...result.warnings];
+      // readonly dropped; see the Task 12 note (identity) in tasks.md
+      state.sessions = result.sessions as Session[];
+      lastTickAt = now;
+      return [];
     },
     getSnapshot(): Snapshot {
       const now = deps.clock.now();
