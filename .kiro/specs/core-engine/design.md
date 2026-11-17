@@ -99,7 +99,7 @@ with a deterministic implementation, so core stays pure and reproducible.
 `GameRemoved` has no `at`. It reads `clock.now()` once and calls `removeGame(library, id, at)` and `closeSessionsForGame(sessions, id, at)` with that value in the same dispatch.
 
 ### Engine (`src/core/engine.ts`, Task 12)
-Status: `createEngine`, `dispatch`, `getSnapshot`, `startupEvents` (config warnings) and `config` are built in Part 1. Loading saved data, startup recovery, saving, `tick`, `subscribe` and `advance` are built in Part 2 and Part 3.
+Status: built (Task 12, 12.2 and 12.3): `createEngine`, `dispatch`, `tick`, `getSnapshot`, `subscribe`, `advance`, `startupEvents`, `config`, loading saved data, startup recovery and saving.
 
 ```ts
 createEngine(deps: {
@@ -111,12 +111,14 @@ createEngine(deps: {
 ```
 - `createEngine` is async and resolves only after the saved data is loaded and startup recovery has run. There is no ready promise and no startup queue. `rng` is accepted and unused.
 - `dispatch(event)` and `tick()` return `OutgoingEvent[]`. There is no `onEvent` listener.
-- `engine.startupEvents` (read-only) holds the warnings produced while starting: config warnings first, then load warnings.
+- `engine.startupEvents` (read-only) holds the warnings produced while starting: config warnings first (`INVALID_CONFIG`), then load warnings (`STORAGE_CORRUPT`, `MISSING_PACK`).
 - `engine.config` (read-only) is the resolved `EngineConfig`: `config` merged with `DEFAULT_ENGINE_CONFIG` (`maxTickGapSeconds` 120, `ackWindowMinutes` 10). A field that is not a positive finite number falls back to its default and adds one startup `Warning('INVALID_CONFIG')`, `maxTickGapSeconds` first. An explicit `undefined` means not provided: the default is used and there is no warning.
 - `maxTickGapSeconds` stays in seconds. This is a documented exception to the "durations in config are in minutes" rule in `tech.md`, because R5.2 is stated in seconds.
 - `getSnapshot()` returns a copy. It derives `now`, `totals` and `continuousMinutes` at `clock.now()` on every read. `tier` is evaluated only on `tick()`: it starts at 0, so the first `TierChanged` has `from: 0`.
-- `subscribe` (Parts 2 and 3): subscribers are notified after every effective dispatch and every valid tick, not after an ignored dispatch or an invalid-clock tick.
-- `advance(engine, clock, ms)` is a core export of `engine.ts` for tests and the web demo's fast-forward (Parts 2 and 3). It moves `clock` forward and calls `tick()` in steps of at most `maxTickGapSeconds` (the last step may be shorter), and returns all events in order. It does nothing and returns `[]` when `ms` is not a positive integer. It must receive the same clock object that was given to `createEngine`.
+- `tick()` reads `clock.now()` and runs, in this order: `applyTickToSessions` (heartbeat, suspend detection), `observeRun`, `expireReminders`, `computeTier`, `issueReminder`. An invalid clock value returns one `Warning('INVALID_EVENT')` and changes nothing: no state change, no save, no notification, and `lastTickAt` is not stored. Within one tick `TierChanged` is emitted before `ReminderIssued`. A valid tick notifies subscribers once. A tick saves only when `sessions` or `reminderState` changed; the first tick of a run records `reminderState.runStart`, so it saves.
+- Saves: after every state-changing `dispatch` (and after a tick that changed `sessions` or `reminderState`) the engine saves the full document through `Storage`, using one serialized write queue. The queue serializes the latest full state when each queued write runs, so changes made in one synchronous turn coalesce. "Changed" means that a reference to `games`, `sessions`, `goals`, `reminderState`, `activePackIds` or `notificationSettings` differs from before the dispatch. Ignored events neither save nor notify, including a `NotificationSettingsChanged` with no provided field or only values equal to the stored ones. A failed save never throws and never stalls the queue; the next change saves the latest state.
+- `subscribe(listener)` returns an unsubscribe function. Subscribers are notified after every effective dispatch and every valid tick, not after an ignored dispatch or an invalid-clock tick. Each listener receives its own snapshot copy. Delivery iterates a copy of the listener set, so a listener may unsubscribe during delivery. A throwing listener is caught and silently ignored; it does not stop other listeners, the dispatch or the tick.
+- `advance(engine, clock, ms)` is a core export of `engine.ts` for tests and the web demo's fast-forward. It moves `clock` forward and calls `tick()` in steps of `max(1, floor(maxTickGapSeconds * 1000))` ms, with a shorter final step for the remainder, and returns all events in order. It does nothing and returns `[]` when `ms` is not a positive integer. It must receive the same clock object that was given to `createEngine`.
 - The engine always emits `ReminderIssued`, even when `notificationSettings.enabled` is false. Adapters honour the settings.
 
 `ActivePacksChanged` (full replace). The engine does not know packs; it checks against `knownPackIds`. Checks in this order, the first that fails ignores the whole event, changes nothing and does not save:
@@ -125,7 +127,7 @@ createEngine(deps: {
 3. a duplicate id: `Warning('INVALID_EVENT')`.
 Otherwise `activePackIds` is replaced by a copy of the event array and the dispatch returns `[]`.
 
-`NotificationSettingsChanged` (merge). Each provided field must be a boolean. An explicit `undefined` means not provided. Provided fields are merged into a new settings object and the other field keeps its value. Any provided non-boolean field rejects the whole event with `Warning('INVALID_EVENT')` and nothing changes. An object with no provided field changes nothing and returns `[]`.
+`NotificationSettingsChanged` (merge). Each provided field must be a boolean. An explicit `undefined` means not provided. Provided fields are merged into a new settings object and the other field keeps its value. Any provided non-boolean field rejects the whole event with `Warning('INVALID_EVENT')` and nothing changes. An object with no provided field, or only values equal to the stored ones, changes nothing, returns `[]`, and neither saves nor notifies.
 
 ## Key algorithms
 
