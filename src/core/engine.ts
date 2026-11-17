@@ -32,6 +32,8 @@ export interface Engine {
   dispatch(event: EngineEvent): OutgoingEvent[];
   /** Advances the engine to clock.now(): heartbeat, suspend detection. Returns the outgoing events. */
   tick(): OutgoingEvent[];
+  /** Registers a listener called with a fresh snapshot copy after every effective dispatch and valid tick. Returns the unsubscribe function. */
+  subscribe(listener: (snapshot: Snapshot) => void): () => void;
   getSnapshot(): Snapshot;
   /** Startup warnings, read-only. */
   readonly startupEvents: readonly OutgoingEvent[];
@@ -215,7 +217,23 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
     }
   }
 
-  return {
+  const listeners = new Set<(snapshot: Snapshot) => void>();
+  /**
+   * Each listener gets its own snapshot copy. Delivery iterates a copy of the listener set, so a
+   * listener may unsubscribe during delivery. A throwing listener is caught: it must not stop the
+   * other listeners, the dispatch or the tick.
+   */
+  function notify(): void {
+    for (const listener of [...listeners]) {
+      try {
+        listener(engine.getSnapshot());
+      } catch {
+        // Soft failure: a broken listener never breaks the engine.
+      }
+    }
+  }
+
+  const engine: Engine = {
     dispatch(event: EngineEvent): OutgoingEvent[] {
       // "Changed" is decided by reference inequality (Task 12 note, identity): the core functions
       // return the same object or array for an ignored event. Accepted pack and settings events
@@ -237,7 +255,10 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
         state.activePackIds,
         state.notificationSettings,
       ];
-      if (after.some((value, i) => value !== before[i])) scheduleSave();
+      if (after.some((value, i) => value !== before[i])) {
+        scheduleSave();
+        notify();
+      }
       return out;
     },
     tick(): OutgoingEvent[] {
@@ -281,7 +302,14 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
       if (state.sessions !== sessionsBefore || state.reminderState !== reminderStateBefore) {
         scheduleSave();
       }
+      notify();
       return events;
+    },
+    subscribe(listener: (snapshot: Snapshot) => void): () => void {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
     getSnapshot(): Snapshot {
       const now = deps.clock.now();
@@ -301,6 +329,7 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
     startupEvents,
     config,
   };
+  return engine;
 }
 
 /** A clock the engine can read and a driver can move forward (SimulatedClock fits). */
