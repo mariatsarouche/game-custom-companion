@@ -229,3 +229,4 @@ Do:
 Expected: 23 test files and 494 tests, with no change to the count in this sub-step.
 ```
 Deviation note (12.1a): the built tick-only test ticks with no game running and asserts one subscriber notification and one snapshot change; the plan's richer setup and TierChanged check are covered by the 12.1b full-mix test and its guards. Accepted; not rewritten.
+Correction (12.1c follow-up): the "small" dt class is 1..119998, not 1..120000, in the generator and the classifier, so the classes are disjoint (119999 and 120000 were reachable from small and hid a removed gap-1 or gap class).

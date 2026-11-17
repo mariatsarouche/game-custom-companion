@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { SimulatedClock } from './clock';
-import { createEngine } from './engine';
+import { advance, createEngine } from './engine';
 import type { Engine } from './engine';
 import { SeededRng } from './rng';
 import { createMemoryStorage, fixedOffsetLocalTime } from './test-helpers';
@@ -22,10 +22,11 @@ const PROPERTY_TIMEOUT_MS = 60_000;
 type Op =
   | { kind: 'tick'; dt: Ms }
   | { kind: 'GameAdded' }
-  | { kind: 'GameStarted'; game: number }
-  | { kind: 'GameStopped'; game: number }
+  | { kind: 'advance'; ms: Ms }
+  | { kind: 'GameStarted'; game: number; lag: Ms }
+  | { kind: 'GameStopped'; game: number; lag: Ms }
   | { kind: 'GameRemoved'; game: number }
-  | { kind: 'ReminderAcknowledged'; reminder: number }
+  | { kind: 'ReminderAcknowledged'; reminder: number; lag: Ms }
   | { kind: 'GoalsChanged'; goals: Goals }
   | { kind: 'ActivePacksChanged'; ids: string[] }
   | { kind: 'NotificationSettingsChanged'; settings: Partial<NotificationSettings> };
@@ -35,9 +36,33 @@ const dtArb: fc.Arbitrary<Ms> = fc.oneof(
   { weight: 1, arbitrary: fc.constant(GAP_MS - 1) },
   { weight: 3, arbitrary: fc.constant(GAP_MS) },
   { weight: 1, arbitrary: fc.constant(GAP_MS + 1) },
-  { weight: 3, arbitrary: fc.integer({ min: 1, max: 60_000 }) },
-  { weight: 1, arbitrary: fc.integer({ min: 3_600_000, max: 50_000_000 }) },
+  { weight: 3, arbitrary: fc.integer({ min: 1, max: 119_998 }) },
+  { weight: 1, arbitrary: fc.integer({ min: 3_600_000, max: 43_200_000 }) },
 );
+/**
+ * Hand-computed classes (not derived from GAP_MS), so a wrong unit conversion is caught.
+ * 120 s * 1000 = 120000 ms. A tick is a suspend gap when dt is strictly greater than 120000.
+ */
+function dtClass(dt: Ms): string {
+  if (dt === 0) return 'zero';
+  if (dt === 119_999) return 'gap-1';
+  if (dt === 120_000) return 'gap';
+  if (dt === 120_001) return 'gap+1';
+  if (dt >= 1 && dt <= 119_998) return 'small';
+  if (dt >= 3_600_000 && dt <= 43_200_000) return 'multi-hour';
+  return 'other';
+}
+const DT_CLASSES = ['zero', 'gap-1', 'gap', 'gap+1', 'small', 'multi-hour'] as const;
+/**
+ * Fixed fraction of out-of-order events: about 1 in 8 of the events that carry `at`
+ * (GameStarted, GameStopped, ReminderAcknowledged) get `at` = now minus 1 to 60000 ms.
+ * lag 0 means on time. The weights 7 and 1 make the fraction 1/8.
+ */
+const lagArb: fc.Arbitrary<Ms> = fc.oneof(
+  { weight: 7, arbitrary: fc.constant(0) },
+  { weight: 1, arbitrary: fc.integer({ min: 1, max: 60_000 }) },
+);
+const advanceArb: fc.Arbitrary<Op> = fc.integer({ min: 1, max: 600_000 }).map((ms): Op => ({ kind: 'advance', ms }));
 const tickArb: fc.Arbitrary<Op> = dtArb.map((dt): Op => ({ kind: 'tick', dt }));
 const indexArb: fc.Arbitrary<number> = fc.nat({ max: 7 });
 // Positive integer minutes. The small class makes tiers reachable within a few ticks.
@@ -68,10 +93,22 @@ const settingsArb: fc.Arbitrary<Partial<NotificationSettings>> = fc.record(
 const fullOpArb: fc.Arbitrary<Op> = fc.oneof(
   { weight: 4, arbitrary: tickArb },
   { weight: 2, arbitrary: fc.constant<Op>({ kind: 'GameAdded' }) },
-  { weight: 2, arbitrary: indexArb.map((game): Op => ({ kind: 'GameStarted', game })) },
-  { weight: 2, arbitrary: indexArb.map((game): Op => ({ kind: 'GameStopped', game })) },
+  { weight: 1, arbitrary: advanceArb },
+  {
+    weight: 2,
+    arbitrary: fc.tuple(indexArb, lagArb).map(([game, lag]): Op => ({ kind: 'GameStarted', game, lag })),
+  },
+  {
+    weight: 2,
+    arbitrary: fc.tuple(indexArb, lagArb).map(([game, lag]): Op => ({ kind: 'GameStopped', game, lag })),
+  },
   { weight: 1, arbitrary: indexArb.map((game): Op => ({ kind: 'GameRemoved', game })) },
-  { weight: 2, arbitrary: indexArb.map((reminder): Op => ({ kind: 'ReminderAcknowledged', reminder })) },
+  {
+    weight: 2,
+    arbitrary: fc
+      .tuple(indexArb, lagArb)
+      .map(([reminder, lag]): Op => ({ kind: 'ReminderAcknowledged', reminder, lag })),
+  },
   { weight: 2, arbitrary: goalsArb.map((goals): Op => ({ kind: 'GoalsChanged', goals })) },
   { weight: 1, arbitrary: packsArb.map((ids): Op => ({ kind: 'ActivePacksChanged', ids })) },
   { weight: 1, arbitrary: settingsArb.map((settings): Op => ({ kind: 'NotificationSettingsChanged', settings })) },
@@ -119,7 +156,10 @@ interface Stats {
 
 /** What a guard test may watch: every event actually dispatched and every outgoing event of engine A. */
 interface Observer {
-  dispatched?: (event: EngineEvent) => void;
+  /** `now` is engine A's clock when the event is dispatched. */
+  dispatched?: (event: EngineEvent, now: Ms) => void;
+  ticked?: (dt: Ms) => void;
+  advanced?: (ms: Ms) => void;
   outputs?: (events: readonly OutgoingEvent[]) => void;
 }
 interface RunOptions {
@@ -146,10 +186,10 @@ async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promis
   };
 
   /** Resolves an abstract operation against engine A's current state. null means nothing to dispatch. */
-  const resolve = (op: Exclude<Op, { kind: 'tick' }>): EngineEvent | null => {
+  const resolve = (op: Exclude<Op, { kind: 'tick' | 'advance' }>): EngineEvent | null => {
     const activeGames = a.engine.getSnapshot().games.filter((g) => g.removedAt === undefined);
     const pick = (index: number) => (activeGames.length === 0 ? undefined : activeGames[index % activeGames.length]);
-    const at = a.clock.now();
+    const now = a.clock.now();
     switch (op.kind) {
       case 'GameAdded': {
         gamesAdded += 1;
@@ -165,12 +205,12 @@ async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promis
         if (game === undefined) return null;
         return op.kind === 'GameRemoved'
           ? { type: 'GameRemoved', gameId: game.id }
-          : { type: op.kind, gameId: game.id, at };
+          : { type: op.kind, gameId: game.id, at: Math.max(0, now - op.lag) };
       }
       case 'ReminderAcknowledged': {
         if (unacknowledged.length === 0) return null;
         const [reminderId] = unacknowledged.splice(op.reminder % unacknowledged.length, 1);
-        return reminderId === undefined ? null : { type: 'ReminderAcknowledged', reminderId, at };
+        return reminderId === undefined ? null : { type: 'ReminderAcknowledged', reminderId, at: Math.max(0, now - op.lag) };
       }
       case 'GoalsChanged':
         return { type: 'GoalsChanged', goals: op.goals };
@@ -189,14 +229,20 @@ async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promis
     let eventsA: OutgoingEvent[];
     let eventsB: OutgoingEvent[];
     if (op.kind === 'tick') {
+      options.observer?.ticked?.(op.dt);
       a.clock.advance(op.dt);
       b.clock.advance(op.dt);
       eventsA = a.engine.tick();
       eventsB = b.engine.tick();
+    } else if (op.kind === 'advance') {
+      options.observer?.advanced?.(op.ms);
+      // Each engine gets its own clock object (advance needs the one given to createEngine).
+      eventsA = advance(a.engine, a.clock, op.ms);
+      eventsB = advance(b.engine, b.clock, op.ms);
     } else {
       const event = resolve(op);
       if (event === null) continue;
-      options.observer?.dispatched?.(event);
+      options.observer?.dispatched?.(event, a.clock.now());
       eventsA = a.engine.dispatch(event);
       eventsB = b.engine.dispatch(event);
     }
@@ -289,6 +335,38 @@ describe('P11 determinism', () => {
       },
     });
     expect(bad).toStrictEqual([]);
+  });
+
+  it('dt classes all occur', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
+    const tally = new Map<string, number>(DT_CLASSES.map((name) => [name, 0]));
+    await runProperty(fullOpsArb, {
+      ticked: (dt) => tally.set(dtClass(dt), (tally.get(dtClass(dt)) ?? 0) + 1),
+    });
+    for (const name of DT_CLASSES) {
+      expect(tally.get(name), `dt class ${name} never occurred`).toBeGreaterThan(0);
+    }
+    expect(tally.get('other') ?? 0).toBe(0);
+  });
+
+  it('out-of-order at occurs in a small fraction', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
+    let carrying = 0;
+    let outOfOrder = 0;
+    await runProperty(fullOpsArb, {
+      dispatched: (event, now) => {
+        if (event.type !== 'GameStarted' && event.type !== 'GameStopped' && event.type !== 'ReminderAcknowledged') return;
+        carrying += 1;
+        if (event.at < now) outOfOrder += 1;
+      },
+    });
+    expect(outOfOrder).toBeGreaterThan(0);
+    expect(outOfOrder / carrying).toBeGreaterThanOrEqual(1 / 16);
+    expect(outOfOrder / carrying).toBeLessThanOrEqual(1 / 4);
+  });
+
+  it('advance operations occur', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
+    let longest = 0;
+    await runProperty(fullOpsArb, { advanced: (ms) => (longest = Math.max(longest, ms)) });
+    expect(longest).toBeGreaterThan(GAP_MS); // more than one step of at most 120000 ms
   });
 
   it('P11 full mix: two engines agree', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
