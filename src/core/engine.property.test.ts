@@ -65,10 +65,12 @@ const lagArb: fc.Arbitrary<Ms> = fc.oneof(
 const advanceArb: fc.Arbitrary<Op> = fc.integer({ min: 1, max: 600_000 }).map((ms): Op => ({ kind: 'advance', ms }));
 const tickArb: fc.Arbitrary<Op> = dtArb.map((dt): Op => ({ kind: 'tick', dt }));
 const indexArb: fc.Arbitrary<number> = fc.nat({ max: 7 });
-// Positive integer minutes. The small class makes tiers reachable within a few ticks.
+// Positive integer minutes, small enough that tiers climb inside a run (12.1d).
+// The plan's ranges are one class; a tiny class (kept from 12.1b) keeps reminders frequent enough
+// for the acknowledgment guard to pass on the unmutated engine.
 const goalsArb: fc.Arbitrary<Goals> = fc.oneof(
   {
-    weight: 2,
+    weight: 1,
     arbitrary: fc.record({
       dailyLimitMinutes: fc.integer({ min: 1, max: 4 }),
       maxContinuousMinutes: fc.integer({ min: 1, max: 3 }),
@@ -78,8 +80,8 @@ const goalsArb: fc.Arbitrary<Goals> = fc.oneof(
   {
     weight: 1,
     arbitrary: fc.record({
-      dailyLimitMinutes: fc.integer({ min: 1, max: 240 }),
-      maxContinuousMinutes: fc.integer({ min: 1, max: 120 }),
+      dailyLimitMinutes: fc.integer({ min: 10, max: 120 }),
+      maxContinuousMinutes: fc.integer({ min: 5, max: 60 }),
       breakMinutes: fc.integer({ min: 1, max: 30 }),
     }),
   },
@@ -160,11 +162,17 @@ interface Observer {
   dispatched?: (event: EngineEvent, now: Ms) => void;
   ticked?: (dt: Ms) => void;
   advanced?: (ms: Ms) => void;
+  /** Engine A's snapshot after every operation. */
+  snapshots?: (snapshot: Snapshot) => void;
   outputs?: (events: readonly OutgoingEvent[]) => void;
 }
 interface RunOptions {
   wrap?: EngineWrap;
   observer?: Observer;
+  /** Dispatched as a GoalsChanged to both engines before the operation list (see runProperty). */
+  initialGoals?: Goals;
+  /** After the initial goals: add one game and start it, so a run begins with a game running. */
+  startGame?: boolean;
 }
 
 /** Runs both engines in lockstep and compares events and snapshots after every operation. */
@@ -225,6 +233,33 @@ async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promis
     }
   };
 
+  /** Compares one step: settle the save queue, then the returned events and the snapshots. */
+  const compare = async (eventsA: OutgoingEvent[], eventsB: OutgoingEvent[]): Promise<void> => {
+    watch(eventsA);
+    await settle();
+    expect(eventsB).toStrictEqual(eventsA);
+    const snapshotA = a.engine.getSnapshot();
+    options.observer?.snapshots?.(snapshotA);
+    expect(b.engine.getSnapshot()).toStrictEqual(snapshotA);
+    if (JSON.stringify(snapshotA) !== JSON.stringify(previous)) snapshotChanges += 1;
+    previous = snapshotA;
+  };
+
+  if (options.initialGoals !== undefined) {
+    // Not reported to observer.dispatched, so the event-type tally counts only the operation list.
+    const event: EngineEvent = { type: 'GoalsChanged', goals: options.initialGoals };
+    await compare(a.engine.dispatch(event), b.engine.dispatch(event));
+  }
+  if (options.startGame === true) {
+    // Setup as in the plan's 12.1a: GameAdded then GameStarted, resolved like any operation,
+    // compared like any operation, and not reported to observer.dispatched.
+    for (const setupOp of [{ kind: 'GameAdded' }, { kind: 'GameStarted', game: 0, lag: 0 }] as const) {
+      const event = resolve(setupOp);
+      if (event === null) throw new Error(`setup operation ${setupOp.kind} resolved to nothing`);
+      await compare(a.engine.dispatch(event), b.engine.dispatch(event));
+    }
+  }
+
   for (const op of ops) {
     let eventsA: OutgoingEvent[];
     let eventsB: OutgoingEvent[];
@@ -246,13 +281,7 @@ async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promis
       eventsA = a.engine.dispatch(event);
       eventsB = b.engine.dispatch(event);
     }
-    watch(eventsA);
-    await settle();
-    expect(eventsB).toStrictEqual(eventsA);
-    const snapshotA = a.engine.getSnapshot();
-    expect(b.engine.getSnapshot()).toStrictEqual(snapshotA);
-    if (JSON.stringify(snapshotA) !== JSON.stringify(previous)) snapshotChanges += 1;
-    previous = snapshotA;
+    await compare(eventsA, eventsB);
   }
   expect(b.seen).toStrictEqual(a.seen);
   expect(b.storage.stored()).toStrictEqual(a.storage.stored());
@@ -265,12 +294,21 @@ function assertLive(stats: Stats): void {
   if (stats.snapshotChanges === 0) throw new Error('liveness: no snapshot ever changed');
 }
 
-/** One fc.assert (default case count) over `arb`; returns the stats summed over all runs. */
+/**
+ * One fc.assert (default case count) over `arb`; returns the stats summed over all runs.
+ * The initial goals are generated (goalsArb) and dispatched first in every run, so the default
+ * goals (240/120/10 minutes) never decide whether a tier is reached.
+ * Every run then starts one game: without it most runs never had a game running, so a tier was
+ * reached in about 17% of runs and tier 1 in about 3% (measured over 500 runs), and the tier-1 guard was flaky.
+ */
 async function runProperty(arb: fc.Arbitrary<Op[]>, observer?: Observer): Promise<Stats> {
   const total: Stats = { notifications: 0, snapshotChanges: 0 };
   await fc.assert(
-    fc.asyncProperty(arb, async (ops) => {
-      const stats = await runLockstep(ops, observer === undefined ? {} : { observer });
+    fc.asyncProperty(goalsArb, arb, async (initialGoals, ops) => {
+      const stats = await runLockstep(
+        ops,
+        observer === undefined ? { initialGoals, startGame: true } : { initialGoals, startGame: true, observer },
+      );
       total.notifications += stats.notifications;
       total.snapshotChanges += stats.snapshotChanges;
     }),
@@ -367,6 +405,28 @@ describe('P11 determinism', () => {
     let longest = 0;
     await runProperty(fullOpsArb, { advanced: (ms) => (longest = Math.max(longest, ms)) });
     expect(longest).toBeGreaterThan(GAP_MS); // more than one step of at most 120000 ms
+  });
+
+  it('tier 1 is reached', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
+    let reached = 0;
+    await runProperty(fullOpsArb, { snapshots: (snapshot) => (reached += snapshot.tier === 1 ? 1 : 0) });
+    expect(reached).toBeGreaterThan(0);
+  });
+
+  it('tier 2 is reached', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
+    let reached = 0;
+    await runProperty(fullOpsArb, { snapshots: (snapshot) => (reached += snapshot.tier === 2 ? 1 : 0) });
+    expect(reached).toBeGreaterThan(0);
+  });
+
+  it('reminders are issued', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
+    let issued = 0;
+    await runProperty(fullOpsArb, {
+      outputs: (events) => {
+        issued += events.filter((event) => event.type === 'ReminderIssued').length;
+      },
+    });
+    expect(issued).toBeGreaterThan(0);
   });
 
   it('P11 full mix: two engines agree', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
