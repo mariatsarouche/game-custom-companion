@@ -602,15 +602,18 @@ describe('engine save failure and ordering', () => {
     engine.dispatch({ type: 'GoalsChanged', goals: goals180 });
     engine.dispatch({ type: 'NotificationSettingsChanged', settings: { muted: true } });
     await settle();
-    expect(storage.started()).toBe(1); // the second save waits for the first
+    // The held first save writes its own document only when released; the others write at once.
+    // Soft assertions, so a failure in the counts does not hide the stored-document checks below.
+    expect.soft(storage.started(), 'one save started before the release').toBe(1);
+    expect.soft(storage.stored(), 'nothing written before the release').toBeNull();
     storage.releaseFirstSave();
     await settle();
-    expect(storage.started()).toBe(2);
+    expect.soft(storage.started(), 'two saves started after the release').toBe(2);
     const doc = JSON.parse(storage.stored() ?? 'null') as {
       goals: { dailyLimitMinutes: number };
       notificationSettings: { muted: boolean };
     };
-    expect(doc.goals.dailyLimitMinutes).toBe(180);
-    expect(doc.notificationSettings.muted).toBe(true);
+    expect.soft(doc.goals.dailyLimitMinutes, 'stored goals after the release').toBe(180);
+    expect.soft(doc.notificationSettings.muted, 'stored muted after the release').toBe(true);
   });
 });
