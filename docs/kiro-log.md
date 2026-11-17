@@ -144,6 +144,8 @@ above and refined:
 - Exact escalation formula and modifier->ceiling table (placeholders in place).
 - Severity-template wording per tier and the no-repeat window size.
 - Steam duplicate-handling and the local-files-vs-Web-API split.
+- Severity-template wording per tier and the no-repeat window size. (Resolved Nov 14 in scope.md: no-repeat window N=4, minimum 5 lines per tier Severity-template wording per tier is still open.)
+
 
 ### Next
 Start building: scaffold the project, then core types + Clock/Rng, library, sessions (spec tasks 1-4).

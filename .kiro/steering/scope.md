@@ -25,10 +25,10 @@ out-of-scope items without an explicit decision to change this file.
 9. Web demo runs the same logic with simulated clock + fast-forward.
 
 ## Theme model (confirmed)
-- The glass UI chrome stays CONSTANT across themes. A character pack swaps: background image (per tier),
-  color accent, sound set, and the line pack. Themes are DATA, not hard-coded UI.
-- Readability rule: background images must stay dark/low-contrast enough (or use a dark scrim) that
-  frosted-glass text stays legible at all three tiers, with motion reduced and sound muted.
+- The glass UI chrome stays CONSTANT across themes. A character pack swaps: background image (per tier), color accent, sound set, and the line pack. Themes are DATA, not hard-coded UI.
+- Readability rule: background images must stay dark/low-contrast enough (or use a dark scrim) that frosted-glass text stays legible at all three tiers, with motion reduced and sound muted.
+- No-repeat rule: a line may not repeat until at least 4 other lines from the same tier have been shown. This requires a minimum of 5 lines per tier per character pack.
+
 
 ## OUT of scope — do NOT build (cut due to late start + sustainable pace)
 - Steam connection (API, owned games, achievements, wishlist).
