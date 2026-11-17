@@ -2,7 +2,7 @@ import { computeContinuousMinutes, computeRunStart } from './continuous';
 import { computeTier } from './escalation';
 import { validateGoals } from './goals';
 import { addGame, removeGame } from './library';
-import { loadSavedData } from './persistence';
+import { loadSavedData, saveSavedData } from './persistence';
 import { acknowledgeReminder, expireReminders, issueReminder, observeRun } from './reminders';
 import type { Rng } from './rng';
 import { applyGameSignal, applyTickToSessions, closeOpenSessionsAtHeartbeat, closeSessionsForGame } from './sessions';
@@ -88,125 +88,165 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
   // Evaluated only on tick (initial 0).
   let tier: Tier = 0;
 
+  // Serialized write queue: one write at a time, in order. saveSavedData never throws, so a failed
+  // save leaves the chain intact and the next change writes the latest full state.
+  let writeQueue: Promise<unknown> = Promise.resolve();
+  function scheduleSave(): void {
+    writeQueue = writeQueue.then(() => saveSavedData(deps.storage, state));
+  }
+
+  /** Applies one event to the state and returns the outgoing events it caused. */
+  function applyEvent(event: EngineEvent): OutgoingEvent[] {
+    switch (event.type) {
+      case 'GoalsChanged': {
+        const result = validateGoals(event.goals);
+        if (!result.ok) {
+          return [
+            {
+              type: 'Warning',
+              code: 'INVALID_GOALS',
+              message: `Goals not changed: ${result.errors.join('; ')}`,
+            },
+          ];
+        }
+        state.goals = result.goals;
+        return [];
+      }
+      case 'GameAdded': {
+        const result = addGame(state.games, event.game, deps.ids);
+        if (!result.ok) {
+          return [
+            {
+              type: 'Warning',
+              code: 'INVALID_EVENT',
+              message: `Game not added: ${result.errors.join('; ')}`,
+            },
+          ];
+        }
+        state.games = result.library;
+        if (result.conflicts.length > 0) {
+          return [
+            {
+              type: 'Warning',
+              code: 'EXECUTABLE_CONFLICT',
+              message: `Game '${result.game.name}' shares its executable with another game.`,
+            },
+          ];
+        }
+        return [];
+      }
+      case 'GameStarted':
+      case 'GameStopped': {
+        const result = applyGameSignal(state.sessions, state.games, event, deps.ids);
+        // readonly dropped; see the Task 12 note (identity) in tasks.md
+        state.sessions = result.sessions as Session[];
+        return [...result.warnings];
+      }
+      case 'GameRemoved': {
+        const at = deps.clock.now();
+        const removed = removeGame(state.games, event.gameId, at);
+        if (!removed.ok) {
+          return [
+            {
+              type: 'Warning',
+              code: 'INVALID_EVENT',
+              message: `Game not removed: ${removed.errors.join('; ')}`,
+            },
+          ];
+        }
+        const closed = closeSessionsForGame(state.sessions, event.gameId, at);
+        // readonly dropped; see the Task 12 note (identity) in tasks.md
+        state.games = removed.library;
+        state.sessions = closed.sessions as Session[];
+        return [...closed.warnings];
+      }
+      case 'ActivePacksChanged': {
+        const ids = event.activePackIds;
+        // Checks in order, the first that fails ignores the whole event.
+        if (ids.length === 0) {
+          return [{ type: 'Warning', code: 'INVALID_EVENT', message: 'Active packs not changed: the list is empty.' }];
+        }
+        const unknown = ids.find((id) => !deps.knownPackIds.includes(id));
+        if (unknown !== undefined) {
+          return [{ type: 'Warning', code: 'MISSING_PACK', message: `Active packs not changed: unknown pack '${unknown}'.` }];
+        }
+        if (new Set(ids).size !== ids.length) {
+          return [{ type: 'Warning', code: 'INVALID_EVENT', message: 'Active packs not changed: duplicate pack id.' }];
+        }
+        state.activePackIds = [...ids];
+        return [];
+      }
+      case 'NotificationSettingsChanged': {
+        // Untrusted at runtime: every provided field must be a boolean, else the whole event is ignored.
+        const provided: unknown = event.settings;
+        if (typeof provided !== 'object' || provided === null || Array.isArray(provided)) {
+          return [{ type: 'Warning', code: 'INVALID_EVENT', message: 'Notification settings not changed: settings must be an object.' }];
+        }
+        const candidate = provided as Record<string, unknown>;
+        const next = { ...state.notificationSettings };
+        for (const key of ['enabled', 'muted'] as const) {
+          const value = candidate[key];
+          if (value === undefined) continue; // an explicit undefined means "not provided"
+          if (typeof value !== 'boolean') {
+            return [{ type: 'Warning', code: 'INVALID_EVENT', message: `Notification settings not changed: ${key} must be a boolean.` }];
+          }
+          next[key] = value;
+        }
+        // Nothing provided, or every provided value equals the stored one: keep the same object,
+        // so the change check sees no change and nothing is saved.
+        const current = state.notificationSettings;
+        if (next.enabled === current.enabled && next.muted === current.muted) return [];
+        state.notificationSettings = next;
+        return [];
+      }
+      case 'ReminderAcknowledged':
+        // An unknown, already-acknowledged or late id leaves the state as it is, with no warning.
+        // readonly dropped; see the Task 12 note (identity) in tasks.md
+        state.reminderState = acknowledgeReminder(
+          state.reminderState,
+          event.reminderId,
+          event.at,
+        ) as typeof state.reminderState;
+        return [];
+      default: {
+        const unreachable: never = event;
+        return unreachable;
+      }
+    }
+  }
+
   return {
     dispatch(event: EngineEvent): OutgoingEvent[] {
-      switch (event.type) {
-        case 'GoalsChanged': {
-          const result = validateGoals(event.goals);
-          if (!result.ok) {
-            return [
-              {
-                type: 'Warning',
-                code: 'INVALID_GOALS',
-                message: `Goals not changed: ${result.errors.join('; ')}`,
-              },
-            ];
-          }
-          state.goals = result.goals;
-          return [];
-        }
-        case 'GameAdded': {
-          const result = addGame(state.games, event.game, deps.ids);
-          if (!result.ok) {
-            return [
-              {
-                type: 'Warning',
-                code: 'INVALID_EVENT',
-                message: `Game not added: ${result.errors.join('; ')}`,
-              },
-            ];
-          }
-          state.games = result.library;
-          if (result.conflicts.length > 0) {
-            return [
-              {
-                type: 'Warning',
-                code: 'EXECUTABLE_CONFLICT',
-                message: `Game '${result.game.name}' shares its executable with another game.`,
-              },
-            ];
-          }
-          return [];
-        }
-        case 'GameStarted':
-        case 'GameStopped': {
-          const result = applyGameSignal(state.sessions, state.games, event, deps.ids);
-          state.sessions = [...result.sessions];
-          return [...result.warnings];
-        }
-        case 'GameRemoved': {
-          const at = deps.clock.now();
-          const removed = removeGame(state.games, event.gameId, at);
-          if (!removed.ok) {
-            return [
-              {
-                type: 'Warning',
-                code: 'INVALID_EVENT',
-                message: `Game not removed: ${removed.errors.join('; ')}`,
-              },
-            ];
-          }
-          const closed = closeSessionsForGame(state.sessions, event.gameId, at);
-          // readonly dropped; see the Task 12 note (identity) in tasks.md
-          state.games = removed.library;
-          state.sessions = closed.sessions as Session[];
-          return [...closed.warnings];
-        }
-        case 'ActivePacksChanged': {
-          const ids = event.activePackIds;
-          // Checks in order, the first that fails ignores the whole event.
-          if (ids.length === 0) {
-            return [{ type: 'Warning', code: 'INVALID_EVENT', message: 'Active packs not changed: the list is empty.' }];
-          }
-          const unknown = ids.find((id) => !deps.knownPackIds.includes(id));
-          if (unknown !== undefined) {
-            return [{ type: 'Warning', code: 'MISSING_PACK', message: `Active packs not changed: unknown pack '${unknown}'.` }];
-          }
-          if (new Set(ids).size !== ids.length) {
-            return [{ type: 'Warning', code: 'INVALID_EVENT', message: 'Active packs not changed: duplicate pack id.' }];
-          }
-          state.activePackIds = [...ids];
-          return [];
-        }
-        case 'NotificationSettingsChanged': {
-          // Untrusted at runtime: every provided field must be a boolean, else the whole event is ignored.
-          const provided: unknown = event.settings;
-          if (typeof provided !== 'object' || provided === null || Array.isArray(provided)) {
-            return [{ type: 'Warning', code: 'INVALID_EVENT', message: 'Notification settings not changed: settings must be an object.' }];
-          }
-          const candidate = provided as Record<string, unknown>;
-          const next = { ...state.notificationSettings };
-          for (const key of ['enabled', 'muted'] as const) {
-            const value = candidate[key];
-            if (value === undefined) continue; // an explicit undefined means "not provided"
-            if (typeof value !== 'boolean') {
-              return [{ type: 'Warning', code: 'INVALID_EVENT', message: `Notification settings not changed: ${key} must be a boolean.` }];
-            }
-            next[key] = value;
-          }
-          state.notificationSettings = next;
-          return [];
-        }
-        case 'ReminderAcknowledged':
-          // An unknown, already-acknowledged or late id leaves the state as it is, with no warning.
-          // readonly dropped; see the Task 12 note (identity) in tasks.md
-          state.reminderState = acknowledgeReminder(
-            state.reminderState,
-            event.reminderId,
-            event.at,
-          ) as typeof state.reminderState;
-          return [];
-        default: {
-          const unreachable: never = event;
-          return unreachable;
-        }
-      }
+      // "Changed" is decided by reference inequality (Task 12 note, identity): the core functions
+      // return the same object or array for an ignored event. Accepted pack and settings events
+      // always store a new object, so they count as changes.
+      const before = [
+        state.games,
+        state.sessions,
+        state.goals,
+        state.reminderState,
+        state.activePackIds,
+        state.notificationSettings,
+      ];
+      const out = applyEvent(event);
+      const after = [
+        state.games,
+        state.sessions,
+        state.goals,
+        state.reminderState,
+        state.activePackIds,
+        state.notificationSettings,
+      ];
+      if (after.some((value, i) => value !== before[i])) scheduleSave();
+      return out;
     },
     tick(): OutgoingEvent[] {
       const now = deps.clock.now();
       const result = applyTickToSessions(state.sessions, lastTickAt, now, config.maxTickGapSeconds);
       // An invalid now (INVALID_EVENT) changes nothing and lastTickAt is not stored.
       if (result.warnings.length > 0) return [...result.warnings];
+      const sessionsBefore = state.sessions;
+      const reminderStateBefore = state.reminderState;
       // readonly dropped; see the Task 12 note (identity) in tasks.md
       state.sessions = result.sessions as Session[];
       lastTickAt = now;
@@ -237,6 +277,10 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
       // readonly dropped; see the Task 12 note (identity) in tasks.md
       state.reminderState = issued.state as typeof state.reminderState;
       events.push(...issued.events);
+      // Save only when the tick changed sessions or reminderState (reference inequality).
+      if (state.sessions !== sessionsBefore || state.reminderState !== reminderStateBefore) {
+        scheduleSave();
+      }
       return events;
     },
     getSnapshot(): Snapshot {
