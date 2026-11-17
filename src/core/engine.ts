@@ -5,7 +5,7 @@ import { addGame, removeGame } from './library';
 import { loadSavedData } from './persistence';
 import { acknowledgeReminder, expireReminders, issueReminder, observeRun } from './reminders';
 import type { Rng } from './rng';
-import { applyGameSignal, applyTickToSessions, closeSessionsForGame } from './sessions';
+import { applyGameSignal, applyTickToSessions, closeOpenSessionsAtHeartbeat, closeSessionsForGame } from './sessions';
 import { computeTotals } from './totals';
 import type { Clock, EngineConfig, EngineEvent, LocalTime, Ms, OutgoingEvent, Session, Snapshot, Storage, Tier } from './types';
 
@@ -80,6 +80,9 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
   });
   const state = loaded.state;
   startupEvents.push(...loaded.warnings);
+  // Startup recovery (R5.3): close sessions left open at their persisted heartbeat, before any signal.
+  // readonly dropped; see the Task 12 note (identity) in tasks.md
+  state.sessions = closeOpenSessionsAtHeartbeat(state.sessions) as typeof state.sessions;
 
   let lastTickAt: Ms | null = null;
   // Evaluated only on tick (initial 0).
