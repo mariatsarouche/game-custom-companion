@@ -596,3 +596,10 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
 - Not tested: R10.5 compaction (deferred); the engine wiring (Task 12c); the overwrite-after-failed-load limitation (167c7c7: a later save can overwrite an unreadable document).
 - Scope moves (78dd0bf): Task 13 moved to the spec platform-and-web-shell; the core-v1 gate moved from Nov 15 to Nov 19 in scope.md.
 - Next: Task 12 (engine).
+#### 2026-11-17 [Kiro IDE] Task 12.2 engine part 2 (committed, ticked; commits dated Nov 16)
+- Commits on `origin/main` (HEAD 1b5469b): 967eb58 suspend detection, suspend before totals, tier input wiring (12.2b-12.2d); 09918da `TierChanged`, `ReminderIssued`, acknowledge/expiry in tick (12.2e-12.2g); 5a40f34 break detection through `computeRunStart` and `observeRun` (12.2h); 0bf94d8/31034ed suspend and run identity, outgoing event order (12.2i, 12.2j); 268fa56/1b5469b `advance` events and degenerate input (12.2l); 0603e8d ticks Task 12.2. c3ef81d records the Part 2 and 3 sub-step plan.
+- `npm run verify` this turn: typecheck exit=0, lint exit=0, 20 files, 443 tests passed, exit=0 (371 after Task 11.1).
+- Surprise: 0bf94d8/31034ed and 268fa56/1b5469b are pairs with the same message, so each appears twice in `git log`. I did not check why from the files.
+- Uncommitted: `src/core/engine.persistence.test.ts` (75 lines, untracked), the start of Task 12.3. It is included in the 443 count.
+- Not tested: Task 12.3 (load and startup recovery, saves, subscribe, evening integration tests); P11 determinism (12.1) is still open. Mutation results for Task 12.2 are not recorded in this entry.
+- Next: Task 12.3, then 12.1 (P11), then Task 14 checkpoint for the core-v1 tag (gate Nov 19).
