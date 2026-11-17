@@ -1,0 +1,231 @@
+```
+12.1a. Lockstep driver, tick-only, and the null-engine control
+File: src/core/engine.property.test.ts (edit only; the user created it). No new exports.
+Requirements: R2.2, R2.4, R11.1, R11.2, R12.1
+Baseline: 473 tests, 22 files.
+
+Driver (applies to every sub-step):
+- fc.asyncProperty. The generated value is the operation list (fc.array of descriptors), so fast-check shrinks the list.
+- Two engines from one factory. Each gets its own SimulatedClock, its own createMemoryStorage(), a fixed new SeededRng(42), a fresh ids counter created inside the factory (never at module level), the same localTime and the same config.
+- One subscribe listener per engine; compare the recorded snapshot lists.
+- After every operation: await a private settle (setTimeout 0), then compare the returned OutgoingEvent lists and getSnapshot() with toStrictEqual.
+- After each run: compare the two stored documents (storage.stored()).
+- Assert engineA !== engineB.
+- Seconds convert to ms only inside the test (gap = 120 s * 1000 = 120000 ms).
+
+Criteria and tests:
+1. `P11 tick-only: two engines agree`
+   - Setup: GameAdded, GoalsChanged (dailyLimitMinutes 10, maxContinuousMinutes 5, breakMinutes 2; use the field names in goals.ts), GameStarted.
+   - Then a list of ticks, each after a clock step dt (ms).
+   - After the property, assert liveness: at least one non-empty event list, one TierChanged and one snapshot change.
+   - Non-vacuous because 10 min = 600000 ms of play passes the limit, so tiers must change.
+2. `liveness check rejects an engine that ignores everything`
+   - Null engine: dispatch and tick return [], snapshot constant, subscribe never calls the listener.
+   - It passes the agreement but must fail the liveness assertion.
+
+Mutations that must fail (each needs at least 18 of 20 runs):
+- M1: engine.ts tick returns [] always. Test 1 fails, through the liveness assertion.
+- M2: driver gives B dt+1 ms. Test 1 fails.
+
+Expected count: 473 + 2 = 475 tests, 23 files.
+```
+
+```
+12.1b. All eight event types, valid only
+File: src/core/engine.property.test.ts (edit only). No new exports.
+Requirements: R11.1, R11.3, R12.1
+Baseline: 475 tests.
+
+Generator:
+- Operations: tick, plus the eight event types GameStarted, GameStopped, ReminderAcknowledged, GoalsChanged, GameAdded, GameRemoved, ActivePacksChanged, NotificationSettingsChanged.
+- Descriptors are abstract. The driver resolves a game by index into engine A's snapshot and a reminder by index into A's unacknowledged reminders.
+- Executables are `game-<n>.exe` with a per-run counter, so there is no EXECUTABLE_CONFLICT.
+- activePackIds is a non-empty, duplicate-free subset of ['p-default','p-two'].
+- Goals are positive integers.
+- `at` equals clock.now(). Out-of-order `at` comes in 12.1c.
+- Acknowledgments use only ids of reminders A issued and has not yet acknowledged.
+
+Criteria and tests:
+1. `driver generates all eight event types`
+   - The tally counts events actually dispatched, not skipped. Each type must appear at least once across the runs.
+2. `driver never produces an invalid event`
+   - No returned Warning has code INVALID_EVENT, INVALID_GOALS, MISSING_PACK, INVALID_CONFIG or EXECUTABLE_CONFLICT.
+3. `P11 full mix: two engines agree`
+   - Same comparisons as 12.1a over the full mix.
+
+Mutations:
+- M3: drop the GameRemoved generator. Test 1 fails (at least 18 of 20 runs).
+- M4: generate an empty activePackIds. Test 2 fails (at least 18 of 20 runs).
+- M5: acknowledge with an unknown id. Expected to pass, because the engine ignores it. Report it as an equivalent mutant; do not fix it.
+
+Expected count: 475 + 3 = 478 tests.
+```
+
+```
+12.1c. dt, out-of-order and advance guards
+File: src/core/engine.property.test.ts (edit only). No new exports.
+Requirements: R2.2, R11.4, R12.1
+Baseline: 478 tests.
+
+Generator additions:
+- dt classes (ms): 0, 119999, 120000, 120001, a small value (1 to 120000), and multi-hour jumps (3600000 to 43200000). The literals are hand-computed from 120 s * 1000.
+- About 1 in 8 events that carry `at` (GameStarted, GameStopped, ReminderAcknowledged) get an out-of-order but valid `at` = now minus 1 to 60000 ms (not below 0).
+- A new advance operation: advance(engine, clock, ms) with ms a positive integer up to 600000. Each engine uses its own clock.
+- If the engine rejects a past `at` (INVALID_EVENT), stop and report the conflict.
+
+Criteria and tests:
+1. `dt classes all occur`
+   - Each class occurs at least once across the runs, and the exact-gap class equals the literal 120000.
+2. `out-of-order at occurs in a small fraction`
+   - Count > 0, and the fraction among `at`-bearing events is between 1/16 and 1/4.
+3. `advance operations occur`
+   - At least one advance with ms > 120000, so it takes several steps.
+
+Mutations (each needs at least 18 of 20 runs):
+- M6: remove the gap+1 class. Test 1 fails.
+- M6b: remove the gap-1 class. Test 1 fails.
+- M7: change `*1000` to `*60`. Test 1 fails, because the exact-gap class is no longer 120000.
+- M7b: remove the out-of-order generator. Test 2 fails.
+- M7c: raise the fraction to 1/2. Test 2 fails.
+- M7d: remove the advance operation. Test 3 fails.
+- Unmutated guards must pass 20 of 20 runs.
+
+Expected count: 478 + 3 = 481 tests.
+```
+
+```
+12.1d. Tier and reminder reach guards
+File: src/core/engine.property.test.ts (edit only). No new exports.
+Requirements: R7, R8, R9, R12.1
+Baseline: 481 tests.
+
+Generator:
+- Goals are small enough that tiers climb inside a run: dailyLimitMinutes 10 to 120, maxContinuousMinutes 5 to 60, breakMinutes 1 to 30 (all minutes, positive integers).
+- If the engine rejects a combination as INVALID_GOALS, stop and report.
+
+Criteria and tests:
+1. `tier 1 is reached`
+   - Some run's snapshot shows tier 1.
+2. `tier 2 is reached`
+   - Some run's snapshot shows tier 2.
+3. `reminders are issued`
+   - At least one ReminderIssued appears in the outputs.
+
+Mutations (each needs at least 18 of 20 runs):
+- M8: raise the goals minimum to 100000 minutes, so no tier is reachable. Tests 1, 2 and 3 fail.
+- M8b: remove the multi-hour dt class. Test 2 must fail. If it does not, report it.
+- Unmutated guards must pass 20 of 20 runs.
+
+Expected count: 481 + 3 = 484 tests.
+```
+
+```
+12.1e. Scenario guards: tier changes, suspend gap, midnight crossing
+File: src/core/engine.property.test.ts (edit only). No new exports.
+Requirements: R5.2, R9, R12.1
+Baseline: 484 tests.
+
+Generator:
+- The start instant is a local midnight minus 0 to 59 minutes (localTime offset 0, day length 86400000 ms).
+- Guards are tallied driver-side. A suspend gap is a dt greater than 120000 ms while engine A has an open session. A midnight crossing is a change of the local day (floor(now / 86400000)) during a step.
+
+Criteria and tests:
+1. `tier changes are issued`
+   - At least one TierChanged appears in the outputs.
+2. `suspend gap occurs while a game runs`
+3. `midnight crossing occurs`
+
+Mutations (each needs at least 18 of 20 runs):
+- M9g: remove the over-gap dt classes. Test 2 fails.
+- M9h: start at noon instead of near midnight. Test 3 fails.
+- M8: goals minimum 100000 minutes. Test 1 fails.
+- Unmutated guards must pass 20 of 20 runs.
+
+Expected count: 484 + 3 = 487 tests.
+```
+
+```
+12.1f. Break guard and stored-document comparison
+File: src/core/engine.property.test.ts (edit only). No new exports.
+Requirements: R9, R10.1, R12.1
+Baseline: 487 tests.
+
+Criteria and tests:
+1. `break lowers the tier`
+   - At least one TierChanged with `to` lower than `from`, after a GameStopped followed by an idle period.
+2. `stored documents are compared`
+   - A factory whose B storage writes a changed document must make the end-of-run comparison fail.
+
+Mutations:
+- Drop the GameStopped generator. Test 1 fails (at least 18 of 20 runs).
+- Remove the stored-document comparison from the driver. Test 2 fails.
+- The unmutated guard in test 1 must pass 20 of 20 runs.
+
+Expected count: 487 + 2 = 489 tests.
+```
+
+```
+12.1g. Divergence controls and engine hidden-state mutations
+File: src/core/engine.property.test.ts (edit only). No new exports. Temporary mutations of engine.ts are allowed.
+Requirements: R2.2, R2.4, R12.1
+Baseline: 489 tests.
+
+Criteria and tests (each runs the driver with a deliberately faulty factory and expects the comparison to fail):
+1. `shared module-level id counter is detected`
+   - The factory's ids use one counter shared by both engines.
+2. `hidden call counter is detected`
+   - A wrapper whose getSnapshot() embeds a hidden call counter.
+3. `different event list is detected`
+   - A wrapper whose tick() reorders its events on B only. The length stays the same, so a length-only compare would miss it.
+
+Mutations:
+- Comparator checks only lengths. Test 3 fails.
+- Comparator checks only the final snapshot. Test 2 fails.
+- Test-file mutation: B never calls its subscribe listener. `P11 full mix: two engines agree` fails (at least 18 of 20 runs). This covers R11.2.
+- engine.ts mutations (each needs at least 18 of 20 runs of `P11 full mix: two engines agree`):
+  - M9: a module-level `lastTickAt` shared by all createEngine calls.
+  - M10: module-level reminder state (the pending list) shared across createEngine calls.
+  - M11: a module-level `lastTier` in place of the closure `tier`.
+- If the driver never reaches a mutated path, report it.
+- Save engine.ts to /tmp with cp before each mutation. Restore with cp and confirm with cmp.
+
+Expected count: 489 + 3 = 492 tests.
+```
+
+```
+12.1h. Failure report and shrinking
+File: src/core/engine.property.test.ts (edit only). No new exports.
+Requirements: R12.1, R12.2
+Baseline: 492 tests.
+
+Criteria and tests:
+1. `divergence message names step and operation`
+   - The error message contains the step index in the list, the diverging operation (JSON) and the field that diverged.
+2. `a failing property shrinks to a single operation`
+   - Uses fc.check with a B whose getSnapshot diverges from its first call.
+   - An empty list passes, so the minimal counterexample is a one-operation list.
+   - Assert failed is true, the counterexample list has length 1, and the step index in the message is 0.
+
+Mutations (each needs at least 18 of 20 runs):
+- M12: drop the step index from the message. Test 1 fails.
+- M13: drop the operation from the message. Test 1 fails.
+
+Expected count: 492 + 2 = 494 tests.
+```
+
+```
+12.1i. Cross-check (read-only)
+No files are edited or created.
+Requirements: R11.1-R11.4, R12.1-R12.2 (and R2.2, R2.4 from design.md Property 11)
+Baseline: 494 tests.
+
+Do:
+- Map each requirement to the test names that cover it. List MISSING items.
+- Candidate MISSING: the "immutable" half of R11.2, because snapshots are deep copies and not frozen, by decision.
+- Run `npm run verify` and paste the raw output.
+- Paste git status and `git diff --stat`.
+- Report the suite duration, in case the property tests slowed it.
+
+Expected: 23 test files and 494 tests, with no change to the count in this sub-step.
+```
+Deviation note (12.1a): the built tick-only test ticks with no game running and asserts one subscriber notification and one snapshot change; the plan's richer setup and TierChanged check are covered by the 12.1b full-mix test and its guards. Accepted; not rewritten.
