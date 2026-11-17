@@ -468,3 +468,149 @@ describe('engine save after tick', () => {
     expect(rs.ignoredReminders).toBe(1);
   });
 });
+
+describe('engine crash recovery after ticks', () => {
+  it('a crash after N ticks recovers to the last heartbeat', async () => {
+    const storage = createMemoryStorage(); // shared by both engines
+    const knownPackIds = ['p-default', 'p-two'];
+
+    // Engine A: add a game, start it at T, five 60 s ticks (last heartbeat 641_100_000).
+    const clockA = { t: 640_800_000, now() { return this.t; } };
+    let a = 0;
+    const engineA = await createEngine({
+      clock: clockA,
+      rng: new SeededRng(1),
+      storage,
+      localTime: fixedOffsetLocalTime(0),
+      ids: () => `id-${++a}`,
+      knownPackIds,
+      defaultPackId: 'p-default',
+    });
+    engineA.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+    engineA.dispatch({ type: 'GameStarted', gameId: 'id-1', at: 640_800_000 });
+    for (const t of [640_860_000, 640_920_000, 640_980_000, 641_040_000, 641_100_000]) {
+      clockA.t = t;
+      engineA.tick();
+      // Ticks arrive in separate timer callbacks. A synchronous tick loop would coalesce into one queued write.
+      await settle();
+    }
+    await settle();
+    // Engine A is dropped here without stopping the game (a crash).
+
+    // Engine B on the same storage, one hour after the start.
+    let b = 0;
+    const engineB = await createEngine({
+      clock: { now: () => 644_400_000 },
+      rng: new SeededRng(1),
+      storage,
+      localTime: fixedOffsetLocalTime(0),
+      ids: () => `other-${++b}`,
+      knownPackIds,
+      defaultPackId: 'p-default',
+    });
+    const snap = engineB.getSnapshot();
+    expect(snap.openSessions).toStrictEqual([]);
+    expect(snap.totals.todayMinutes).toBe(5);
+  });
+});
+
+/** A memory storage that counts started saves and can hold the first save until the test releases it. */
+function createControlledStorage() {
+  const inner = createMemoryStorage();
+  let started = 0;
+  let holdFirst = false;
+  let release: (() => void) | null = null;
+  return {
+    failures: inner.failures,
+    stored: () => inner.stored(),
+    started: () => started,
+    holdFirstSave: () => {
+      holdFirst = true;
+    },
+    releaseFirstSave: () => release?.(),
+    load: () => inner.load(),
+    backup: (data: string) => inner.backup(data),
+    save: (data: string): Promise<void> => {
+      started += 1;
+      if (holdFirst && started === 1) {
+        return new Promise<void>((resolve, reject) => {
+          release = () => {
+            inner.save(data).then(resolve, reject);
+          };
+        });
+      }
+      return inner.save(data);
+    },
+  };
+}
+
+describe('engine save failure and ordering', () => {
+  const T2 = 640_800_000;
+  const goals180 = { dailyLimitMinutes: 180, maxContinuousMinutes: 90, breakMinutes: 5 };
+
+  async function controlledEngine() {
+    const clock = { t: T2, now() { return this.t; } };
+    const storage = createControlledStorage();
+    let n = 0;
+    const engine = await createEngine({
+      clock,
+      rng: new SeededRng(1),
+      storage,
+      localTime: fixedOffsetLocalTime(0),
+      ids: () => `id-${++n}`,
+      knownPackIds: ['p-default', 'p-two'],
+      defaultPackId: 'p-default',
+    });
+    return { engine, clock, storage };
+  }
+
+  it('a rejected save does not throw and the engine keeps running', async () => {
+    const { engine, clock, storage } = await controlledEngine();
+    storage.failures.save = true;
+    let out: unknown;
+    expect(() => {
+      out = engine.dispatch({ type: 'GoalsChanged', goals: goals180 });
+    }).not.toThrow();
+    expect(out).toStrictEqual([]);
+    await settle();
+    expect(engine.getSnapshot().goals.dailyLimitMinutes).toBe(180);
+    clock.t = T2 + 60_000;
+    expect(() => engine.tick()).not.toThrow();
+  });
+
+  it('the next change saves the latest full state', async () => {
+    const { engine, storage } = await controlledEngine();
+    storage.failures.save = true;
+    engine.dispatch({ type: 'GoalsChanged', goals: goals180 });
+    await settle();
+    expect(storage.stored()).toBeNull();
+    storage.failures.save = false;
+    engine.dispatch({ type: 'NotificationSettingsChanged', settings: { muted: true } });
+    await settle();
+    const doc = JSON.parse(storage.stored() ?? 'null') as {
+      goals: { dailyLimitMinutes: number };
+      notificationSettings: { muted: boolean };
+    };
+    expect(doc.goals.dailyLimitMinutes).toBe(180);
+    expect(doc.notificationSettings.muted).toBe(true);
+  });
+
+  it('a slow earlier save cannot overwrite a later one', async () => {
+    const { engine, storage } = await controlledEngine();
+    storage.holdFirstSave();
+    // Change A and change B with no await in between.
+    engine.dispatch({ type: 'GoalsChanged', goals: goals180 });
+    engine.dispatch({ type: 'NotificationSettingsChanged', settings: { muted: true } });
+    await settle();
+    expect(storage.started()).toBe(1); // the second save waits for the first
+    storage.releaseFirstSave();
+    await settle();
+    expect(storage.started()).toBe(2);
+    const doc = JSON.parse(storage.stored() ?? 'null') as {
+      goals: { dailyLimitMinutes: number };
+      notificationSettings: { muted: boolean };
+    };
+    expect(doc.goals.dailyLimitMinutes).toBe(180);
+    expect(doc.notificationSettings.muted).toBe(true);
+  });
+});
