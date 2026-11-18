@@ -607,3 +607,11 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
 - Process: a standing permission let the builder change an older assertion that broke only because a later event type appeared. A commit label slipped: the 12.3a engine change is in 1b5469b under the 12.2l label. 0bf94d8/31034ed and 268fa56/1b5469b are same-message pairs; I did not check why.
 - Not tested: R10.5 compaction (deferred); R3.9, R3.10 and the Monday boundary at engine level (covered in core tests); a `GoalsChanged` with equal goals and an identical `ActivePacksChanged` still save and notify (known limitation).
 - Next: Task 12.1 (P11 determinism), then Task 14 checkpoint for the core-v1 tag (gate Nov 19).
+#### 2026-11-18 [Kiro IDE] Task 12.1 P11 finished, Task 14 checkpoint (`core-v1` tag), platform-and-web-shell spec written
+- Commits today (10, HEAD 06fe641 = origin/main): ed51570 P11 start near midnight and guards (12.1e); cf16a69 P11 stored-document comparison and hidden-state mutations (12.1f-12.1h); bf10ae2 P11 results table, independent events, subscriber isolation; 7442448 tick 12.1; c3e7b31 and dca9e3f tick Task 14, record known gaps at core-v1, R2.3 `SystemClock` exception.
+- Spec for platform-and-web-shell: 2d9017d requirements, c86f0c8 design, 39b7f1f tasks, 06fe641 verifier findings applied and steering aligned.
+- Counts this turn: `tsc --noEmit` exit 0, `eslint .` exit 0, `npm run verify` 23 files, 495 tests passed (473 after Task 12.3 on Nov 17). The `core-v1` tag exists (at c3e7b31); the gate was Nov 19.
+- Decision: R2.3 gets an exception that allows a `SystemClock` (commit dca9e3f).
+- Surprise: the skill's script path `.kiro/skills/kirolog/scripts/log-stub.sh` does not exist; the script is `scripts/log-stub.sh`. `npm run verify` has no summary line, so I read the counts from its test section.
+- Not tested: no platform-and-web-shell code exists yet, only the spec; known gaps at core-v1 are listed in the commit c3e7b31 and dca9e3f tick notes (not re-read this turn).
+- Next: start platform-and-web-shell tasks (`/task-plan` for the first task).
