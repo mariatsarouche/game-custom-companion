@@ -40,11 +40,13 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - Unit tests for `SimulatedClock`.
   - _Requirements: R2.1, R2.2, R2.4_
 
-- [-] 3. Game library
+- [~] 3. Game library
   - Implement add, edit, and remove with validation (non-empty name, executable required for manual games, positive integer steamAppId required for steam games; reject invalid input and leave the library unchanged).
   - Generate ids through an injected id function.
   - Unit tests for valid and invalid input, and for shared executables.
   - Note (soft-delete change): `Game.removedAt` is set by `removeGame` instead of deleting; add `activeGames(library)`; `removeGame(library, id, at)` returns `{ ok: true, library, game } | { ok: false, errors }`; `addGame` returns `MATCHES_REMOVED` (with the removed game) when only a removed game matches; add `restoreGame(library, id, overrides?)`; update existing library tests accordingly.
+    - Parked until after core-v1: `MATCHES_REMOVED` (R1.6) and `restoreGame` (R1.7). Task 3 stays `[-]` at the core-v1 tag.
+
   - _Requirements: R1.1-R1.7_
 
 - [x] 4. Sessions
@@ -114,9 +116,11 @@ Work through these tasks in order. After each task: run the tests and typecheck,
 
 - 13. Web adapter and developer panel: MOVED to the spec platform-and-web-shell (its first tasks). Not built in core-engine.
 
-- [ ] 14. Checkpoint
+- [x] 14. Checkpoint
   - All tests, including property tests, pass. Lint and typecheck pass. Tag the commit `core-v1` only when Task 12, 12.2, 12.3 and 12.1 are all green (each verified and committed).
   - Verification of items 1 to 5, 7, 8 and 9 of the core checklist in product.md in a developer panel moves to the spec platform-and-web-shell.
+    - Known gaps at core-v1 (by decision): R1.6 and R1.7 (Task 3 parked), R10.5 compaction and dailyTotals (deferred), R11.2 "immutable" (snapshots are deep copies, not frozen), R12.2 unit-test half (no counterexample exists yet).
+
 
 ## Notes
 - Suggested agent hook: on save of any file in `src/core/**`, run `vitest run` and report failures. A good "agent hooks" example for the write-up.
