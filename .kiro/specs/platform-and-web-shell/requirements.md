@@ -16,7 +16,7 @@ page, listed as a task).
 
 ## Glossary
 - **Platform**: the object the UI receives from a composition root. It holds the clock, rng, storage,
-  process watcher, notifier, sound player and capability flags. The UI never imports an adapter.
+  localTime, ids, process watcher, notifier, sound player, the optional demo field and capability flags. The UI never imports an adapter.
 - **Port**: an interface in `src/ports` (or re-exported from `src/core/types.ts`) for a side effect.
 - **Adapter**: a concrete port implementation in `src/adapters/web`.
 - **Composition root**: `src/app/main.web.tsx`, the only place adapters are chosen.
@@ -44,8 +44,8 @@ Until spec 3 and 4 land, the toast shows plain text ("Tier N reminder") and the 
 ### R1: Ports and the Platform object
 **User story:** As a developer, I want one `Platform` object, so that the same UI runs on web and desktop.
 
-1. THE SYSTEM SHALL define the ports `ProcessWatcher`, `Notifier` and `SoundPlayer` in `src/ports`, next to the existing `Storage` re-export.
-2. THE SYSTEM SHALL define `Platform` with `clock`, `rng`, `storage`, `processWatcher`, `notifier`, `sound` and `capabilities { realProcessDetection, demoControls }`. Steam and LLM fields are not defined (out of scope).
+1. THE SYSTEM SHALL define the ports `ProcessWatcher`, `Notifier`, `SoundPlayer` and `Scheduler` in `src/ports`, next to the existing `Storage` re-export.
+2. THE SYSTEM SHALL define `Platform` with `clock`, `rng`, `storage`, `localTime`, `ids`, `processWatcher`, `notifier`, `sound`, the optional `demo` field and `capabilities { realProcessDetection, demoControls }`. Steam and LLM fields are not defined (out of scope).
 3. THE SYSTEM SHALL NOT let any file in `src/ui` or `src/ports` import from `src/adapters`; only `src/app` (and tests next to adapters) wire adapters. This is enforced by an ESLint rule on `src/ui/**` and `src/ports/**`.
 4. WHEN the UI needs a feature that differs per target THE SYSTEM SHALL decide from `capabilities`, never from a web-or-desktop check.
 

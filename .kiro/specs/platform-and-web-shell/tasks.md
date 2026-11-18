@@ -43,8 +43,9 @@ stop and ask.
   - _Requirements: R11.1, R11.2_
 
 - [ ] 3. Ports and Platform types
-  - Add `src/ports/ProcessWatcher.ts`, `Notifier.ts`, `SoundPlayer.ts`, `Platform.ts` exactly as in design.md
+  - Add `src/ports/ProcessWatcher.ts`, `Notifier.ts`, `SoundPlayer.ts`, `Scheduler.ts`, `Platform.ts` exactly as in design.md
     (including `GameSignal`, `ReminderNotification`, `DemoControls`, `localTime`, `ids`).
+  - `src/ports/Scheduler.ts` declares `setInterval`, `clearInterval`, `setTimeout`, `clearTimeout`; timer handles are `unknown`.
   - Update `.kiro/steering/structure.md`: Platform gains `localTime`, `ids` and the optional `demo` field; capabilities are `realProcessDetection` and `demoControls` only.
   - Types only. No runtime test, by decision (as in core-engine 11a). Checked by typecheck, lint and grep.
   - _Requirements: R1.1, R1.2_
