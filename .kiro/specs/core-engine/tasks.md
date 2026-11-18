@@ -109,7 +109,7 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - Note: on `GameRemoved` the engine calls `removeGame` and `closeSessionsForGame` in the same dispatch. Process watching and conflict checks use `activeGames`. The UI offers restore on `MATCHES_REMOVED`.
   - [x] 12.2 Engine part 2: tick, suspend, tier, reminders, outgoing events, advance (fast-forward). _Requirements: R2.2, R5.1-R5.4, R7, R8.5, R9.1-R9.5, R11.1, R11.3, R11.4_
   - [x] 12.3 Engine part 3: load and startup recovery, saves, subscribe, evening integration tests, final cross-check. _Requirements: R5.3, R5.4, R10.1-R10.4, R10.6, R11.1-R11.4_
-  - [ ] 12.1 Property test P11: determinism over random event sequences (same clock + seed).
+  - [x] 12.1 Property test P11: determinism over random event sequences (same clock + seed).
   - _Requirements: R11.1-R11.4, R12.1-R12.2_
 
 - 13. Web adapter and developer panel: MOVED to the spec platform-and-web-shell (its first tasks). Not built in core-engine.
