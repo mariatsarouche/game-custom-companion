@@ -1,0 +1,169 @@
+# Implementation Plan: Platform and Web Shell
+
+## Overview
+Work through these tasks in order, one step at a time, with the same pipeline as core-engine:
+`/task-plan`, `/plan-review`, `/plan-finalize`, builder `step-task`, `/task-audit`, then the user ticks, commits
+and pushes. Code tasks use the full pipeline. Manual tasks (14, 15) do not; the user does them on the running
+page and pastes the result. `src/core` is not modified by this spec. If a task seems to need a core change,
+stop and ask.
+
+## Task Dependency Graph
+```json
+{
+  "waves": [
+    { "wave": 1, "tasks": ["1", "2", "3"], "dependsOn": [] },
+    { "wave": 2, "tasks": ["4", "5", "6", "7", "8", "9"], "dependsOn": ["1", "3"] },
+    { "wave": 3, "tasks": ["10", "11"], "dependsOn": ["4", "5", "6", "7", "8", "9"] },
+    { "wave": 4, "tasks": ["12"], "dependsOn": ["10", "11"] },
+    { "wave": 5, "tasks": ["13"], "dependsOn": ["12"] },
+    { "wave": 6, "tasks": ["14"], "dependsOn": ["13", "2"] },
+    { "wave": 7, "tasks": ["15"], "dependsOn": ["14"] },
+    { "wave": 8, "tasks": ["16"], "dependsOn": ["15"] },
+    { "wave": 9, "tasks": ["17"], "dependsOn": ["16"] }
+  ]
+}
+```
+
+## Tasks
+
+- [ ] 1. Tooling prep
+  - Change `scripts/verify.sh` so the task-ticks section reads `${SPEC:-core-engine}` (default keeps spec 1 working);
+    run it as `SPEC=platform-and-web-shell npm run verify`.
+  - Add an ESLint block in `eslint.config.js`: files outside `src/app/**` may not import `**/adapters/**`
+    (adapter test files next to adapters are allowed). Keep the existing `src/core` block unchanged.
+  - Prove the rule once with a temporary bad import in `src/ui`, then remove it.
+  - _Requirements: R1.3_
+
+- [ ] 2. Build target and bare deploy
+  - `build:web` becomes `tsc -b && vite build --mode web`; in `vite.config.ts` use only `index.web.html` as input
+    when `mode === 'web'`. Keep the two-input default for other modes.
+  - Add `vercel.json` (build command, `dist`, rewrite `/` to `/index.web.html`).
+  - Manual: connect the repository to Vercel and deploy the current template page. Record the URL in `docs/kiro-log.md`.
+    Decision date: if Vercel does not work by Nov 20, switch to GitHub Pages (design.md, Build and deploy).
+  - _Requirements: R11.1, R11.2_
+
+- [ ] 3. Ports and Platform types
+  - Add `src/ports/ProcessWatcher.ts`, `Notifier.ts`, `SoundPlayer.ts`, `Platform.ts` exactly as in design.md
+    (including `GameSignal`, `ReminderNotification`, `DemoControls`, `localTime`, `ids`).
+  - Update `.kiro/steering/structure.md`: Platform gains `localTime` and `ids`; drop `steamProvider` and `llmProvider`.
+  - Types only. No runtime test, by decision (as in core-engine 11a). Checked by typecheck, lint and grep.
+  - _Requirements: R1.1, R1.2_
+
+- [ ] 4. Demo clock
+  - `src/adapters/web/demoClock.ts` as in design.md. Bad, missing or negative saved offset gives 0; `advance` with
+    a non-positive-integer does nothing and never throws.
+  - Unit tests: offset arithmetic, invalid saved value, persistence call, `advance(engine, clock, ms)` from the core
+    ends at the target time with the engine's tick count as expected.
+  - [ ] 4.1 Property tests W1 (never decreases, equals real plus sum) and W2 (a new clock from the same store has the same offset).
+  - _Requirements: R3.1-R3.4_
+
+- [ ] 5. Web storage adapter
+  - `src/adapters/web/webStorage.ts` with an injected `KeyValueStore`, keys `gcc.data` and `gcc.backup`, and the
+    in-memory fallback with one `onFallback` call.
+  - Unit tests: round trip, missing key returns null, throwing store falls back once, backup uses its own key.
+  - _Requirements: R4.1-R4.4_
+
+- [ ] 6. Local time and ids
+  - `webLocalTime.ts` (local midnight; Monday week start) and `webIds.ts` (`crypto.randomUUID` with a fallback).
+  - Unit tests with fixed dates: midnight, Sunday to Monday, and a date near a daylight-saving change
+    if the test runner's time zone allows it (otherwise inject the offset function and test the arithmetic).
+  - Ids: two calls differ; the fallback path differs across calls.
+  - _Requirements: R2.1, R4.4_
+
+- [ ] 7. Throttle
+  - `src/ui/throttle.ts`: `createThrottle(fn, ms, scheduler)` with `flush()`.
+  - Unit tests with a fake scheduler: burst, trailing call with the latest argument, flush.
+  - [ ] 7.1 Property test W3 (at most one delivery per window; the last argument is delivered).
+  - _Requirements: R6.2, R6.3_
+
+- [ ] 8. Toast model and notifier
+  - `src/ui/toasts.ts` (pure store) and `src/adapters/web/toastNotifier.ts`.
+  - Unit tests: add, issue-order stacking, dismiss removes without any acknowledgment call, acknowledge removes.
+  - _Requirements: R7.1, R7.3, R7.5_
+
+- [ ] 9. Web process watcher
+  - `src/adapters/web/webProcessWatcher.ts`: listeners, `setGames`, `startGame`, `stopGame` emitting signals with
+    `at = clock.now()`.
+  - Unit tests: signals sent on start and stop, unsubscribe works, starting twice and stopping a stopped game send
+    nothing extra (the watcher tracks its own running set).
+  - _Requirements: R8.1, R8.2, R8.4_
+
+- [ ] 10. Shell controller
+  - `src/ui/shell.ts` as in design.md: ticker through an injected scheduler, `route`, equal-value skip,
+    `acknowledge`, `advance` through the core's `advance`, watcher subscription, `stop`. A throwing notifier or sound
+    player is caught and logged as a warning.
+  - Unit tests with fake engine pieces and a fake scheduler: tick count every 1000 ms, event order, `enabled` false
+    means no notifier call, `muted` true means no sound call, skipped equal dispatch for goals, settings and packs,
+    stop clears the timer, `acknowledge` dispatches the right event with `clock.now()`.
+  - [ ] 10.1 Property test W4 (routing under any enabled and muted values, order preserved).
+  - _Requirements: R5.1-R5.6, R7.2_
+
+- [ ] 11. Integration test
+  - One test with the real engine, web storage on a fake key-value store and the demo clock: add a game, start it,
+    `advance` 3 hours, rebuild the engine from the same store and clock offset, compare the snapshot (games, goals,
+    notification settings and closed sessions survive; time while "closed" is not counted).
+  - A second test: corrupt saved data gives defaults, a backup key and a `STORAGE_CORRUPT` warning in `startupEvents`.
+  - _Requirements: R10.1-R10.3_
+
+- [ ] 12. Composition root, hook and app skeleton
+  - Move the entry to `src/app/main.web.tsx` (named exports, `await createEngine`, adapters built here only).
+    Update `index.web.html`. Make `main.desktop.tsx` a compiling stub under `src/app/` for spec 5.
+  - `src/ui/useSnapshot.ts`: subscribe once, throttle 250 ms, immediate tier through the shell callback, unsubscribe on unmount.
+  - `src/ui/App.tsx`: shows the tier name, tier badge, today and week minutes, and `ToastHost`. Delete template files
+    that nothing imports (`App.css`, `src/assets/*`, template text).
+  - Unit test for the hook's subscribe and unsubscribe if it can be done without a DOM library; otherwise manual (Task 14).
+  - _Requirements: R2.1-R2.4, R6.1, R7.4_
+
+- [ ] 13. Developer panel
+  - `src/ui/DevPanel.tsx` (collapsible, shown when `capabilities.demoControls`) and `src/ui/forms.ts`
+    (validation helpers: game form, goals form).
+  - Contains: add and remove game, Start and Stop per game, readouts, goals form, fast-forward 15 min, 1 h, 3 h,
+    enabled and muted switches, event and warning log, Reset demo, and the line "Ticking pauses in background tabs."
+  - Unit tests for the form helpers only.
+  - _Requirements: R9.1-R9.8_
+
+- [ ] 14. Manual checks on the running page (`npm run dev:web`, open `/index.web.html`)
+  Each check lists the expected values for the default goals (daily 240, continuous 120, break 10). If the page shows
+  a different number, stop and report it. Do not adjust the expected value to fit.
+  - [ ] 14.1 Item 1, add a game: add "Test" with executable "test.exe": it appears. Add one with an empty name: an
+    error shows and the list is unchanged. Add a second game with "TEST.EXE": it is added and an `EXECUTABLE_CONFLICT` warning shows.
+  - [ ] 14.2 Items 2 and 3, sessions: Start "Test", fast-forward 1 h: today 60, week 60, continuous 60, tier 0 (spooky).
+    Start a second game too: its own minutes grow and today's total stays at the union.
+  - [ ] 14.3 Item 5, escalation: with only "Test" running, fast-forward 3 h in one click from 0. Expect: log shows
+    `TierChanged 0 to 1`, a tier-1 toast, later `TierChanged 1 to 2` and a tier-2 toast; final today 180, continuous 180,
+    tier 2, ignored 2.
+  - [ ] 14.4 Item 5, break reset: Stop the game, fast-forward 15 min. Expect continuous 0, ignored 0, tier 1
+    (today 180 of 240 is 75%, so daily pressure remains), and `TierChanged 2 to 1` in the log.
+  - [ ] 14.5 Item 7, toasts: a toast names the tier and has a visible tier badge. "I'm taking a break" removes it and
+    ignored does not grow for that reminder. Dismiss removes it and the reminder is counted as ignored.
+    Turn `enabled` off: the next reminder shows no toast but still appears in the log. Turn `muted` on: no sound call is logged.
+  - [ ] 14.6 Item 4, goals: set daily 60, continuous 30, break 5: values change. Set 0 or 1.5: rejected with a message and the previous values stay.
+  - [ ] 14.7 Item 8, reload: add a game, set goals, Start it, fast-forward 30 min, reload the page. Expect games, goals,
+    settings back, no game running, today about 30 (the time the page was closed is not counted), and the clock still ahead.
+  - [ ] 14.8 Corrupt data: in the browser console set `localStorage['gcc.data'] = 'x'`, reload. Expect defaults,
+    `STORAGE_CORRUPT` in the log, and `gcc.backup` present.
+  - [ ] 14.9 Reset demo: press it, the page reloads empty, both keys and the offset are cleared.
+  - [ ] 14.10 Responsiveness: with a game running, fast-forward 3 h three times: the page stays responsive, no console error.
+  - _Requirements: R3.5, R5, R7, R9, R10_
+
+- [ ] 15. Live deploy and README
+  - Push to the default branch; confirm the Vercel build passes with `build:web`.
+  - Open the live URL in a clean browser profile (no extensions, empty storage) and repeat checks 14.1 to 14.5, 14.7 and 14.9.
+  - Add the live URL to the README.
+  - _Requirements: R11.1-R11.4_
+
+- [ ] 16. Checkpoint
+  - All tests pass; lint and typecheck pass; `build:web` exits 0; Task 14 and 15 checks done and recorded.
+  - Tag `shell-v1` only when Tasks 1 to 15 are ticked.
+
+- [ ] 17. Mini game (parked, optional; only after Task 16)
+  - A small game that registers as one more game source (R12). Plan it as its own task-plan if time allows.
+  - Cut first.
+  - _Requirements: R12.1, R12.2_
+
+## Notes
+- Core is read-only in this spec. The known limitations recorded in core-engine Task 12 (equal-value saves and
+  notifies, every valid tick notifies) are handled in the shell by the equal-value skip and the throttle.
+- Background tabs: browsers slow timers, the engine reads a gap above 120 s as a suspend, and the open session closes.
+  Documented in the dev panel; record the video with the tab in front.
+- Schedule target: Tasks 1 to 3 on Nov 18, 4 to 11 by Nov 19, 12 to 16 by Nov 20 to 21. Spec 3 can run in parallel.
