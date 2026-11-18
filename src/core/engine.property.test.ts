@@ -128,23 +128,34 @@ interface Side {
   storage: MemoryStorage;
   seen: Snapshot[];
 }
-type EngineWrap = (engine: Engine) => Engine;
+type EngineWrap = (engine: Engine, side: 'a' | 'b') => Engine;
+/** Builds the ids function for one side (default: a fresh counter per side). */
+type IdsFor = (side: 'a' | 'b') => () => string;
+/** Replaces a side's storage before its engine is built (controls only). */
+type StorageWrap = (side: 'a' | 'b', storage: MemoryStorage) => MemoryStorage;
 
 /** One factory for both engines: own clock, own storage, own ids counter (never module-level). */
-async function makeSide(wrap: EngineWrap, start: Ms): Promise<Side> {
+async function makeSide(
+  wrap: EngineWrap,
+  start: Ms,
+  side: 'a' | 'b',
+  storageWrap: StorageWrap = (_side, storage) => storage,
+  idsFor?: IdsFor,
+): Promise<Side> {
   const clock = new SimulatedClock(start);
-  const storage = createMemoryStorage();
+  const storage = storageWrap(side, createMemoryStorage());
   let n = 0;
+  const ids = idsFor?.(side) ?? (() => `id-${++n}`);
   const real = await createEngine({
     clock,
     rng: new SeededRng(42),
     storage,
     localTime: fixedOffsetLocalTime(0),
-    ids: () => `id-${++n}`,
+    ids,
     knownPackIds: PACKS,
     defaultPackId: 'p-default',
   });
-  const engine = wrap(real);
+  const engine = wrap(real, side);
   const seen: Snapshot[] = [];
   engine.subscribe((snapshot) => {
     seen.push(snapshot);
@@ -192,14 +203,16 @@ interface RunOptions {
   startGame?: boolean;
   /** Start instant of both clocks (default T0). */
   start?: Ms;
+  storageWrap?: StorageWrap;
+  idsFor?: IdsFor;
 }
 
 /** Runs both engines in lockstep and compares events and snapshots after every operation. */
 async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promise<Stats> {
   const wrap = options.wrap ?? ((engine: Engine) => engine);
   const start = options.start ?? T0;
-  const a = await makeSide(wrap, start);
-  const b = await makeSide(wrap, start);
+  const a = await makeSide(wrap, start, 'a', options.storageWrap, options.idsFor);
+  const b = await makeSide(wrap, start, 'b', options.storageWrap, options.idsFor);
   expect(a.engine).not.toBe(b.engine);
   let snapshotChanges = 0;
   let previous = a.engine.getSnapshot();
@@ -255,14 +268,33 @@ async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promis
     }
   };
 
-  /** Compares one step: settle the save queue, then the returned events and the snapshots. */
-  const compare = async (eventsA: OutgoingEvent[], eventsB: OutgoingEvent[]): Promise<void> => {
+  /**
+   * Compares B with A and, on a difference, throws a message naming where (the step index in the
+   * operation list and the operation as JSON) and the field that diverged (R12.1).
+   */
+  const check = (where: string, field: string, actual: unknown, expected: unknown): void => {
+    try {
+      expect(actual).toStrictEqual(expected);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new Error(`P11 divergence at ${where}, field ${field}: ${detail}`, { cause: error });
+    }
+  };
+
+  /** Compares one step: settle the save queue, then the returned events and the snapshots, field by field. */
+  const compare = async (where: string, eventsA: OutgoingEvent[], eventsB: OutgoingEvent[]): Promise<void> => {
     watch(eventsA);
     await settle();
-    expect(eventsB).toStrictEqual(eventsA);
+    check(where, 'events', eventsB, eventsA);
     const snapshotA = a.engine.getSnapshot();
     options.observer?.snapshots?.(snapshotA);
-    expect(b.engine.getSnapshot()).toStrictEqual(snapshotA);
+    const snapshotB = b.engine.getSnapshot();
+    const fieldsA: Record<string, unknown> = { ...snapshotA };
+    const fieldsB: Record<string, unknown> = { ...snapshotB };
+    for (const key of new Set([...Object.keys(fieldsA), ...Object.keys(fieldsB)])) {
+      check(where, `snapshot.${key}`, fieldsB[key], fieldsA[key]);
+    }
+    check(where, 'snapshot', snapshotB, snapshotA);
     if (JSON.stringify(snapshotA) !== JSON.stringify(previous)) snapshotChanges += 1;
     previous = snapshotA;
   };
@@ -270,7 +302,7 @@ async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promis
   if (options.initialGoals !== undefined) {
     // Not reported to observer.dispatched, so the event-type tally counts only the operation list.
     const event: EngineEvent = { type: 'GoalsChanged', goals: options.initialGoals };
-    await compare(a.engine.dispatch(event), b.engine.dispatch(event));
+    await compare(`setup, operation ${JSON.stringify(event)}`, a.engine.dispatch(event), b.engine.dispatch(event));
   }
   if (options.startGame === true) {
     // Setup as in the plan's 12.1a: GameAdded then GameStarted, resolved like any operation,
@@ -278,7 +310,7 @@ async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promis
     for (const setupOp of [{ kind: 'GameAdded' }, { kind: 'GameStarted', game: 0, lag: 0 }] as const) {
       const event = resolve(setupOp);
       if (event === null) throw new Error(`setup operation ${setupOp.kind} resolved to nothing`);
-      await compare(a.engine.dispatch(event), b.engine.dispatch(event));
+      await compare(`setup, operation ${JSON.stringify(event)}`, a.engine.dispatch(event), b.engine.dispatch(event));
       if (event.type === 'GameStarted') {
         // Found by the setup game's id, then tracked by session id.
         const opened = a.engine.getSnapshot().openSessions.find((x) => x.gameId === event.gameId);
@@ -287,7 +319,7 @@ async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promis
     }
   }
 
-  for (const op of ops) {
+  for (const [step, op] of ops.entries()) {
     let eventsA: OutgoingEvent[];
     let eventsB: OutgoingEvent[];
     const from = a.clock.now();
@@ -324,10 +356,10 @@ async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promis
       });
       hasTicked = true;
     }
-    await compare(eventsA, eventsB);
+    await compare(`step ${step}, operation ${JSON.stringify(op)}`, eventsA, eventsB);
   }
-  expect(b.seen).toStrictEqual(a.seen);
-  expect(b.storage.stored()).toStrictEqual(a.storage.stored());
+  check('end of run', 'subscriber snapshots', b.seen, a.seen);
+  check('end of run', 'stored document', b.storage.stored(), a.storage.stored());
   return { notifications: a.seen.length, snapshotChanges };
 }
 
@@ -396,6 +428,132 @@ describe('P11 determinism', () => {
     ];
     const stats = await runLockstep(ops, { wrap: dead });
     expect(() => assertLive(stats)).toThrow(/liveness/);
+  });
+
+  it('break lowers the tier', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
+    // A GameStopped that leaves A with no open session starts an idle period; it lasts until a
+    // snapshot shows an open session again. A TierChanged down during that period is a break.
+    let stopping = false;
+    let idleAfterStop = false;
+    let lowered = 0;
+    await runProperty(fullOpsArb, {
+      dispatched: (event) => {
+        stopping = event.type === 'GameStopped';
+      },
+      outputs: (events) => {
+        if (!idleAfterStop) return;
+        lowered += events.filter((event) => event.type === 'TierChanged' && event.to < event.from).length;
+      },
+      snapshots: (snapshot) => {
+        if (snapshot.openSessions.length > 0) idleAfterStop = false;
+        else if (stopping) idleAfterStop = true;
+        stopping = false;
+      },
+    });
+    expect(lowered).toBeGreaterThan(0);
+  });
+
+  it('stored documents are compared', async () => {
+    // B's storage writes a changed document; the engines and their snapshots stay identical, so only
+    // the end-of-run stored-document comparison can see it.
+    const tamper: StorageWrap = (side, storage) =>
+      side === 'a' ? storage : { ...storage, save: (data: string) => storage.save(data.replace('{', '{"tampered":true,')) };
+    const ops: Op[] = [{ kind: 'tick', dt: 1000 }];
+    const goals: Goals = { dailyLimitMinutes: 60, maxContinuousMinutes: 30, breakMinutes: 5 };
+    await expect(runLockstep(ops, { initialGoals: goals, storageWrap: tamper })).rejects.toThrow(/tampered/);
+    // Control: the same run without tampering passes.
+    await expect(runLockstep(ops, { initialGoals: goals })).resolves.toBeDefined();
+  });
+
+  it('shared module-level id counter is detected', async () => {
+    // One counter outside the factory, used by both engines: A gets id-1, B gets id-2.
+    let shared = 0;
+    const sharedIds: IdsFor = () => () => `id-${++shared}`;
+    const ops: Op[] = [{ kind: 'GameAdded' }];
+    await expect(runLockstep(ops, { idsFor: sharedIds })).rejects.toThrow();
+    // Control: the default per-side counters agree on the same operations.
+    await expect(runLockstep(ops)).resolves.toBeDefined();
+  });
+
+  it('hidden call counter is detected', async () => {
+    // B's wrapper counts its tick() calls and embeds the parity in getSnapshot(). After the first
+    // tick B differs; after the second it matches again, so only a per-step compare sees it.
+    const hidden: EngineWrap = (engine, side) => {
+      if (side === 'a') return engine;
+      let ticks = 0;
+      return {
+        ...engine,
+        tick: () => {
+          ticks += 1;
+          return engine.tick();
+        },
+        getSnapshot: () => {
+          const snapshot = engine.getSnapshot();
+          return { ...snapshot, ignoredReminders: snapshot.ignoredReminders + (ticks % 2) };
+        },
+      };
+    };
+    const ops: Op[] = [
+      { kind: 'tick', dt: 1000 },
+      { kind: 'tick', dt: 1000 },
+    ];
+    await expect(runLockstep(ops, { wrap: hidden })).rejects.toThrow();
+    await expect(runLockstep(ops)).resolves.toBeDefined();
+  });
+
+  it('different event list is detected', async () => {
+    // B's tick returns its events in reverse order: same length, different list.
+    const reversed: EngineWrap = (engine, side) =>
+      side === 'a' ? engine : { ...engine, tick: () => [...engine.tick()].reverse() };
+    // maxContinuousMinutes 1 and one 60000 ms tick with the setup game running: tier 0 -> 2, so the
+    // tick returns TierChanged and ReminderIssued together.
+    const goals: Goals = { dailyLimitMinutes: 60, maxContinuousMinutes: 1, breakMinutes: 5 };
+    const ops: Op[] = [{ kind: 'tick', dt: 60_000 }];
+    const lists: string[][] = [];
+    const observer: Observer = { outputs: (events) => lists.push(events.map((event) => event.type)) };
+    await expect(runLockstep(ops, { initialGoals: goals, startGame: true, wrap: reversed })).rejects.toThrow();
+    await expect(runLockstep(ops, { initialGoals: goals, startGame: true, observer })).resolves.toBeDefined();
+    expect(lists).toContainEqual(['TierChanged', 'ReminderIssued']);
+  });
+
+  it('divergence message names step and operation', async () => {
+    // A shared ids counter makes the GameAdded at step 1 give B a different game id.
+    let shared = 0;
+    const sharedIds: IdsFor = () => () => `id-${++shared}`;
+    const ops: Op[] = [{ kind: 'tick', dt: 1000 }, { kind: 'GameAdded' }];
+    const failure = await runLockstep(ops, { idsFor: sharedIds }).then(
+      () => null,
+      (error: unknown) => (error instanceof Error ? error.message : String(error)),
+    );
+    expect(failure).not.toBeNull();
+    expect(failure).toContain('step 1,');
+    expect(failure).toContain(`operation ${JSON.stringify({ kind: 'GameAdded' })}`);
+    expect(failure).toContain('field snapshot.games');
+  });
+
+  it('a failing property shrinks to a single operation', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
+    // B's getSnapshot differs from its first call. An empty list never compares a snapshot, so it
+    // passes; the minimal counterexample is one operation that the driver actually performs.
+    const diverging: EngineWrap = (engine, side) =>
+      side === 'a'
+        ? engine
+        : {
+            ...engine,
+            getSnapshot: () => {
+              const snapshot = engine.getSnapshot();
+              return { ...snapshot, ignoredReminders: snapshot.ignoredReminders + 1 };
+            },
+          };
+    const details = await fc.check(
+      fc.asyncProperty(fullOpsArb, async (ops) => {
+        await runLockstep(ops, { wrap: diverging });
+      }),
+    );
+    expect(details.failed).toBe(true);
+    const [shrunk] = details.counterexample ?? [[]];
+    expect(shrunk).toHaveLength(1);
+    const message = details.errorInstance instanceof Error ? details.errorInstance.message : String(details.errorInstance);
+    expect(message).toContain('step 0,');
   });
 
   it('driver generates all eight event types', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
