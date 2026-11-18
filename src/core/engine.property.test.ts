@@ -13,7 +13,11 @@ import type { EngineEvent, Goals, Ms, NotificationSettings, OutgoingEvent, Snaps
  * operations in lockstep, must return the same outgoing events and the same snapshots.
  * The generated value is the operation list itself, so fast-check shrinks the list.
  */
-const T0: Ms = 640_800_000; // 1970-01-08 10:00 UTC, a Thursday
+const T0: Ms = 640_800_000; // 1970-01-08 10:00 UTC, a Thursday (fixed start for the non-property controls)
+const DAY_MS = 86_400_000; // local day length with localTime offset 0
+const MIDNIGHT: Ms = 604_800_000; // 1970-01-08 00:00 UTC, a Thursday; not a Monday, so no week boundary
+/** Property start instant: a local midnight minus 0 to 59 minutes, so a run can cross midnight (12.1e). */
+const startArb: fc.Arbitrary<Ms> = fc.integer({ min: 0, max: 59 }).map((minutes) => MIDNIGHT - minutes * 60_000);
 const GAP_MS = 120 * 1000; // maxTickGapSeconds (120) converted to ms inside the test only
 const PACKS = ['p-default', 'p-two'];
 const PROPERTY_TIMEOUT_MS = 60_000;
@@ -127,8 +131,8 @@ interface Side {
 type EngineWrap = (engine: Engine) => Engine;
 
 /** One factory for both engines: own clock, own storage, own ids counter (never module-level). */
-async function makeSide(wrap: EngineWrap): Promise<Side> {
-  const clock = new SimulatedClock(T0);
+async function makeSide(wrap: EngineWrap, start: Ms): Promise<Side> {
+  const clock = new SimulatedClock(start);
   const storage = createMemoryStorage();
   let n = 0;
   const real = await createEngine({
@@ -161,6 +165,19 @@ interface Observer {
   /** `now` is engine A's clock when the event is dispatched. */
   dispatched?: (event: EngineEvent, now: Ms) => void;
   ticked?: (dt: Ms) => void;
+  /**
+   * Every clock move (tick or advance): engine A's clock before and after, whether A had an open
+   * session before, whether the setup session (the one the setup game opened) was still open on A
+   * before, and whether this is the engine's first tick (lastTickAt still null).
+   */
+  clockStep?: (step: {
+    kind: 'tick' | 'advance';
+    from: Ms;
+    to: Ms;
+    running: boolean;
+    setupSessionOpen: boolean;
+    firstTick: boolean;
+  }) => void;
   advanced?: (ms: Ms) => void;
   /** Engine A's snapshot after every operation. */
   snapshots?: (snapshot: Snapshot) => void;
@@ -173,18 +190,23 @@ interface RunOptions {
   initialGoals?: Goals;
   /** After the initial goals: add one game and start it, so a run begins with a game running. */
   startGame?: boolean;
+  /** Start instant of both clocks (default T0). */
+  start?: Ms;
 }
 
 /** Runs both engines in lockstep and compares events and snapshots after every operation. */
 async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promise<Stats> {
   const wrap = options.wrap ?? ((engine: Engine) => engine);
-  const a = await makeSide(wrap);
-  const b = await makeSide(wrap);
+  const start = options.start ?? T0;
+  const a = await makeSide(wrap, start);
+  const b = await makeSide(wrap, start);
   expect(a.engine).not.toBe(b.engine);
   let snapshotChanges = 0;
   let previous = a.engine.getSnapshot();
   let gamesAdded = 0; // per run: executables stay unique, so there is no EXECUTABLE_CONFLICT
   const unacknowledged: string[] = []; // reminders engine A issued and the driver has not acknowledged
+  let hasTicked = false; // driver-side mirror of "the engine has a lastTickAt"
+  let setupSessionId: string | null = null; // the session the setup game opened; later sessions never match
 
   const watch = (events: readonly OutgoingEvent[]): void => {
     for (const event of events) {
@@ -257,12 +279,21 @@ async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promis
       const event = resolve(setupOp);
       if (event === null) throw new Error(`setup operation ${setupOp.kind} resolved to nothing`);
       await compare(a.engine.dispatch(event), b.engine.dispatch(event));
+      if (event.type === 'GameStarted') {
+        // Found by the setup game's id, then tracked by session id.
+        const opened = a.engine.getSnapshot().openSessions.find((x) => x.gameId === event.gameId);
+        setupSessionId = opened?.id ?? null;
+      }
     }
   }
 
   for (const op of ops) {
     let eventsA: OutgoingEvent[];
     let eventsB: OutgoingEvent[];
+    const from = a.clock.now();
+    const openBefore = a.engine.getSnapshot().openSessions;
+    const running = openBefore.length > 0;
+    const setupSessionOpen = setupSessionId !== null && openBefore.some((x) => x.id === setupSessionId);
     if (op.kind === 'tick') {
       options.observer?.ticked?.(op.dt);
       a.clock.advance(op.dt);
@@ -280,6 +311,18 @@ async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promis
       options.observer?.dispatched?.(event, a.clock.now());
       eventsA = a.engine.dispatch(event);
       eventsB = b.engine.dispatch(event);
+    }
+    if (op.kind === 'tick' || op.kind === 'advance') {
+      // advance ticks at least once for any ms it accepts (generated ms is a positive integer).
+      options.observer?.clockStep?.({
+        kind: op.kind,
+        from,
+        to: a.clock.now(),
+        running,
+        setupSessionOpen,
+        firstTick: !hasTicked,
+      });
+      hasTicked = true;
     }
     await compare(eventsA, eventsB);
   }
@@ -304,10 +347,12 @@ function assertLive(stats: Stats): void {
 async function runProperty(arb: fc.Arbitrary<Op[]>, observer?: Observer): Promise<Stats> {
   const total: Stats = { notifications: 0, snapshotChanges: 0 };
   await fc.assert(
-    fc.asyncProperty(goalsArb, arb, async (initialGoals, ops) => {
+    fc.asyncProperty(startArb, goalsArb, arb, async (start, initialGoals, ops) => {
       const stats = await runLockstep(
         ops,
-        observer === undefined ? { initialGoals, startGame: true } : { initialGoals, startGame: true, observer },
+        observer === undefined
+          ? { start, initialGoals, startGame: true }
+          : { start, initialGoals, startGame: true, observer },
       );
       total.notifications += stats.notifications;
       total.snapshotChanges += stats.snapshotChanges;
@@ -427,6 +472,42 @@ describe('P11 determinism', () => {
       },
     });
     expect(issued).toBeGreaterThan(0);
+  });
+
+  it('tier changes are issued', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
+    let changes = 0;
+    await runProperty(fullOpsArb, {
+      outputs: (events) => {
+        changes += events.filter((event) => event.type === 'TierChanged').length;
+      },
+    });
+    expect(changes).toBeGreaterThan(0);
+  });
+
+  it('suspend gap occurs while a game runs', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
+    let gaps = 0;
+    await runProperty(fullOpsArb, {
+      // 120 s * 1000 = 120000 ms, hand-written: a suspend gap is strictly greater.
+      clockStep: (step) => (gaps += step.kind === 'tick' && step.running && step.to - step.from > 120_000 ? 1 : 0),
+    });
+    expect(gaps).toBeGreaterThan(0);
+  });
+
+  it('midnight crossing occurs', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
+    let crossings = 0;
+    await runProperty(fullOpsArb, {
+      // The near-midnight start exists so the run's first session (the setup session) crosses
+      // midnight through short steps. A gap above the limit (120000 ms) is a suspend and closes the
+      // session, so only an advance, a tick with dt <= 120000, or the engine's first tick (no
+      // lastTickAt, so never a suspend) can carry it across. A session opened later, after a suspend,
+      // that happens to cross midnight is a coincidence and does not count.
+      clockStep: (step) => {
+        const notSuspend = step.kind === 'advance' || step.to - step.from <= 120_000 || step.firstTick;
+        const crosses = Math.floor(step.from / DAY_MS) !== Math.floor(step.to / DAY_MS);
+        if (step.setupSessionOpen && crosses && notSuspend) crossings += 1;
+      },
+    });
+    expect(crossings).toBeGreaterThan(0);
   });
 
   it('P11 full mix: two engines agree', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
