@@ -46,10 +46,10 @@ Until spec 3 and 4 land, the toast shows plain text ("Tier N reminder") and the 
 
 1. THE SYSTEM SHALL define the ports `ProcessWatcher`, `Notifier` and `SoundPlayer` in `src/ports`, next to the existing `Storage` re-export.
 2. THE SYSTEM SHALL define `Platform` with `clock`, `rng`, `storage`, `processWatcher`, `notifier`, `sound` and `capabilities { realProcessDetection, demoControls }`. Steam and LLM fields are not defined (out of scope).
-3. THE SYSTEM SHALL NOT let any file outside `src/app` import from `src/adapters`, and SHALL NOT let `src/ui` or `src/demo` import an adapter. This is enforced by an ESLint rule.
+3. THE SYSTEM SHALL NOT let any file in `src/ui` or `src/ports` import from `src/adapters`; only `src/app` (and tests next to adapters) wire adapters. This is enforced by an ESLint rule on `src/ui/**` and `src/ports/**`.
 4. WHEN the UI needs a feature that differs per target THE SYSTEM SHALL decide from `capabilities`, never from a web-or-desktop check.
 
-**Check:** auto (lint rule fails on a deliberate bad import in a temporary file; typecheck passes).
+**Check:** manual (temporary bad import) plus typecheck.
 
 ### R2: Web composition root
 **User story:** As a developer, I want one place that wires the web app, so that adapters are never chosen elsewhere.
@@ -58,8 +58,9 @@ Until spec 3 and 4 land, the toast shows plain text ("Tier N reminder") and the 
 2. THE SYSTEM SHALL pass the engine `knownPackIds` and `defaultPackId` supplied by the composition root. Until spec 3, these are a single placeholder pack id.
 3. THE SYSTEM SHALL move the entry from `src/main.web.tsx` to `src/app/main.web.tsx`, use named exports only, and remove unused Vite template files that nothing imports.
 4. WHEN `engine.startupEvents` contains warnings THE SYSTEM SHALL show them in the dev panel log.
+5. THE SYSTEM SHALL provide a web `LocalTime` (local midnight; Monday week start) and an id function whose ids do not collide with ids saved by an earlier page load.
 
-**Check:** auto (typecheck, lint); manual (page renders with no console error).
+**Check:** auto (typecheck, lint; R2.5 fixed-date and id tests); manual (page renders with no console error).
 
 ### R3: Demo clock
 **User story:** As a visitor, I want to fast-forward time, so that I can see the ghost escalate in seconds.

@@ -42,6 +42,7 @@ out-of-scope items without an explicit decision to change this file.
 ## Timebox (keep only if ahead of schedule)
 - Second/third option on each theme axis. Ship ONE character pack + ONE modifier first;
   add a second only if specs 1–5 are done and polished (decide at the Nov 27 checkpoint).
+- Mini game (platform-and-web-shell Task 17): optional, cut first.
 
 ## Fallback ladder (if behind — cut in THIS order)
 1. Drop the second theme option (one pack only).

@@ -4,7 +4,7 @@
 Work through these tasks in order, one step at a time, with the same pipeline as core-engine:
 `/task-plan`, `/plan-review`, `/plan-finalize`, builder `step-task`, `/task-audit`, then the user ticks, commits
 and pushes. Code tasks use the full pipeline. Manual tasks (14, 15) do not; the user does them on the running
-page and pastes the result. `src/core` is not modified by this spec. If a task seems to need a core change,
+page and pastes the result. The user creates every new file listed in a task plan before step-task. `src/core` is not modified by this spec. If a task seems to need a core change,
 stop and ask.
 
 ## Task Dependency Graph
@@ -29,9 +29,9 @@ stop and ask.
 - [ ] 1. Tooling prep
   - Change `scripts/verify.sh` so the task-ticks section reads `${SPEC:-core-engine}` (default keeps spec 1 working);
     run it as `SPEC=platform-and-web-shell npm run verify`.
-  - Add an ESLint block in `eslint.config.js`: files outside `src/app/**` may not import `**/adapters/**`
+  - Add an ESLint block in `eslint.config.js`: files in `src/ui/**` and `src/ports/**` may not import `**/adapters/**`
     (adapter test files next to adapters are allowed). Keep the existing `src/core` block unchanged.
-  - Prove the rule once with a temporary bad import in `src/ui`, then remove it.
+  - Prove the rule once with a temporary bad import of an adapter in a file in `src/ui`, then remove it.
   - _Requirements: R1.3_
 
 - [ ] 2. Build target and bare deploy
@@ -45,7 +45,7 @@ stop and ask.
 - [ ] 3. Ports and Platform types
   - Add `src/ports/ProcessWatcher.ts`, `Notifier.ts`, `SoundPlayer.ts`, `Platform.ts` exactly as in design.md
     (including `GameSignal`, `ReminderNotification`, `DemoControls`, `localTime`, `ids`).
-  - Update `.kiro/steering/structure.md`: Platform gains `localTime` and `ids`; drop `steamProvider` and `llmProvider`.
+  - Update `.kiro/steering/structure.md`: Platform gains `localTime`, `ids` and the optional `demo` field; capabilities are `realProcessDetection` and `demoControls` only.
   - Types only. No runtime test, by decision (as in core-engine 11a). Checked by typecheck, lint and grep.
   - _Requirements: R1.1, R1.2_
 
@@ -55,6 +55,7 @@ stop and ask.
   - Unit tests: offset arithmetic, invalid saved value, persistence call, `advance(engine, clock, ms)` from the core
     ends at the target time with the engine's tick count as expected.
   - [ ] 4.1 Property tests W1 (never decreases, equals real plus sum) and W2 (a new clock from the same store has the same offset).
+    Guards and mutations per workflow.md; detection 18 of 20.
   - _Requirements: R3.1-R3.4_
 
 - [ ] 5. Web storage adapter
@@ -68,12 +69,13 @@ stop and ask.
   - Unit tests with fixed dates: midnight, Sunday to Monday, and a date near a daylight-saving change
     if the test runner's time zone allows it (otherwise inject the offset function and test the arithmetic).
   - Ids: two calls differ; the fallback path differs across calls.
-  - _Requirements: R2.1, R4.4_
+  - _Requirements: R2.1, R2.5, R4.4_
 
 - [ ] 7. Throttle
   - `src/ui/throttle.ts`: `createThrottle(fn, ms, scheduler)` with `flush()`.
   - Unit tests with a fake scheduler: burst, trailing call with the latest argument, flush.
   - [ ] 7.1 Property test W3 (at most one delivery per window; the last argument is delivered).
+    Guards and mutations per workflow.md; detection 18 of 20.
   - _Requirements: R6.2, R6.3_
 
 - [ ] 8. Toast model and notifier
@@ -86,19 +88,28 @@ stop and ask.
     `at = clock.now()`.
   - Unit tests: signals sent on start and stop, unsubscribe works, starting twice and stopping a stopped game send
     nothing extra (the watcher tracks its own running set).
-  - _Requirements: R8.1, R8.2, R8.4_
+  - Also `src/adapters/web/demoControls.ts`: `createDemoControls({ clock, watcher, store, keys, reload })`.
+    Unit tests: `reset()` clears three keys (`gcc.data`, `gcc.backup`, the offset key) and calls `reload` once.
+  - _Requirements: R3.5, R8.1, R8.2, R8.4_
 
 - [ ] 10. Shell controller
-  - `src/ui/shell.ts` as in design.md: ticker through an injected scheduler, `route`, equal-value skip,
-    `acknowledge`, `advance` through the core's `advance`, watcher subscription, `stop`. A throwing notifier or sound
-    player is caught and logged as a warning.
-  - Unit tests with fake engine pieces and a fake scheduler: tick count every 1000 ms, event order, `enabled` false
-    means no notifier call, `muted` true means no sound call, skipped equal dispatch for goals, settings and packs,
-    stop clears the timer, `acknowledge` dispatches the right event with `clock.now()`.
+  - `src/ui/shell.ts` as in design.md, built in three sub-steps.
+  - [ ] 10a Ticker, `route`, enabled and muted, log: ticker through the injected `Scheduler`; every `ReminderIssued`
+    is logged before the enabled and muted checks. Unit tests with fake engine pieces and a fake scheduler: tick count
+    every 1000 ms, event order, `enabled` false means no notifier call, `muted` true means no sound call, log entry
+    present in both cases.
+  - [ ] 10b Equal-value skip, watcher wiring, `setGames`, `onTierChanged`: skipped equal dispatch for goals, settings
+    and packs; watcher signals become dispatches; `setGames(activeGames)` after a games-list change; `onTierChanged`
+    listeners are called and can unsubscribe.
+  - [ ] 10c `acknowledge`, `advance` via `demo.clock`, throw handling, `stop`: `acknowledge` dispatches the right event
+    with `clock.now()`; `advance(ms)` calls core `advance(engine, demo.clock, ms)` and routes the returned events;
+    a throwing notifier or sound player is caught and logged as a warning; `stop` clears the timer.
   - [ ] 10.1 Property test W4 (routing under any enabled and muted values, order preserved).
+    Guards and mutations per workflow.md; detection 18 of 20.
   - _Requirements: R5.1-R5.6, R7.2_
 
 - [ ] 11. Integration test
+  - The test lives in `src/app/`.
   - One test with the real engine, web storage on a fake key-value store and the demo clock: add a game, start it,
     `advance` 3 hours, rebuild the engine from the same store and clock offset, compare the snapshot (games, goals,
     notification settings and closed sessions survive; time while "closed" is not counted).
@@ -106,21 +117,24 @@ stop and ask.
   - _Requirements: R10.1-R10.3_
 
 - [ ] 12. Composition root, hook and app skeleton
-  - Move the entry to `src/app/main.web.tsx` (named exports, `await createEngine`, adapters built here only).
-    Update `index.web.html`. Make `main.desktop.tsx` a compiling stub under `src/app/` for spec 5.
-  - `src/ui/useSnapshot.ts`: subscribe once, throttle 250 ms, immediate tier through the shell callback, unsubscribe on unmount.
-  - `src/ui/App.tsx`: shows the tier name, tier badge, today and week minutes, and `ToastHost`. Delete template files
-    that nothing imports (`App.css`, `src/assets/*`, template text).
-  - Unit test for the hook's subscribe and unsubscribe if it can be done without a DOM library; otherwise manual (Task 14).
-  - _Requirements: R2.1-R2.4, R6.1, R7.4_
+  - [ ] 12a Composition root, Platform, DemoControls wiring, `index.desktop.html`: move the entry to
+    `src/app/main.web.tsx` (named exports, `await createEngine`, adapters built here only). Update `index.web.html`.
+    Make `main.desktop.tsx` a compiling stub under `src/app/` for spec 5, and repoint `index.desktop.html` to
+    `/src/app/main.desktop.tsx`.
+  - [ ] 12b `src/ui/useSnapshot.ts`: subscribe once, throttle 250 ms, immediate tier through `shell.onTierChanged`
+    calling the throttle's `flush`, unsubscribe on unmount. Unit test for subscribe and unsubscribe if it can be done
+    without a DOM library; otherwise manual (Task 14).
+  - [ ] 12c `src/ui/App.tsx` and `ToastHost.tsx` as named exports: App shows the tier name, tier badge, today and week
+    minutes, and `ToastHost`. Delete template files that nothing imports (`App.css`, `src/assets/*`, template text).
+  - _Requirements: R1.4, R2.1-R2.4, R6.1, R7.4_
 
 - [ ] 13. Developer panel
-  - `src/ui/DevPanel.tsx` (collapsible, shown when `capabilities.demoControls`) and `src/ui/forms.ts`
-    (validation helpers: game form, goals form).
-  - Contains: add and remove game, Start and Stop per game, readouts, goals form, fast-forward 15 min, 1 h, 3 h,
+  - `src/ui/DevPanel.tsx` (collapsible, shown when `capabilities.demoControls`). It calls only `shell.advance` for fast-forward.
+  - [ ] 13a `src/ui/forms.ts` with tests: validation helpers (game form, goals form). Unit tests for the helpers only.
+  - [ ] 13b Games, start and stop, readouts: add and remove game, Start and Stop per game, readouts.
+  - [ ] 13c Goals, fast-forward, switches, log, reset, background-tab line: goals form, fast-forward 15 min, 1 h, 3 h,
     enabled and muted switches, event and warning log, Reset demo, and the line "Ticking pauses in background tabs."
-  - Unit tests for the form helpers only.
-  - _Requirements: R9.1-R9.8_
+  - _Requirements: R1.4, R9.1-R9.8_
 
 - [ ] 14. Manual checks on the running page (`npm run dev:web`, open `/index.web.html`)
   Each check lists the expected values for the default goals (daily 240, continuous 120, break 10). If the page shows
@@ -128,15 +142,17 @@ stop and ask.
   - [ ] 14.1 Item 1, add a game: add "Test" with executable "test.exe": it appears. Add one with an empty name: an
     error shows and the list is unchanged. Add a second game with "TEST.EXE": it is added and an `EXECUTABLE_CONFLICT` warning shows.
   - [ ] 14.2 Items 2 and 3, sessions: Start "Test", fast-forward 1 h: today 60, week 60, continuous 60, tier 0 (spooky).
-    Start a second game too: its own minutes grow and today's total stays at the union.
-  - [ ] 14.3 Item 5, escalation: with only "Test" running, fast-forward 3 h in one click from 0. Expect: log shows
+    Start a second game too and fast-forward 15 min: its own minutes grow and today's total stays the union.
+    Minutes shown are floored.
+  - [ ] 14.3 Item 5, escalation: start by pressing Reset demo; run before 19:00 local time. With only "Test" running, fast-forward 3 h in one click from 0. Expect: log shows
     `TierChanged 0 to 1`, a tier-1 toast, later `TierChanged 1 to 2` and a tier-2 toast; final today 180, continuous 180,
     tier 2, ignored 2.
   - [ ] 14.4 Item 5, break reset: Stop the game, fast-forward 15 min. Expect continuous 0, ignored 0, tier 1
     (today 180 of 240 is 75%, so daily pressure remains), and `TierChanged 2 to 1` in the log.
-  - [ ] 14.5 Item 7, toasts: a toast names the tier and has a visible tier badge. "I'm taking a break" removes it and
-    ignored does not grow for that reminder. Dismiss removes it and the reminder is counted as ignored.
-    Turn `enabled` off: the next reminder shows no toast but still appears in the log. Turn `muted` on: no sound call is logged.
+  - [ ] 14.5 Item 7, toasts: start a game, fast-forward 90 min; a tier-1 toast shows. Press "I'm taking a break"
+    within 10 min; ignored stays 0. Fast-forward 90 min again with a new reminder, dismiss it, advance 15 min; ignored
+    is 1. Turn enabled off: the next reminder shows no toast but a `ReminderIssued` entry in the log. The muted check
+    is a unit test (W4) until spec 3.
   - [ ] 14.6 Item 4, goals: set daily 60, continuous 30, break 5: values change. Set 0 or 1.5: rejected with a message and the previous values stay.
   - [ ] 14.7 Item 8, reload: add a game, set goals, Start it, fast-forward 30 min, reload the page. Expect games, goals,
     settings back, no game running, today about 30 (the time the page was closed is not counted), and the clock still ahead.
@@ -144,7 +160,7 @@ stop and ask.
     `STORAGE_CORRUPT` in the log, and `gcc.backup` present.
   - [ ] 14.9 Reset demo: press it, the page reloads empty, both keys and the offset are cleared.
   - [ ] 14.10 Responsiveness: with a game running, fast-forward 3 h three times: the page stays responsive, no console error.
-  - _Requirements: R3.5, R5, R7, R9, R10_
+  - _Requirements: R2.4, R3.5, R5, R6, R7, R8.3, R9, R10_
 
 - [ ] 15. Live deploy and README
   - Push to the default branch; confirm the Vercel build passes with `build:web`.

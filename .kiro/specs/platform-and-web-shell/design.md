@@ -9,20 +9,21 @@ specs 3 and 4.
 ## Layers and import rules
 ```
 src/core/            unchanged (pure)
-src/ports/           ProcessWatcher.ts, Notifier.ts, SoundPlayer.ts, Platform.ts (+ existing Storage.ts)
-src/adapters/web/    demoClock.ts, webStorage.ts, webLocalTime.ts, webIds.ts, toastNotifier.ts,
-                     webProcessWatcher.ts, noopSound.ts
-src/ui/              shell.ts (controller), throttle.ts, toasts.ts (toast model), useSnapshot.ts,
-                     App.tsx, DevPanel.tsx, ToastHost.tsx, forms.ts (validation helpers)
+src/ports/           ProcessWatcher.ts, Notifier.ts, SoundPlayer.ts, Scheduler.ts, Platform.ts (+ existing Storage.ts)
+src/adapters/web/    demoClock.ts, keyValueStore.ts, webStorage.ts, webLocalTime.ts, webIds.ts,
+                     toastNotifier.ts, webProcessWatcher.ts, noopSound.ts, demoControls.ts
+src/ui/              shell.ts (controller), throttle.ts, toasts.ts (toast model), log.ts (LogSink),
+                     useSnapshot.ts, App.tsx, DevPanel.tsx, ToastHost.tsx, forms.ts (validation helpers)
 src/app/main.web.tsx composition root: the only file that imports adapters
 ```
 - `src/ui` imports only `src/core` types, `src/ports` and React. It never imports an adapter.
-- A new ESLint block forbids imports of `**/adapters/**` in every file except `src/app/**` and the
-  adapters' own tests. It is added next to the existing `src/core` block in `eslint.config.js`.
+- A new `no-restricted-imports` block forbids imports of `**/adapters/**` and applies only to `src/ui/**`
+  and `src/ports/**`; it never applies to `src/core`. It is added next to the existing `src/core` block in
+  `eslint.config.js`.
 - `src/demo/` is not created in this spec. The fake launcher is an adapter plus dev-panel buttons.
 - The old Vite template files (`src/App.tsx` template body, `App.css`, `src/assets/*`, `main.desktop.tsx`
   template text) are removed or replaced. `main.desktop.tsx` becomes a stub that spec 5 fills in; it must
-  still compile. `index.desktop.html` stays.
+  still compile. `index.desktop.html` is repointed to `/src/app/main.desktop.tsx`.
 
 ## Ports (`src/ports`)
 ```ts
@@ -41,9 +42,15 @@ export interface ReminderNotification {
 export interface Notifier { notify(n: ReminderNotification): void }
 
 export interface SoundPlayer { playReminder(tier: Tier): void }
+export interface Scheduler {            // src/ports/Scheduler.ts
+  setInterval(fn: () => void, ms: number): unknown;
+  clearInterval(handle: unknown): void;
+  setTimeout(fn: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+}
 
 export interface DemoControls {          // present only when capabilities.demoControls
-  advance(ms: number): OutgoingEvent[];
+  clock: AdvanceableClock;               // the same object given to the engine
   startGame(gameId: string): void;
   stopGame(gameId: string): void;
   reset(): void;
@@ -65,17 +72,18 @@ extends the shape in `structure.md`; update that file in the same task. `demo` e
 ```ts
 createDemoClock({ realNow: () => Ms, store: KeyValueStore, key: string }): Clock & { advance(ms): void; reset(): void }
 ```
-- `now() = realNow() + offsetMs`.
+- `now() = realNow() + offsetMs`. `realNow` must be non-decreasing.
 - `advance(ms)`: if `ms` is a positive integer, `offsetMs += ms` and write the offset to `store` under `key`.
   Otherwise do nothing. (It does not throw, unlike `SimulatedClock`: a bad value must not crash the page.)
-- On creation: read the key. A missing, non-integer or negative value gives 0.
+- On creation: read the key. The parser is `Number(value)`, accepted only if `Number.isSafeInteger` and `>= 0`;
+  anything else (missing, non-integer, negative, NaN) gives 0.
 - It satisfies the core's `AdvanceableClock`. The same object goes to `createEngine` and to `advance()`.
 - `advance` from the core calls `clock.advance` in steps of at most 120 s, so a 3-hour jump writes about
   90 small values. This is acceptable.
 
 ### Web storage (`webStorage.ts`)
 `createWebStorage(store: KeyValueStore, keys)` implements `Storage` with keys `gcc.data`, `gcc.backup`.
-`KeyValueStore` is `{ getItem(k): string | null; setItem(k, v): void; removeItem(k): void }`, which
+`KeyValueStore` (in `src/adapters/web/keyValueStore.ts`) is `{ getItem(k): string | null; setItem(k, v): void; removeItem(k): void }`, which
 `localStorage` satisfies. If any call throws, the adapter switches to an in-memory map for the rest of the
 page load and reports once through an injected `onFallback` callback (shown as a dev-panel warning).
 Only this adapter and the demo clock touch the key-value store.
@@ -84,27 +92,39 @@ Only this adapter and the demo clock touch the key-value store.
 - `webLocalTime.ts`: `LocalTime` from `Date` and the browser time zone. `dayStart` is local midnight;
   `weekStart` is the Monday 00:00 local on or before `t`. (Adapters may use `Date`; the lint ban applies
   to `src/core` only.)
-- `webIds.ts`: `ids()` returns `crypto.randomUUID()`, falling back to a time-and-counter string if it is
+- `webIds.ts` (see R2.5): `ids()` returns `crypto.randomUUID()`, falling back to a time-and-counter string if it is
   missing. A per-load counter alone would collide with saved ids after a reload (`ID_COLLISION`).
-- `toastNotifier.ts`: `createToastNotifier(store: ToastStore): Notifier`. It adds a toast to the model.
+- `toastNotifier.ts`: `createToastNotifier(store: ToastStore): Notifier`. It adds a toast to the model; the toast id equals `reminderId`.
 - `noopSound.ts`: `SoundPlayer` that does nothing, until spec 3 supplies WebAudio.
-- `webProcessWatcher.ts`: keeps a listener set and the games list. `startGame(id)` and `stopGame(id)`
+- `webProcessWatcher.ts`: takes `clock` in its constructor, keeps a listener set and the games list. `startGame(id)` and `stopGame(id)`
   emit `GameStarted` and `GameStopped` with `at = clock.now()`. Its `capabilities.realProcessDetection` is false.
 
+### Demo controls (`demoControls.ts`)
+```ts
+createDemoControls({ clock, watcher, store, keys, reload }): DemoControls
+```
+- `clock` is the demo clock, `watcher` the web process watcher, `store` the `KeyValueStore`, `keys` the three
+  key names, `reload` an injected function (`location.reload` in the page).
+- `startGame` and `stopGame` call the watcher. `reset()` removes `gcc.data`, `gcc.backup` and the offset key,
+  then calls `reload`.
+- Built in Task 9 with unit tests.
 ## Shell controller (`src/ui/shell.ts`)
 ```ts
 createShell({ engine, platform, scheduler, log }): Shell
 interface Shell {
   dispatch(event: EngineEvent): void;     // skips events equal to current state (R5.5)
+  onTierChanged(listener: () => void): () => void;  // returns an unsubscribe function
   acknowledge(reminderId: string): void;  // dispatches ReminderAcknowledged at clock.now()
-  advance(ms: number): void;              // uses core advance with platform.clock, routes the events
+  advance(ms: number): void;              // calls core advance(engine, demo.clock, ms), routes the returned events
   stop(): void;
 }
 ```
-- `scheduler` is `{ setInterval(fn, ms): handle; clear(handle) }`, injected, so tests use a fake.
+- `scheduler` is the `Scheduler` port, injected, so tests use a fake. The ticker uses `setInterval` and `clearInterval`.
+- The dev panel calls only `shell.advance`, never `demo.clock.advance` or core `advance` directly.
 - The ticker runs `engine.tick()` every 1000 ms and passes the result to `route`.
 - `route(events)` processes events in order:
-  - `ReminderIssued`: if `notificationSettings.enabled`, call `notifier.notify` (game names come from
+  - `ReminderIssued`: first append a log entry (always, before the enabled and muted checks). Then, if
+    `notificationSettings.enabled`, call `notifier.notify` (game names come from
     `snapshot.openSessions` joined to `snapshot.games`); if `!muted`, call `sound.playReminder`.
   - `TierChanged`: append to the log; the tier itself is read from the snapshot (see the hook).
   - `Warning`: append to the log.
@@ -115,11 +135,11 @@ interface Shell {
   if the lists are equal in order; `NotificationSettingsChanged` if every provided field already matches.
 
 ## Throttled snapshot (`throttle.ts`, `useSnapshot.ts`)
-- `createThrottle(fn, ms, scheduler)` runs `fn` at most once per `ms`, with a trailing call carrying the
-  latest argument.
+- `createThrottle(fn, ms, scheduler)` uses the `Scheduler` port's `setTimeout` and `clearTimeout`. The first call
+  delivers at once. During the window it keeps the latest argument and delivers it when the timer fires.
+  `flush()` delivers the pending argument now.
 - `useSnapshot(engine, scheduler)` subscribes once in an effect, stores the throttled snapshot in React
-  state and unsubscribes on unmount. A `TierChanged` event calls `flush()`, so the tier appears at once.
-  The hook gets the flush signal from `shell` via a small `onTierChanged` callback.
+  state and unsubscribes on unmount. The hook calls the throttle's `flush()` from `shell.onTierChanged`, so the tier appears at once.
 
 ## Toast model (`src/ui/toasts.ts`)
 `createToastStore()` is pure: `add(n)`, `dismiss(id)`, `acknowledged(id)` (removes it), `list()`,
@@ -129,16 +149,14 @@ tier badge, and the "I'm taking a break" button. A dismissed toast sends nothing
 
 ## Composition root (`src/app/main.web.tsx`)
 1. Build `DemoClock` (realNow `Date.now`), web storage, `webLocalTime`, `webIds`, toast store and notifier,
-   process watcher, no-op sound, `SeededRng`.
+   process watcher, no-op sound, `SeededRng` (the seed is a constant).
+   Active games passed to the watcher are filtered with `activeGames`; panel minutes use `Math.floor`.
 2. `const engine = await createEngine({ clock, rng, storage, localTime, ids, knownPackIds: [PLACEHOLDER], defaultPackId: PLACEHOLDER })`.
 3. `createShell(...)`, render `<App platform shell engine />` with `createRoot`.
 4. `engine.startupEvents` go to the log.
 Named exports only; the file calls `main()` at module level.
 
-## Reset demo
-`demo.reset()` clears `gcc.data`, `gcc.backup` and the offset key, then reloads the page
-(`location.reload()`, called from the UI through an injected function so tests can stub it). This is simpler
-and safer than rebuilding the engine in place.
+Reset demo: see Demo controls.
 
 ## Build and deploy
 - `build:web` becomes `tsc -b && vite build --mode web`; `vite.config.ts` picks `index.web.html` as the only
@@ -163,8 +181,8 @@ and safer than rebuilding the engine in place.
 
 ## Correctness properties
 Spec 1's properties still hold. New ones, kept few, because this layer is mostly wiring:
-- **W1 (demo clock):** for any non-negative `realNow` sequence and any positive integer advances,
-  `now()` never decreases and equals `realNow() + sum(advances)`.
+- **W1 (demo clock):** for any non-negative, non-decreasing `realNow` sequence and any positive integer advances
+  whose sum is below `Number.MAX_SAFE_INTEGER`, `now()` never decreases and equals `realNow() + sum(advances)`.
 - **W2 (offset persistence):** for any sequence of advances, a new clock created from the same store has the
   same offset.
 - **W3 (throttle):** for any call sequence, the number of deliveries per window is at most 1 and the last
