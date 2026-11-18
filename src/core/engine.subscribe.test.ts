@@ -143,6 +143,23 @@ describe('engine subscriber safety', () => {
   });
 });
 
+describe('engine subscriber isolation', () => {
+  it('a listener hears only the engine it subscribed to', async () => {
+    const a = await makeEngine();
+    const b = await makeEngine();
+    const recA = recorder();
+    const recB = recorder();
+    a.engine.subscribe(recA.listener);
+    b.engine.subscribe(recB.listener);
+    a.engine.dispatch({ type: 'GoalsChanged', goals: goals180 });
+    expect(recA.calls).toHaveLength(1);
+    expect(recB.calls).toHaveLength(0);
+    b.engine.dispatch({ type: 'GoalsChanged', goals: goals180 });
+    expect(recA.calls).toHaveLength(1);
+    expect(recB.calls).toHaveLength(1);
+  });
+});
+
 describe('engine delivered snapshots', () => {
   it('a delivered snapshot is a copy', async () => {
     const { engine, clock } = await makeEngine();

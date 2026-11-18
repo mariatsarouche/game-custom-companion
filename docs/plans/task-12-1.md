@@ -228,7 +228,7 @@ Do:
 
 Expected: 23 test files and 494 tests, with no change to the count in this sub-step.
 ```
-Deviation note (12.1a): the built tick-only test ticks with no game running and asserts one subscriber notification and one snapshot change; the plan's richer setup and TierChanged check are covered by the 12.1b full-mix test and its guards. Accepted; not rewritten.
+Deviation note (12.1a): as first built, the tick-only test ticked with no game running and asserted one subscriber notification and one snapshot change. Since 12.1d every property run (tick-only included) goes through runProperty, which always sets startGame: true, so the tick-only test now ticks with the setup game running after generated initial goals; it still asserts the 12.1a liveness (one notification, one snapshot change), and the plan's TierChanged check is covered by `tier changes are issued`. Accepted; not rewritten.
 Correction (12.1c follow-up): the "small" dt class is 1..119998, not 1..120000, in the generator and the classifier, so the classes are disjoint (119999 and 120000 were reachable from small and hid a removed gap-1 or gap class).
 Correction (12.1d follow-up, Option A): every property run generates its initial goals from goalsArb (tiny class and plan class, weight 1 each) and dispatches them as a GoalsChanged to both engines before the operation list, compared like any other step and not counted in the event-type tally; reason: the default goals (240/120/10 minutes) let a multi-hour tick reach tier 2 and issue reminders, so M8 could not make tiers unreachable.
 Correction (12.1d, start-game setup): every property run adds one game and starts it right after the initial goals; both steps are compared like any operation and left out of the event-type tally. Reason: before it, tier 1 was reached in about 3% of runs (measured over 500 runs) and the unmutated `tier 1 is reached` guard was flaky.
@@ -237,3 +237,43 @@ M8b (12.1d): removing the multi-hour dt class is an equivalent mutant for `tier 
 Correction (12.1e, midnight guard): M9h (start at noon) measured 17/20 and 19/20 under the "any non-suspend crossing" definition (a step counted when any session was open on A, the local day changed and the step was not a suspend): about 90%, flaky around the 18-of-20 threshold because a later session can cross midnight by coincidence. The guard was then narrowed to the setup game's session (found by the setup game's id after the setup GameStarted, tracked by session id), still counting only non-suspend steps (an advance, a tick with dt <= 120000 ms, or the engine's first tick). Under the narrowed definition M9h fails 20/20 (19/20 on the first measurement), and the setup session spans midnight in 63/500 runs (12.6%; 68/500 on the first measurement).
 Measurement (12.1e, 500 runs of `P11 full mix: two engines agree`): a midnight-spanning session by the guard's definition in 84/500 runs (16.8%); a suspend gap (tick dt > 120000 ms) while a game runs in 151/500 runs (30.2%). No weight changed because of these numbers.
 Correction (12.1e, midnight guard, Option 2): the guard definition changed twice: (1) any day change during a step, (2) non-suspend steps while any session is open (M9h 17/20, then 19/20), (3) now: non-suspend steps while the setup session (opened by the setup game, tracked by session id; later sessions never count) is open. Under (3) M9h (start at noon) fails 19/20. Measurement under (3), 500 runs of `P11 full mix: two engines agree`: the setup session spans midnight in 68/500 runs (13.6%); a suspend gap (tick dt > 120000 ms) while a game runs in 158/500 runs (31.6%). No weight changed because of these numbers.
+
+## Results (Task 12.1)
+
+FAIL counts are transcribed from the sub-step report (the tool output of each sub-step's 20-run loop in the build session), except M14, which was run in the 12.1 follow-up. Each count is one sequential loop of 20 runs with the text reporter. M1 and M2 were measured on the 12.1a driver (tick-only, no setup game); later rows on the driver of their own sub-step.
+
+| Sub-step | Mutation or control | Test that catches it | FAIL / 20 (transcribed from the sub-step report) | Distinguishing value |
+|---|---|---|---|---|
+| 12.1a | M1: engine.ts tick returns [] | `P11 tick-only: two engines agree` | 20/20 | liveness: no subscriber notification occurred |
+| 12.1a | M2: B's clock gets dt + 1 ms | `P11 tick-only: two engines agree` | 20/20 | snapshot now 640920000 vs 640919999 |
+| 12.1b | M3: drop the GameRemoved generator | `driver generates all eight event types` | 20/20 | GameRemoved dispatched 0 times |
+| 12.1b | M4: activePackIds may be empty | `driver never produces an invalid event` | 20/20 | Warning INVALID_EVENT for an empty list |
+| 12.1b | M5: acknowledge an unknown id | `driver never produces an invalid event`; `P11 full mix: two engines agree` | 0/20; 0/20 (equivalent) | none: the engine ignores an unknown id without a warning |
+| 12.1c | M6: remove the gap+1 dt class | `dt classes all occur` | 20/20 | dt 120001 never occurs |
+| 12.1c | M6b: remove the gap-1 dt class | `dt classes all occur` | 20/20 (16/20 before the small class was made 1..119998) | dt 119999 never occurs |
+| 12.1c | M6c: remove the gap dt class | `dt classes all occur` | 20/20 | dt 120000 never occurs |
+| 12.1c | M7: 120 * 1000 to 120 * 60 | `dt classes all occur` | 20/20 | gap classes become 7199/7200/7201, so 119999/120000/120001 never occur |
+| 12.1c | M7b: remove the out-of-order generator | `out-of-order at occurs in a small fraction` | 20/20 | out-of-order count 0 |
+| 12.1c | M7c: out-of-order fraction 1/2 | `out-of-order at occurs in a small fraction` | 20/20 | fraction about 0.5, above 1/4 |
+| 12.1c | M7d: remove the advance operation | `advance operations occur` | 20/20 | longest advance 0 |
+| 12.1d | M8: every goals range 100000..100100 minutes | `tier 1 is reached`; `tier 2 is reached`; `reminders are issued` | 20/20; 20/20; 20/20 (after initial goals were generated; 20/16/15 before) | tier stays 0; ReminderIssued count 0 |
+| 12.1e | M8 | `tier changes are issued` | 20/20 | TierChanged count 0 |
+| 12.1d | M8b: remove the multi-hour dt class | `tier 2 is reached`; `dt classes all occur` | 0/20 (equivalent); 20/20 | no dt of 3600000 ms or more |
+| 12.1e | M9g: remove the over-gap dt classes (gap+1, multi-hour) | `suspend gap occurs while a game runs` | 20/20 | no tick dt > 120000 while a game runs |
+| 12.1e | M9h: start at noon | `midnight crossing occurs` | 20/20 (setup-session definition; 0/20, 17/20, 19/20 under earlier definitions, 19/20 on the first setup-session run) | the setup session never crosses a day boundary in a non-suspend step |
+| 12.1f | drop the GameStopped generator | `break lowers the tier` | 20/20 | no lowering TierChanged after a stop |
+| 12.1f | remove the stored-document comparison | `stored documents are compared` | 20/20 | the tampered run resolves instead of rejecting |
+| 12.1f | control: B's storage writes a changed document | `stored documents are compared` | 0/20 test failures (rejects every run) | B's stored string starts `{"tampered":true,` |
+| 12.1g | comparator checks only event-list lengths | `different event list is detected` | 20/20 | B returns [ReminderIssued, TierChanged], A [TierChanged, ReminderIssued] |
+| 12.1g | comparator checks only the final snapshot | `hidden call counter is detected` | 20/20 | B's ignoredReminders is +1 after tick 1, equal after tick 2 |
+| 12.1g | B never records its subscriber snapshots | `P11 full mix: two engines agree` | 20/20 | b.seen empty, a.seen not |
+| 12.1g | M9: module-level lastTickAt | `P11 full mix: two engines agree` | 20/20 | snapshots differ at now 604920000 |
+| 12.1g | M10: module-level reminder state | `P11 full mix: two engines agree` | 20/20 | B [TierChanged] vs A [TierChanged, ReminderIssued] |
+| 12.1g | M11: module-level lastTier | `P11 full mix: two engines agree` | 20/20 | B [] vs A [TierChanged] |
+| 12.1g | control: shared ids counter | `shared module-level id counter is detected` | 0/20 test failures (rejects every run) | A game id-1, B game id-2 |
+| 12.1g | control: hidden call counter | `hidden call counter is detected` | 0/20 test failures (rejects every run) | B's ignoredReminders + tick parity |
+| 12.1g | control: B's tick reverses its events | `different event list is detected` | 0/20 test failures (rejects every run) | same length, reversed order |
+| 12.1h | M12: drop the step index from the message | `divergence message names step and operation` | 20/20 | message lacks `step 1,` |
+| 12.1h | M13: drop the operation from the message | `divergence message names step and operation` | 20/20 | message lacks `operation {"kind":"GameAdded"}` |
+| follow-up | M14: module-level subscriber set in engine.ts | `P11 full mix: two engines agree` | 0/20 (survives, reported, not fixed) | survives in P11 by design (lockstep); caught by `a listener hears only the engine it subscribed to` in engine.subscribe.test.ts, 20/20 |
+

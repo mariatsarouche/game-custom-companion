@@ -302,7 +302,7 @@ async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promis
   if (options.initialGoals !== undefined) {
     // Not reported to observer.dispatched, so the event-type tally counts only the operation list.
     const event: EngineEvent = { type: 'GoalsChanged', goals: options.initialGoals };
-    await compare(`setup, operation ${JSON.stringify(event)}`, a.engine.dispatch(event), b.engine.dispatch(event));
+    await compare(`setup, operation ${JSON.stringify(event)}`, a.engine.dispatch(event), b.engine.dispatch(structuredClone(event)));
   }
   if (options.startGame === true) {
     // Setup as in the plan's 12.1a: GameAdded then GameStarted, resolved like any operation,
@@ -310,7 +310,7 @@ async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promis
     for (const setupOp of [{ kind: 'GameAdded' }, { kind: 'GameStarted', game: 0, lag: 0 }] as const) {
       const event = resolve(setupOp);
       if (event === null) throw new Error(`setup operation ${setupOp.kind} resolved to nothing`);
-      await compare(`setup, operation ${JSON.stringify(event)}`, a.engine.dispatch(event), b.engine.dispatch(event));
+      await compare(`setup, operation ${JSON.stringify(event)}`, a.engine.dispatch(event), b.engine.dispatch(structuredClone(event)));
       if (event.type === 'GameStarted') {
         // Found by the setup game's id, then tracked by session id.
         const opened = a.engine.getSnapshot().openSessions.find((x) => x.gameId === event.gameId);
@@ -342,7 +342,8 @@ async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promis
       if (event === null) continue;
       options.observer?.dispatched?.(event, a.clock.now());
       eventsA = a.engine.dispatch(event);
-      eventsB = b.engine.dispatch(event);
+      // B gets its own copy, so the engines never share an event, goals, settings or pack-id object.
+      eventsB = b.engine.dispatch(structuredClone(event));
     }
     if (op.kind === 'tick' || op.kind === 'advance') {
       // advance ticks at least once for any ms it accepts (generated ms is a positive integer).
