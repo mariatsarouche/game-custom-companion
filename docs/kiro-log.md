@@ -622,3 +622,37 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
 - State: Task 1 is ticked in `tasks.md`; Task 2 is not ticked yet. Untracked `src/ports/Notifier.ts`, `Platform.ts`, `ProcessWatcher.ts`, `Scheduler.ts`, `SoundPlayer.ts` exist (Task 3 work in progress, uncommitted).
 - Not tested: the deployed page renders the app (only the status code was checked); `build:web` was not re-run this turn; no test covers the new ESLint import ban.
 - Next: finish and verify Task 3 (ports and Platform types), then tick Task 2 after review.
+#### 2026-11-21 [Kiro IDE] platform-and-web-shell Tasks 4-6 (web adapters)
+- Commits since midnight: 9880f79 local time and id adapters (Task 6; `webLocalTime.ts`, `webIds.ts` plus tests). Earlier in the same stretch and not yet logged: f7014c2 demo clock with offset cap, advance and fail-soft read (Task 4); 284119e web storage adapter with in-memory fallback (Task 5). Docs: 0e97db3 plan for Tasks 4-9, 35e99aa decisions. HEAD 9880f79 is 3 commits ahead of origin/main (0e97db3).
+- Counts this turn: `tsc --noEmit` exit 0, `eslint .` exit 0, `npx vitest run` 552 tests passed (495 on Nov 20), 27 files passed and 1 file failed.
+- Failing file: `src/ui/throttle.test.ts` is untracked and reports "No test suite found". Untracked work in progress: `src/adapters/web/demoControls.ts`, `toastNotifier.ts`, `webProcessWatcher.ts`, and `src/ui/`. None of it is committed.
+- Surprise: the skill's `.kiro/skills/kirolog/scripts/log-stub.sh` path does not exist; the script is `scripts/log-stub.sh` (same as Nov 18). The stub prints a "Credits" or "Hours" placeholder in some versions; none was printed, and none is written here.
+- Not tested: untracked adapters and `src/ui/` (no passing tests yet); the deployed site was not re-checked this turn; Task 4-6 mutation results are not recorded here.
+- Next: finish Tasks 7-9 (watcher, notifier, demo controls, throttle), get `throttle.test.ts` a real suite, then run `npm run verify` clean.
+
+## 2026-11-20 (planning side, Kiro Web)
+
+### Spec 2 (platform-and-web-shell)
+- Drafted requirements, design and tasks here, then checked them with the verifier agent against the repo. Applied its findings: Scheduler port with four timer methods, `onTierChanged` on the shell, `DemoControls.clock` instead of `demo.advance`, `createDemoControls` (reset clears three keys), adapter-import lint rule scoped to `src/ui/**` and `src/ports/**`, Platform gains `localTime`, `ids` and optional `demo`.
+- Scope decisions: Vercel for hosting (GitHub Pages as fallback), `localStorage` storage with the demo clock offset saved under its own key, in-page toast as the notifier, fast-forward visible to visitors, mini game parked as the last optional task.
+- Task 1 (SPEC-aware `verify.sh`, adapter import ban), Task 2 (web-only build mode, `vercel.json`, live deploy) and Task 3 (ports and Platform types) are built, audited and committed. Task 2 is ticked. The live URL is in the Nov 20 entry above.
+- Tasks 4 to 6 built and committed: demo clock (4a to 4g), web storage (5a to 5f), local time and ids (6a to 6f). Plan: `docs/plans/task-4-9.md`. Count now 552 tests in 27 files (baseline 495).
+
+### Decisions made while building
+- Demo clock: saved offset capped at 10 years (`MAX_OFFSET_MS = 315360000000`), so `new Date(now + offset)` stays valid. A throwing `getItem` gives offset 0.
+- Web storage fallback: after a write failure the adapter keeps writing to memory, and `load()` reads memory first, then the store inside a try/catch (option A). `onFallback` is optional and fires once.
+- Time zone for `webLocalTime` tests: set in the test file through a typed `globalThis` cast, because `tsconfig.app.json` has no Node types. A guard test asserts the Helsinki offset.
+- Equivalent mutants recorded: `>= 0` to `> 0` and `isSafeInteger` to `isInteger` (demo clock), `if (fellBack) return` in `fall` (web storage), `setDate` to `setTime` and `setHours` variants (week start in Helsinki).
+- Plan arithmetic literal corrected: cap offset plus 1,000,000 ms is 315,361,000,000.
+
+### Process lessons
+- Empty test files fail `vitest run`. Create each test file right before its sub-step.
+- `/plan-finalize` runs in a fresh session and needs the `/task-plan` output pasted in.
+- A builder session wrote a decisions note into core-engine's `tasks.md`. Reverted, and the note moved to this spec's `tasks.md`. Prompts now say to write decisions only into the spec given.
+- `verify.sh` always exits 0. Read the three `exit=` lines.
+
+### Open
+- One unexplained failing test in one of about eight full runs, name not captured. A six-run loop to a file is queued.
+- Task 4.1 and Task 7.1 (property tests) are planned last in the batch. Ticks for Tasks 4 to 9 wait for one audit after Task 9.
+- Vercel Node version should be set to 22.x to match the local machine, and the live URL checked in a private window.
+- Spec 3 (theme-engine) not drafted yet. Fallback-ladder order in `scope.md` still undecided.
