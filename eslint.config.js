@@ -73,4 +73,18 @@ export default defineConfig([
       'no-restricted-syntax': 'off',
     },
   },  
+  // Layering: src/ui and src/ports never import adapters. Only src/app/* chooses adapters.
+  {
+    files: ['src/ui/**/*.{ts,tsx}', 'src/ports/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['**/adapters', '**/adapters/**'], message: 'src/ui and src/ports must not import adapters. Only src/app/* does.' },
+          ],
+        },
+      ],
+    },
+  },
 ])

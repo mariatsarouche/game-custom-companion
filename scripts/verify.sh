@@ -8,5 +8,5 @@ echo "== git diff --cached --stat =="; git diff --cached --stat
 echo "== typecheck =="; npm run typecheck --silent; echo "exit=$?"
 echo "== lint =="; npm run lint --silent; echo "exit=$?"
 echo "== tests =="; npx vitest run --reporter=dot 2>&1 | tail -n 8; echo "exit=${PIPESTATUS[0]}"
-echo "== task ticks =="; grep -nE '^\s*- \[[ x-]\]' .kiro/specs/core-engine/tasks.md
+echo "== task ticks (${SPEC:-core-engine}) =="; grep -nE '^\s*- \[[ x-]\]' ".kiro/specs/${SPEC:-core-engine}/tasks.md"
 echo "== last commits =="; git log --oneline -5
