@@ -150,10 +150,12 @@ stop and ask.
     tier 2, ignored 2.
   - [ ] 14.4 Item 5, break reset: Stop the game, fast-forward 15 min. Expect continuous 0, ignored 0, tier 1
     (today 180 of 240 is 75%, so daily pressure remains), and `TierChanged 2 to 1` in the log.
-  - [ ] 14.5 Item 7, toasts: start a game, fast-forward 90 min; a tier-1 toast shows. Press "I'm taking a break"
-    within 10 min; ignored stays 0. Fast-forward 90 min again with a new reminder, dismiss it, advance 15 min; ignored
-    is 1. Turn enabled off: the next reminder shows no toast but a `ReminderIssued` entry in the log. The muted check
-    is a unit test (W4) until spec 3.
+  - [ ] 14.5 Item 7, toasts: press Reset demo (before 19:00 local time), add a game, start it, fast-forward 90 min:
+    a tier-1 toast shows. Press "I'm taking a break" within 10 min (no further advance): the toast goes and ignored stays 0.
+    Fast-forward 30 min: a tier-2 toast shows. Dismiss it, fast-forward 15 min: ignored is 1.
+    Stop the game, fast-forward 15 min (a break), turn enabled off, start the game, fast-forward 2 min:
+    a ReminderIssued entry is in the log and no toast shows (a new run starts at tier 1 because today is already over 75%).
+    The muted check is a unit test (W4) until spec 3.
   - [ ] 14.6 Item 4, goals: set daily 60, continuous 30, break 5: values change. Set 0 or 1.5: rejected with a message and the previous values stay.
   - [ ] 14.7 Item 8, reload: add a game, set goals, Start it, fast-forward 30 min, reload the page. Expect games, goals,
     settings back, no game running, today about 30 (the time the page was closed is not counted), and the clock still ahead.
