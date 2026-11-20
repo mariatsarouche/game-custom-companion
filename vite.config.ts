@@ -2,14 +2,14 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react()],
-  build: {
-    rollupOptions: {
-      input: {
-        web: 'index.web.html',
-        desktop: 'index.desktop.html',
-      },
-    },
-  },  
+// `--mode web` builds only the web demo. Any other mode builds both entries.
+export default defineConfig(({ mode }) => {
+  const input: Record<string, string> =
+    mode === 'web'
+      ? { web: 'index.web.html' }
+      : { web: 'index.web.html', desktop: 'index.desktop.html' }
+  return {
+    plugins: [react()],
+    build: { rollupOptions: { input } },
+  }
 })
