@@ -95,14 +95,14 @@ stop and ask.
 
 - [ ] 10. Shell controller
   - `src/ui/shell.ts` as in design.md, built in three sub-steps.
-  - [ ] 10a Ticker, `route`, enabled and muted, log: ticker through the injected `Scheduler`; every `ReminderIssued`
+  - 10a Ticker, `route`, enabled and muted, log: ticker through the injected `Scheduler`; every `ReminderIssued`
     is logged before the enabled and muted checks. Unit tests with fake engine pieces and a fake scheduler: tick count
     every 1000 ms, event order, `enabled` false means no notifier call, `muted` true means no sound call, log entry
     present in both cases.
-  - [ ] 10b Equal-value skip, watcher wiring, `setGames`, `onTierChanged`: skipped equal dispatch for goals, settings
+  - 10b Equal-value skip, watcher wiring, `setGames`, `onTierChanged`: skipped equal dispatch for goals, settings
     and packs; watcher signals become dispatches; `setGames(activeGames)` after a games-list change; `onTierChanged`
     listeners are called and can unsubscribe.
-  - [ ] 10c `acknowledge`, `advance` via `demo.clock`, throw handling, `stop`: `acknowledge` dispatches the right event
+  - 10c `acknowledge`, `advance` via `demo.clock`, throw handling, `stop`: `acknowledge` dispatches the right event
     with `clock.now()`; `advance(ms)` calls core `advance(engine, demo.clock, ms)` and routes the returned events;
     a throwing notifier or sound player is caught and logged as a warning; `stop` clears the timer.
   - [ ] 10.1 Property test W4 (routing under any enabled and muted values, order preserved).
@@ -118,22 +118,22 @@ stop and ask.
   - _Requirements: R10.1-R10.3_
 
 - [ ] 12. Composition root, hook and app skeleton
-  - [ ] 12a Composition root, Platform, DemoControls wiring, `index.desktop.html`: move the entry to
+  - 12a Composition root, Platform, DemoControls wiring, `index.desktop.html`: move the entry to
     `src/app/main.web.tsx` (named exports, `await createEngine`, adapters built here only). Update `index.web.html`.
     Make `main.desktop.tsx` a compiling stub under `src/app/` for spec 5, and repoint `index.desktop.html` to
     `/src/app/main.desktop.tsx`.
-  - [ ] 12b `src/ui/useSnapshot.ts`: subscribe once, throttle 250 ms, immediate tier through `shell.onTierChanged`
+  - 12b `src/ui/useSnapshot.ts`: subscribe once, throttle 250 ms, immediate tier through `shell.onTierChanged`
     calling the throttle's `flush`, unsubscribe on unmount. Unit test for subscribe and unsubscribe if it can be done
     without a DOM library; otherwise manual (Task 14).
-  - [ ] 12c `src/ui/App.tsx` and `ToastHost.tsx` as named exports: App shows the tier name, tier badge, today and week
+  - 12c `src/ui/App.tsx` and `ToastHost.tsx` as named exports: App shows the tier name, tier badge, today and week
     minutes, and `ToastHost`. Delete template files that nothing imports (`App.css`, `src/assets/*`, template text).
   - _Requirements: R1.4, R2.1-R2.4, R6.1, R7.4_
 
 - [ ] 13. Developer panel
   - `src/ui/DevPanel.tsx` (collapsible, shown when `capabilities.demoControls`). It calls only `shell.advance` for fast-forward.
-  - [ ] 13a `src/ui/forms.ts` with tests: validation helpers (game form, goals form). Unit tests for the helpers only.
-  - [ ] 13b Games, start and stop, readouts: add and remove game, Start and Stop per game, readouts.
-  - [ ] 13c Goals, fast-forward, switches, log, reset, background-tab line: goals form, fast-forward 15 min, 1 h, 3 h,
+  - 13a `src/ui/forms.ts` with tests: validation helpers (game form, goals form). Unit tests for the helpers only.
+  - 13b Games, start and stop, readouts: add and remove game, Start and Stop per game, readouts.
+  - 13c Goals, fast-forward, switches, log, reset, background-tab line: goals form, fast-forward 15 min, 1 h, 3 h,
     enabled and muted switches, event and warning log, Reset demo, and the line "Ticking pauses in background tabs."
   - _Requirements: R1.4, R9.1-R9.8_
 
