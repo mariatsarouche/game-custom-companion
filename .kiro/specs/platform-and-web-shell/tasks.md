@@ -34,7 +34,7 @@ stop and ask.
   - Prove the rule once with a temporary bad import of an adapter in a file in `src/ui`, then remove it.
   - _Requirements: R1.3_
 
-- [ ] 2. Build target and bare deploy
+- [x] 2. Build target and bare deploy
   - `build:web` becomes `tsc -b && vite build --mode web`; in `vite.config.ts` use only `index.web.html` as input
     when `mode === 'web'`. Keep the two-input default for other modes.
   - Add `vercel.json` (build command, `dist`, rewrite `/` to `/index.web.html`).

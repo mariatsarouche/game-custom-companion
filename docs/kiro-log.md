@@ -615,3 +615,10 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
 - Surprise: the skill's script path `.kiro/skills/kirolog/scripts/log-stub.sh` does not exist; the script is `scripts/log-stub.sh`. `npm run verify` has no summary line, so I read the counts from its test section.
 - Not tested: no platform-and-web-shell code exists yet, only the spec; known gaps at core-v1 are listed in the commit c3e7b31 and dca9e3f tick notes (not re-read this turn).
 - Next: start platform-and-web-shell tasks (`/task-plan` for the first task).
+#### 2026-11-20 [Kiro IDE] platform-and-web-shell Tasks 1 and 2, first Vercel deploy
+- Commits (HEAD a3e383a = origin/main): bd928a4 SPEC-aware `scripts/verify.sh` and an ESLint ban on adapter imports in `src/ui` and `src/ports` (Task 1, +15/-1); ae3fdf8 tick Task 1 and record Tasks 1-3 decisions; 877c01c spec checkbox fixes, rewritten manual check 14.5, schedule; a3e383a web-only build mode and `vercel.json` (Task 2: `package.json`, `vite.config.ts`, `vercel.json`).
+- Deploy: `vercel.json` runs `npm run build:web` (`tsc -b && vite build --mode web`), serves `dist`, and rewrites `/` to `/index.web.html`. Live URL: https://game-custom-companion.vercel.app/ (HTTP 200 from curl this turn; page content not checked).
+- Counts this turn: `npm run verify` exit 0 for typecheck and lint, 23 files, 495 tests passed (same as Nov 18, no new tests; Tasks 1 and 2 are config only).
+- State: Task 1 is ticked in `tasks.md`; Task 2 is not ticked yet. Untracked `src/ports/Notifier.ts`, `Platform.ts`, `ProcessWatcher.ts`, `Scheduler.ts`, `SoundPlayer.ts` exist (Task 3 work in progress, uncommitted).
+- Not tested: the deployed page renders the app (only the status code was checked); `build:web` was not re-run this turn; no test covers the new ESLint import ban.
+- Next: finish and verify Task 3 (ports and Platform types), then tick Task 2 after review.
