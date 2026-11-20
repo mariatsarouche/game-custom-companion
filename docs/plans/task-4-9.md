@@ -39,7 +39,7 @@ Risks the builder must check and report, not work around:
 Run order (change 8): 4, 5, 6, 7, 8, 9 first; 4.1 and 7.1 last.
 
 ```
-4a 4b 4c 4d 4e 4f | 5a 5b 5c 5d 5e 5f | 6a 6b 6c 6d 6e 6f | 7a 7b 7c 7d | 8a 8b 8c 8d 8e 8f 8g | 9a 9b 9c 9d 9e 9f 9g | 4.1a 4.1b 4.1c | 7.1a 7.1b 7.1c
+4a 4b 4c 4d 4e 4f 4g | 5a 5b 5c 5d 5e 5f | 6a 6b 6c 6d 6e 6f | 7a 7b 7c 7d | 8a 8b 8c 8d 8e 8f 8g | 9a 9b 9c 9d 9e 9f 9g | 4.1a 4.1b 4.1c | 7.1a 7.1b 7.1c
 ```
 
 Letters are consecutive within each task. Cross-checks (read-only): 4.1c (also closes Task 4), 5f, 6f, 7.1c (also closes Task 7), 8g, 9g. Task 4 and Task 7 therefore have their cross-check after the property sub-steps. The plan's labels are unchanged, no relabelling.
@@ -170,7 +170,7 @@ Fixtures: `realNow` is a variable, starts 1_700_000_000_000.
 **4c saved-offset parsing and the cap.** R3.3 (saved offset restored), R3.4. Edit `demoClock.ts`, DC. Fixtures: real fixed at 1_000_000, key `'k'`.
 - AC1: DC "valid saved offset": saved `'5000'`, `now()` is 1_005_000.
 - AC2: DC "invalid saved offset gives 0" (`it.each`, 6 rows): `'abc'`, `'NaN'`, `'-1'`, `'1.5'`, `'Infinity'`, `'315360000001'` (cap + 1). Each: `now()` is 1_000_000. (`''` is not a row: `Number('')` is 0, same result either way.)
-- AC3: DC "boundary offsets accepted": saved `'315360000000'` (the cap), `now()` is 1_000_000 + 315_360_000_000 = 316_360_000_000; and saved `'0'` gives 1_000_000.
+- AC3: DC "boundary offsets accepted": saved `'315360000000'` (the cap), `now()` is 1_000_000 + 315_360_000_000 = 315_361_000_000; and saved `'0'` gives 1_000_000.
 - Mutations (exact edits):
   - `n >= 0` → `n > 0`: EQUIVALENT MUTANT (offset 0 either way). Recorded, not fixed (change 6).
   - remove `&& n >= 0`: AC2 row `'-1'`.
@@ -194,7 +194,7 @@ Fixtures: `realNow` is a variable, starts 1_700_000_000_000.
 
 **4e `advance` invalid, cap and throwing store.** R3.2, R3.4. Edit `demoClock.ts`, DC. Fixtures: real fixed at 1_000_000.
 - AC1: DC "advance ignores invalid values" (`it.each`, 6 rows): `0`, `-5`, `1.5`, `NaN`, `Infinity`, `-Infinity`. Each: no throw, `now()` is 1_000_000, `setItem` calls are exactly 0.
-- AC2: DC "advance respects the cap": store `{ gcc.offset: '315359999999' }` (cap - 1). `advance(1)`: `setItem` gets `['gcc.offset','315360000000']`, `now()` is 316_360_000_000. Then `advance(1)` again: no further `setItem`, `now()` unchanged. A fresh clock with empty store: `advance(315360000001)` and `advance(Number.MAX_SAFE_INTEGER)` leave `now()` at 1_000_000 with 0 `setItem` calls.
+- AC2: DC "advance respects the cap": store `{ gcc.offset: '315359999999' }` (cap - 1). `advance(1)`: `setItem` gets `['gcc.offset','315360000000']`, `now()` is 315_361_000_000. Then `advance(1)` again: no further `setItem`, `now()` unchanged. A fresh clock with empty store: `advance(315360000001)` and `advance(Number.MAX_SAFE_INTEGER)` leave `now()` at 1_000_000 with 0 `setItem` calls.
 - AC3: DC "throwing setItem is swallowed": `setItem` throws. `advance(1000)` does not throw, `now()` is 1_001_000; `advance(500)` gives 1_001_500.
 - Mutations (exact): `ms <= 0` → `ms < 0` (AC1 row `0`: `setItem` called once); remove `ms <= 0 ||` (AC1 row `-5`); remove `!Number.isInteger(ms) ||` (AC1 row `1.5`); `offsetMs + ms > MAX_OFFSET_MS` → `offsetMs + ms >= MAX_OFFSET_MS` (AC2: cap reached by `advance(1)` is refused); → `> MAX_OFFSET_MS + 1` (AC2: `advance(315360000001)` accepted); remove `|| offsetMs + ms > MAX_OFFSET_MS` (AC2); remove the `try`/`catch` (AC3 throws); move `offsetMs += ms` after `setItem` inside the `try` (AC3: `now()` stays 1_000_000); `advance` throws on invalid (AC1).
 - Count: +8 (6 + 1 + 1) → 24 / 517.
@@ -206,6 +206,11 @@ Fixtures: `realNow` constant 1_700_000_000_000; real `createEngine({ clock, rng:
 - AC3: DC "persistence call per step": `advance(..., 130_000)` gives `setItem` calls exactly `[['gcc.offset','120000'],['gcc.offset','130000']]`.
 - Mutations (source edits in `demoClock.ts`): `offsetMs += ms` → `offsetMs += 1` (AC1, AC3); `now: () => realNow() + offsetMs` → `now: () => realNow()` (AC1); remove `store.setItem` (AC3). Tick count is a core property (not mutable here); the wrong-clock case (a different clock object given to `advance` than to the engine) is covered by the fact that AC2's count comes from the same object that moved.
 - Count: +3 → 24 / 520.
+
+**4g unreadable store at startup (follow-up added after 4f).** R3.3, R4.3 (fail soft). Edit `demoClock.ts` and DC. The read of the saved offset (`store.getItem`) is wrapped in `try/catch`: if it throws, the offset is 0 and no error escapes `createDemoClock`.
+- AC1: DC "throwing getItem gives offset 0": a store whose `getItem` throws. `createDemoClock` does not throw and `now()` equals `realNow()` (1_000_000).
+- Mutation (exact): remove the `try/catch` around `parseOffset(store.getItem(key))` (AC1 fails with the thrown error).
+- Count: +1 → 24 / 521. Task 4 total after 4g: 26 new tests. Plan total becomes 605. The per-step "Count" lines of 5a onward and the 5a-9f running totals below still show the old numbers (each is 1 lower than the real count).
 
 ### Task 5: Web storage adapter (R4.1-R4.4). Units: none (strings).
 
@@ -234,12 +239,16 @@ Fixtures: `realNow` constant 1_700_000_000_000; real `createEngine({ clock, rng:
 - AC3: WS "onFallback only once": `getItem` and `setItem` both throw. `load()` then `save('v')` then `backup('b')`: `onFallback` called exactly once in total.
 - Mutations (exact): remove `if (fellBack) return;` in `fall` (AC3); `catch { fall(); }` → `catch (e) { throw e; }` (AC1, AC2); `memory.get(k) ?? null` → `null` in `read` (AC2); `onFallback?.()` → `onFallback?.('x')` (AC1); `fall()` never called (AC1).
 - Count: +3 → 25 / 530.
+- EQUIVALENT MUTANT, recorded and not fixed: remove `if (fellBack) return;` in `fall`. The outer `if (!fellBack)` in `read` and `write` already prevents a second call, so no test can tell the difference.
 
 **5e fallback lasts for the page load.** R4.3. Edit `webStorage.ts`, WS.
-- AC1: WS "no store calls after fallback": after one failure, further `load`, `save`, `backup` leave the store's call counts (`getItem`, `setItem`, `removeItem`) unchanged.
+- AC1: WS "no store calls after fallback": after a fallback there are no further `setItem` or `removeItem` calls, and no further `getItem` call after a `getItem` failure. After a `setItem` failure, `load` reads memory first and, if memory has no value for that key, reads the store inside a try/catch (null on throw).
 - AC2: WS "backup falls back": `setItem` throws on `backup('b')`: it resolves, `onFallback` called once; with `save('a')` done before, `load()` is `'a'` (the memory backup does not replace data).
 - AC3: WS "missing onFallback does not crash": no `onFallback` given, throwing store: `load()` resolves `null`.
 - Mutations (exact): `if (!fellBack)` → `if (true)` in `read` and `write` (AC1); `catch` in `backup` path rethrows (AC2); `memory.set(k, v)` always uses the data key in `backup` (AC2); `onFallback?.()` → `onFallback!()` (AC3 TypeError).
+- Added after the 5e decision (option A) and follow-ups: 5e has 4 tests (the 4th, "load after a setItem failure returns null if the store read throws", kills the mutant where the fall-through read rethrows), plus 2 follow-up tests: "save after a getItem failure is served from memory" (kills: load returns null when the read is broken before checking memory) and "custom keys are used and default keys are never touched" (kills: ignore the `keys` parameter and use `STORAGE_KEYS`). Net: +3 over the original 5e count.
+- EQUIVALENT MUTANT, recorded and not fixed: remove `if (fellBack) return;` in `fall` (same reason as 5d).
+- Accepted limitation (R4.3, "for this page load"): after a partial fallback (for example only `backup` fails), later saves stay in memory, and a reload returns the older stored value.
 - Count: +3 → 25 / 533.
 
 **5f cross-check, read-only.** R4.1-R4.4. Table of R4.1-R4.3 to test names; run `grep -rn "localStorage\|getItem\|setItem\|removeItem" src --include=*.ts --include=*.tsx` and list every non-test hit (R4.4). Allowed hits: `webStorage.ts`, `demoClock.ts`, `demoControls.ts` (OQ3), `keyValueStore.ts`. Paste raw `npm run verify`. Count: 25 / 533.
@@ -451,9 +460,9 @@ Fake scheduler as in Task 7. Operations: `fc.array(fc.oneof({weight:3, arbitrary
 
 ### Arithmetic check (running total)
 
-495 -> 4b 498 -> 4c 506 -> 4d 509 -> 4e 517 -> 4f 520 -> 5a 522 -> 5b 524 -> 5c 527 -> 5d 530 -> 5e 533 -> 6a 537 -> 6b 540 -> 6c 543 -> 6d 545 -> 6e 548 -> 7a 550 -> 7b 553 -> 7c 556 -> 7d 559 -> 8a 562 -> 8b 565 -> 8c 568 -> 8d 570 -> 8e 573 -> 8f 576 -> 9a 578 -> 9b 580 -> 9c 583 -> 9d 586 -> 9e 589 -> 9f 592 -> 4.1a 595 -> 4.1b 598 -> 7.1a 601 -> 7.1b 604.
+495 -> 4b 498 -> 4c 506 -> 4d 509 -> 4e 517 -> 4f 520 -> 4g 521 -> 5a 523 -> 5b 525 -> 5c 528 -> 5d 531 -> 5e 537 -> 6a 541 -> 6b 544 -> 6c 547 -> 6d 549 -> 6e 552 -> 7a 554 -> 7b 557 -> 7c 560 -> 7d 563 -> 8a 566 -> 8b 569 -> 8c 572 -> 8d 574 -> 8e 577 -> 8f 580 -> 9a 582 -> 9b 584 -> 9c 587 -> 9d 590 -> 9e 593 -> 9f 596 -> 4.1a 599 -> 4.1b 602 -> 7.1a 605 -> 7.1b 608.
 Files: 23 + 11 new test files (DC, WS, LT, ID, TH, TS, TN, PW, DCT, DCP, THP) = 34.
-Increments per task: Task 4 = 3+8+3+8+3 = 25 (4a adds 0); Task 5 = 2+2+3+3+3 = 13; Task 6 = 4+3+3+2+3 = 15; Task 7 = 2+3+3+3 = 11; Task 8 = 3+3+3+2+3+3 = 17; Task 9 = 2+2+3+3+3+3 = 16; Tasks 4.1 and 7.1 = 3+3+3+3 = 12. Sum 25+13+15+11+17+16+12 = 109; 495 + 109 = 604. Matches the running total.
+Increments per task: Task 4 = 3+8+3+8+3+1 = 26 (4a adds 0); Task 5 = 2+2+3+3+4+2 = 16 (5e has 4 tests, plus 2 follow-up tests); Task 6 = 4+3+3+2+3 = 15; Task 7 = 2+3+3+3 = 11; Task 8 = 3+3+3+2+3+3 = 17; Task 9 = 2+2+3+3+3+3 = 16; Tasks 4.1 and 7.1 = 3+3+3+3 = 12. Sum 26+16+15+11+17+16+12 = 113; 495 + 113 = 608. Matches the running total.
 
 ---
 
