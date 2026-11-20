@@ -20,7 +20,7 @@ src/
     themes.ts           theme-pack zod schemas, loading, fallbacks (pure)
     lines.ts            line picker: character fragment x tier severity template, placeholders, no-repeat
   ports/                interfaces only
-    Storage.ts, ProcessWatcher.ts, Notifier.ts, SoundPlayer.ts, Platform.ts
+    Storage.ts, ProcessWatcher.ts, Notifier.ts, SoundPlayer.ts, Scheduler.ts, Platform.ts
   adapters/
     web/                localStorage storage, fake ProcessWatcher, in-page notifier, WebAudio sound
     electron/           renderer-side clients for IPC (storage, watcher, notifier)
