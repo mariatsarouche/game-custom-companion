@@ -67,7 +67,7 @@ Until spec 3 and 4 land, the toast shows plain text ("Tier N reminder") and the 
 
 1. THE SYSTEM SHALL provide a demo clock whose `now()` returns the injected real time plus `offsetMs`.
 2. WHEN `advance(ms)` is called with a positive integer THE SYSTEM SHALL add `ms` to the offset and save the offset under its own storage key.
-3. WHEN the saved offset is missing, not an integer, or negative THE SYSTEM SHALL use 0 (fail soft).
+3. WHEN the saved offset is missing, not an integer, negative, or larger than 10 years (315360000000 ms) THE SYSTEM SHALL use 0 (fail soft).
 4. THE SYSTEM SHALL work with `advance(engine, clock, ms)` from the core, using the same clock object that was given to `createEngine`.
 5. WHEN the user presses "Reset demo" THE SYSTEM SHALL clear the saved offset and the saved document, then reload the page state.
 
@@ -79,7 +79,7 @@ Until spec 3 and 4 land, the toast shows plain text ("Tier N reminder") and the 
 1. THE SYSTEM SHALL implement the `Storage` port on top of an injected key-value store (`localStorage` in the browser), with `load`, `save` and `backup` using distinct keys.
 2. WHEN nothing has been saved THE SYSTEM SHALL return `null` from `load`.
 3. IF the key-value store throws (disabled, private mode, quota) THEN THE SYSTEM SHALL fall back to an in-memory store for this page load and show one dev-panel warning, and SHALL NOT crash.
-4. THE SYSTEM SHALL NOT read or write storage outside this adapter.
+4. THE SYSTEM SHALL NOT read or write storage outside the web storage adapter, the demo clock and the demo controls.
 
 **Check:** auto (round trip, missing key, throwing store falls back, backup key is separate).
 

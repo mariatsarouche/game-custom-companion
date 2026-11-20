@@ -70,19 +70,21 @@ extends the shape in `structure.md`; update that file in the same task. `demo` e
 ## Web adapters
 ### DemoClock (`demoClock.ts`)
 ```ts
-createDemoClock({ realNow: () => Ms, store: KeyValueStore, key: string }): Clock & { advance(ms): void; reset(): void }
+createDemoClock({ realNow: () => Ms, store: KeyValueStore, key?: string }): AdvanceableClock
+const MAX_OFFSET_MS = 315360000000;  // 10 years
+const OFFSET_KEY = 'gcc.offset';
 ```
 - `now() = realNow() + offsetMs`. `realNow` must be non-decreasing.
 - `advance(ms)`: if `ms` is a positive integer, `offsetMs += ms` and write the offset to `store` under `key`.
   Otherwise do nothing. (It does not throw, unlike `SimulatedClock`: a bad value must not crash the page.)
-- On creation: read the key. The parser is `Number(value)`, accepted only if `Number.isSafeInteger` and `>= 0`;
+- On creation: read the key. The parser is `Number(value)`, accepted only if `Number.isSafeInteger`, `>= 0` and `<= MAX_OFFSET_MS`;
   anything else (missing, non-integer, negative, NaN) gives 0.
 - It satisfies the core's `AdvanceableClock`. The same object goes to `createEngine` and to `advance()`.
 - `advance` from the core calls `clock.advance` in steps of at most 120 s, so a 3-hour jump writes about
   90 small values. This is acceptable.
 
 ### Web storage (`webStorage.ts`)
-`createWebStorage(store: KeyValueStore, keys)` implements `Storage` with keys `gcc.data`, `gcc.backup`.
+`createWebStorage({ store, keys?, onFallback? })` implements `Storage`. `keys` defaults to `STORAGE_KEYS` (`gcc.data`, `gcc.backup`).
 `KeyValueStore` (in `src/adapters/web/keyValueStore.ts`) is `{ getItem(k): string | null; setItem(k, v): void; removeItem(k): void }`, which
 `localStorage` satisfies. If any call throws, the adapter switches to an in-memory map for the rest of the
 page load and reports once through an injected `onFallback` callback (shown as a dev-panel warning).
@@ -92,7 +94,7 @@ Only this adapter and the demo clock touch the key-value store.
 - `webLocalTime.ts`: `LocalTime` from `Date` and the browser time zone. `dayStart` is local midnight;
   `weekStart` is the Monday 00:00 local on or before `t`. (Adapters may use `Date`; the lint ban applies
   to `src/core` only.)
-- `webIds.ts` (see R2.5): `ids()` returns `crypto.randomUUID()`, falling back to a time-and-counter string if it is
+- `webIds.ts` (see R2.5): `createWebIds({ randomUUID?, now?, random? })` returns an `ids()` that returns `crypto.randomUUID()`, falling back to a time-and-counter string if it is
   missing. A per-load counter alone would collide with saved ids after a reload (`ID_COLLISION`).
 - `toastNotifier.ts`: `createToastNotifier(store: ToastStore): Notifier`. It adds a toast to the model; the toast id equals `reminderId`.
 - `noopSound.ts`: `SoundPlayer` that does nothing, until spec 3 supplies WebAudio.
@@ -137,7 +139,7 @@ interface Shell {
 ## Throttled snapshot (`throttle.ts`, `useSnapshot.ts`)
 - `createThrottle(fn, ms, scheduler)` uses the `Scheduler` port's `setTimeout` and `clearTimeout`. The first call
   delivers at once. During the window it keeps the latest argument and delivers it when the timer fires.
-  `flush()` delivers the pending argument now.
+  `createThrottle` returns `{ call, flush }`; `flush()` delivers the pending argument now.
 - `useSnapshot(engine, scheduler)` subscribes once in an effect, stores the throttled snapshot in React
   state and unsubscribes on unmount. The hook calls the throttle's `flush()` from `shell.onTierChanged`, so the tier appears at once.
 

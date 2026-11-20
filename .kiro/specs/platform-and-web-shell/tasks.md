@@ -121,12 +121,13 @@ stop and ask.
   - 12a Composition root, Platform, DemoControls wiring, `index.desktop.html`: move the entry to
     `src/app/main.web.tsx` (named exports, `await createEngine`, adapters built here only). Update `index.web.html`.
     Make `main.desktop.tsx` a compiling stub under `src/app/` for spec 5, and repoint `index.desktop.html` to
-    `/src/app/main.desktop.tsx`.
+    `/src/app/main.desktop.tsx`. `capabilities.realProcessDetection` is false (R8.4); call `setGames` with the
+    loaded games at startup.
   - 12b `src/ui/useSnapshot.ts`: subscribe once, throttle 250 ms, immediate tier through `shell.onTierChanged`
     calling the throttle's `flush`, unsubscribe on unmount. Unit test for subscribe and unsubscribe if it can be done
     without a DOM library; otherwise manual (Task 14).
   - 12c `src/ui/App.tsx` and `ToastHost.tsx` as named exports: App shows the tier name, tier badge, today and week
-    minutes, and `ToastHost`. Delete template files that nothing imports (`App.css`, `src/assets/*`, template text).
+    minutes, and `ToastHost`; the toast button calls `shell.acknowledge` and then the toast store's `acknowledged`. Delete template files that nothing imports (`App.css`, `src/assets/*`, template text).
   - _Requirements: R1.4, R2.1-R2.4, R6.1, R7.4_
 
 - [ ] 13. Developer panel
