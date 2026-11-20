@@ -26,7 +26,7 @@ stop and ask.
 
 ## Tasks
 
-- [ ] 1. Tooling prep
+- [x] 1. Tooling prep
   - Change `scripts/verify.sh` so the task-ticks section reads `${SPEC:-core-engine}` (default keeps spec 1 working);
     run it as `SPEC=platform-and-web-shell npm run verify`.
   - Add an ESLint block in `eslint.config.js`: files in `src/ui/**` and `src/ports/**` may not import `**/adapters/**`
@@ -184,3 +184,5 @@ stop and ask.
 - Background tabs: browsers slow timers, the engine reads a gap above 120 s as a suspend, and the open session closes.
   Documented in the dev panel; record the video with the tab in front.
 - Schedule target: Tasks 1 to 3 on Nov 18, 4 to 11 by Nov 19, 12 to 16 by Nov 20 to 21. Spec 3 can run in parallel.
+
+Tasks 1-3 decisions: Q1: a fourth port `Scheduler` (setInterval, clearInterval, setTimeout, clearTimeout; handles typed `unknown`) lives in `src/ports/Scheduler.ts`; `Platform` does not use it. Q3: the 1b lint check runs only `npx eslint` on the temp files, never typecheck; the user deletes the temp files and 1b must show them gone before 1c. Q4: the user edits R1.1, R1.2 and the Glossary "Platform" entry in requirements.md, not the builder. Q5: no criterion for a bad `SPEC` value in verify.sh. Task 3 is types only with no runtime test; each criterion is checked by typecheck, lint or grep. Task 2 covers code and config only; the Vercel connection, the deploy and logging the URL are manual and the user's.
