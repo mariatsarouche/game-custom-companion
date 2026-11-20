@@ -42,7 +42,7 @@ stop and ask.
     Decision date: if Vercel does not work by Nov 20, switch to GitHub Pages (design.md, Build and deploy).
   - _Requirements: R11.1, R11.2_
 
-- [ ] 3. Ports and Platform types
+- [x] 3. Ports and Platform types
   - Add `src/ports/ProcessWatcher.ts`, `Notifier.ts`, `SoundPlayer.ts`, `Scheduler.ts`, `Platform.ts` exactly as in design.md
     (including `GameSignal`, `ReminderNotification`, `DemoControls`, `localTime`, `ids`).
   - `src/ports/Scheduler.ts` declares `setInterval`, `clearInterval`, `setTimeout`, `clearTimeout`; timer handles are `unknown`.
