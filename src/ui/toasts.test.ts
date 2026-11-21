@@ -97,3 +97,73 @@ describe('createToastStore dismiss', () => {
     expect(store.list()).toEqual([]);
   });
 });
+
+describe('createToastStore acknowledged', () => {
+  const note = (reminderId: string) => ({ reminderId, tier: 0 as const, at: 1, gameNames: ['G'] });
+  const ids = (store: ReturnType<typeof createToastStore>) => store.list().map((t) => t.id);
+
+  it('acknowledged removes', () => {
+    const store = createToastStore();
+    store.add(note('r1'));
+    store.add(note('r2'));
+    store.acknowledged('r1');
+    expect(ids(store)).toEqual(['r2']);
+  });
+
+  it('acknowledged unknown id', () => {
+    const store = createToastStore();
+    store.add(note('r1'));
+    store.add(note('r2'));
+    expect(() => store.acknowledged('zz')).not.toThrow();
+    expect(ids(store)).toEqual(['r1', 'r2']);
+  });
+});
+
+describe('createToastStore subscribe', () => {
+  const note = (reminderId: string) => ({ reminderId, tier: 0 as const, at: 1, gameNames: ['G'] });
+
+  it('subscribe notified', () => {
+    const store = createToastStore();
+    let calls = 0;
+    store.subscribe(() => {
+      calls += 1;
+    });
+    store.add(note('r1'));
+    expect(calls).toBe(1);
+    store.add(note('r2'));
+    expect(calls).toBe(2);
+    store.dismiss('r1');
+    expect(calls).toBe(3);
+    store.acknowledged('r2');
+    expect(calls).toBe(4);
+  });
+
+  it('unsubscribe stops', () => {
+    const store = createToastStore();
+    let a = 0;
+    let b = 0;
+    const unsubscribeA = store.subscribe(() => {
+      a += 1;
+    });
+    store.subscribe(() => {
+      b += 1;
+    });
+    unsubscribeA();
+    store.add(note('r1'));
+    expect(a).toBe(0);
+    expect(b).toBe(1);
+  });
+
+  it('no notify on no-op', () => {
+    const store = createToastStore();
+    store.add(note('r1'));
+    let calls = 0;
+    store.subscribe(() => {
+      calls += 1;
+    });
+    store.dismiss('zz');
+    store.acknowledged('zz');
+    store.add(note('r1'));
+    expect(calls).toBe(0);
+  });
+});

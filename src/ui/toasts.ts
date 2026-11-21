@@ -22,21 +22,35 @@ function copy(t: Toast): Toast {
 
 export function createToastStore(): ToastStore {
   let toasts: Toast[] = [];
+  const listeners = new Set<{ fn: () => void }>();
+
+  function notify(): void {
+    for (const l of [...listeners]) l.fn();
+  }
+
   return {
     add(n) {
       if (toasts.some((t) => t.id === n.reminderId)) return;
       toasts.push({ id: n.reminderId, tier: n.tier, at: n.at, gameNames: [...n.gameNames] });
+      notify();
     },
     list: () => toasts.map(copy),
     dismiss(id) {
+      if (!toasts.some((t) => t.id === id)) return;
       toasts = toasts.filter((t) => t.id !== id);
+      notify();
     },
-    acknowledged() {
-      // implemented in 8d
+    acknowledged(id) {
+      if (!toasts.some((t) => t.id === id)) return;
+      toasts = toasts.filter((t) => t.id !== id);
+      notify();
     },
-    subscribe() {
-      // implemented in 8e
-      return () => undefined;
+    subscribe(listener) {
+      const entry = { fn: listener };
+      listeners.add(entry);
+      return () => {
+        listeners.delete(entry);
+      };
     },
   };
 }
