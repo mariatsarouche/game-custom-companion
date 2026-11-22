@@ -50,41 +50,41 @@ stop and ask.
   - Types only. No runtime test, by decision (as in core-engine 11a). Checked by typecheck, lint and grep.
   - _Requirements: R1.1, R1.2_
 
-- [ ] 4. Demo clock
+- [x] 4. Demo clock
   - `src/adapters/web/demoClock.ts` as in design.md. Bad, missing or negative saved offset gives 0; `advance` with
     a non-positive-integer does nothing and never throws.
   - Unit tests: offset arithmetic, invalid saved value, persistence call, `advance(engine, clock, ms)` from the core
     ends at the target time with the engine's tick count as expected.
-  - [ ] 4.1 Property tests W1 (never decreases, equals real plus sum) and W2 (a new clock from the same store has the same offset).
+  - [x] 4.1 Property tests W1 (never decreases, equals real plus sum) and W2 (a new clock from the same store has the same offset).
     Guards and mutations per workflow.md; detection 18 of 20.
   - _Requirements: R3.1-R3.4_
 
-- [ ] 5. Web storage adapter
+- [x] 5. Web storage adapter
   - `src/adapters/web/webStorage.ts` with an injected `KeyValueStore`, keys `gcc.data` and `gcc.backup`, and the
     in-memory fallback with one `onFallback` call.
   - Unit tests: round trip, missing key returns null, throwing store falls back once, backup uses its own key.
   - _Requirements: R4.1-R4.4_
 
-- [ ] 6. Local time and ids
+- [x] 6. Local time and ids
   - `webLocalTime.ts` (local midnight; Monday week start) and `webIds.ts` (`crypto.randomUUID` with a fallback).
   - Unit tests with fixed dates: midnight, Sunday to Monday, and a date near a daylight-saving change
     if the test runner's time zone allows it (otherwise inject the offset function and test the arithmetic).
   - Ids: two calls differ; the fallback path differs across calls.
   - _Requirements: R2.1, R2.5, R4.4_
 
-- [ ] 7. Throttle
+- [x] 7. Throttle
   - `src/ui/throttle.ts`: `createThrottle(fn, ms, scheduler)` with `flush()`.
   - Unit tests with a fake scheduler: burst, trailing call with the latest argument, flush.
-  - [ ] 7.1 Property test W3 (at most one delivery per window; the last argument is delivered).
+  - [x] 7.1 Property test W3 (at most one delivery per window; the last argument is delivered).
     Guards and mutations per workflow.md; detection 18 of 20.
   - _Requirements: R6.2, R6.3_
 
-- [ ] 8. Toast model and notifier
+- [x] 8. Toast model and notifier
   - `src/ui/toasts.ts` (pure store) and `src/adapters/web/toastNotifier.ts`.
   - Unit tests: add, issue-order stacking, dismiss removes without any acknowledgment call, acknowledge removes.
   - _Requirements: R7.1, R7.3, R7.5_
 
-- [ ] 9. Web process watcher
+- [x] 9. Web process watcher
   - `src/adapters/web/webProcessWatcher.ts`: listeners, `setGames`, `startGame`, `stopGame` emitting signals with
     `at = clock.now()`.
   - Unit tests: signals sent on start and stop, unsubscribe works, starting twice and stopping a stopped game send
@@ -192,3 +192,5 @@ Tasks 1-3 decisions: Q1: a fourth port `Scheduler` (setInterval, clearInterval, 
 
 Tasks 4-9 decisions: OQ1 4a creates keyValueStore.ts (type only). OQ2 the demo clock has no reset(); its type is AdvanceableClock. OQ3 demoControls may call store.removeItem for the three keys. OQ4 the saved offset is parsed with Number(), accepted only if safe integer, >= 0 and <= MAX_OFFSET_MS = 315360000000 (demoClock.ts); OFFSET_KEY = 'gcc.offset' is exported from demoClock.ts and STORAGE_KEYS = { data: 'gcc.data', backup: 'gcc.backup' } from webStorage.ts. advance ignores a value that would pass the cap, with no setItem. OQ5 a throwing setItem is swallowed and the offset updates in memory. OQ6 a second backup overwrites the first. OQ7 onFallback is optional and called once with no arguments. OQ8 webLocalTime tests pin process.env.TZ = 'Europe/Helsinki' (guard test: new Date(2026, 6, 1).getTimezoneOffset() is -180); the factory takes no parameters; DST tests use 2026-03-29 and 2026-10-25. OQ9 createWebIds({ randomUUID?, now?, random? }). OQ10 the fallback id has an injected random part. OQ11 createThrottle returns { call, flush }. OQ12 a trailing delivery starts a new window. OQ13 ToastStore.list() returns a new array of copies, subscribe returns an unsubscribe function, a no-op dismiss does not notify. OQ14 a duplicate reminderId is ignored. OQ15 Task 8 tests only that the store has no dispatch dependency; the dismiss-sends-no-ack check belongs to 10c. OQ16 the adapter may import the ToastStore type from src/ui/toasts.ts. OQ17 createWebProcessWatcher({ clock }) returns ProcessWatcher & { startGame, stopGame }; createDemoControls({ clock, watcher, store, keys: { data, backup, offset }, reload }). OQ18 startGame for an id not in the list is ignored; removing a running game from the list does not stop it; the shell calls setGames at startup. OQ19 Task 12a covers R8.4, by grep.
 Task 10c must test: dismiss dispatches no ReminderAcknowledged. Task 12a must test (grep): capabilities.realProcessDetection is false, and setGames is called with the loaded games at startup. Task 12 must wire: webStorage onFallback to the log (dev-panel warning), and createWebIds with crypto.randomUUID bound (see ASSUMPTION A1).
+
+Task 7 known limit: if the delivered function throws during a trailing delivery, the throttle keeps the fired timer handle and defers every later call. Accepted for v1: the delivered function is a React state setter, and Task 10c catches throwing notifier and sound calls. A try/finally around the delivery in onFire is the fix if it is ever needed.
