@@ -219,3 +219,32 @@ Task 10 known limits: a tier listener that throws aborts the rest of that route
 call and the syncGames after it; the only listener (the snapshot hook's flush)
 calls a state setter, so it is accepted for v1. Only goals, settings and packs
 are skipped as duplicates (R5.5); every other event is always forwarded.
+
+Tasks 12-13 decisions: the plan is docs/plans/task-12-13.md. Labels are 12a-12s and 13a-13j
+in execution order (pure pieces, then App, then the root; Task 13 follows Task 12). 12s and
+13j are read-only cross-checks. OQ1 relabel accepted. OQ2 useSnapshot(engine, shell,
+scheduler); App({ platform, shell, engine, scheduler, toasts, log }); named exports. OQ3
+src/ui/logStore.ts, a pure LogSink store with list() and subscribe(), capped at 200 entries
+(oldest dropped). OQ4 format.ts (tierName and one floorMinutes helper), toastActions.ts,
+connectSnapshot in useSnapshot.ts, FAST_FORWARD_STEPS (15 min, 1 h, 3 h in ms) in forms.ts;
+each pure function has unit tests and named mutations. OQ5 onFallback appends Warning
+STORAGE_FALLBACK with the message "browser storage unavailable; using memory for this page
+load". OQ6 PLACEHOLDER_PACK_ID = 'placeholder'. OQ7 forms reuse the core validators (addGame,
+validateGoals); the game form trims name and executable and requires both; goal fields accept
+only /^\d+$/ after trim. OQ8 src/adapters/web/webScheduler.ts with a test, timer functions
+injected. OQ9 the user deletes the template files and runs git mv for the two entries;
+src/index.css stays as a minimal reset; src/app/main.desktop.tsx is a comment plus export {}.
+OQ10 the toast shows the tier name (R7.1). OQ11 src/app/buildWebApp.ts, tested, holds all
+wiring; main.web.tsx only renders. OQ12 App renders DevPanel only when
+capabilities.demoControls and platform.demo exist; DevPanel takes demo as a required prop.
+No jsdom and no component tests; every grep-only or manual-only criterion has a named
+mutation and a Task 14 check number. A1 confirmed: the root passes
+globalThis.crypto?.randomUUID?.bind(globalThis.crypto). buildWebApp calls createDemoClock
+exactly once and passes that object to createEngine, platform.clock and createDemoControls;
+tests 12k AC1 and 12m AC2 check it. Minutes are floored only by floorMinutes, used by App
+and DevPanel.
+
+Task 14 must check: 14.1 after the empty-name add the log shows no INVALID_EVENT; a name typed
+as " Test " (spaces) shows as "Test"; pressing Remove on "Test" drops it from the list. 14.3
+the tier-1 toast is listed before the tier-2 toast (R7.5). 14.6 after the rejected values 0
+and 1.5 the log shows no INVALID_GOALS warning.
