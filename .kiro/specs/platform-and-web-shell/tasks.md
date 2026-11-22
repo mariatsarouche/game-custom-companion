@@ -93,13 +93,13 @@ stop and ask.
     Unit tests: `reset()` clears three keys (`gcc.data`, `gcc.backup`, the offset key) and calls `reload` once.
   - _Requirements: R3.5, R8.1, R8.2, R8.4_
 
-- [ ] 10. Shell controller
+- [x] 10. Shell controller
   - `src/ui/shell.ts` as in design.md, built in three sub-steps.
   - Sub-steps 10a to 10l are in docs/plans/task-10-11.md (old 10a = 10a-10c, old 10b = 10d-10h, old 10c = 10i-10k, 10l = cross-check)
   - [-] 10.1 parked: routing is covered by 10b and 10c unit tests. Not built.
   - _Requirements: R5.1-R5.6, R7.2_
 
-- [ ] 11. Integration test
+- [x] 11. Integration test
   - Integration tests 11a to 11c in src/app/web.integration.test.ts.
   - The test lives in `src/app/`.
   - One test with the real engine, web storage on a fake key-value store and the demo clock: add a game, start it,
@@ -214,3 +214,8 @@ OQ13 11a includes active pack ids and the clock offset.
 the real checks are Task 12c (toast button wiring) and manual 14.5.
 The throwing-notifier and throwing-sound catch is 10k.
 The fake engine in tests provides config {maxTickGapSeconds: 120, ackWindowMinutes: 10}.
+
+Task 10 known limits: a tier listener that throws aborts the rest of that route
+call and the syncGames after it; the only listener (the snapshot hook's flush)
+calls a state setter, so it is accepted for v1. Only goals, settings and packs
+are skipped as duplicates (R5.5); every other event is always forwarded.
