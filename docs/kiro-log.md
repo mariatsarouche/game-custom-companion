@@ -630,6 +630,14 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
 - Not tested: untracked adapters and `src/ui/` (no passing tests yet); the deployed site was not re-checked this turn; Task 4-6 mutation results are not recorded here.
 - Next: finish Tasks 7-9 (watcher, notifier, demo controls, throttle), get `throttle.test.ts` a real suite, then run `npm run verify` clean.
 
+#### 2026-11-22 [Kiro IDE] platform-and-web-shell Tasks 4.1, 7-11 (committed; Tasks 4-11 ticked)
+- Commits: 4eb441b demo clock properties W1, W2 (Task 4.1); 70f2353 throttle with trailing delivery and flush (Task 7); a40e8ad toast store (Task 8, 8a-8e); dbfc31c toast notifier adapter (8f); ddd9df6 process watcher and demo controls (Task 9); 310f01f throttle properties W3 (Task 7.1); 1c06134 shell controller (Task 10); c6d2253 integration tests for reload, sessions and corrupt data (Task 11). Docs: 493e9bd plan for Tasks 10-11; 56cfadd and fced705 tick Tasks 4-9 and 10-11. HEAD fced705 is ahead of origin/main (0e97db3).
+- Counts this turn: `npm run verify` typecheck exit 0, lint exit 0, tests exit 0, 36 files and 650 tests passed (552 on Nov 21).
+- Decisions: the plan for Tasks 12-13 is `docs/plans/task-12-13.md`, with OQ1-OQ12 answers recorded in `tasks.md` (uncommitted edit, +29 lines). They include no jsdom and no component tests, `buildWebApp.ts` holding all wiring, a 200-entry log store, and a storage-fallback warning.
+- Surprise: the skill path `.kiro/skills/kirolog/scripts/log-stub.sh` does not exist; the script is `scripts/log-stub.sh` (same as Nov 21).
+- Not tested: no component or browser test covers the UI yet (Tasks 12-13 not built); the live deploy was not re-checked.
+- Next: commit the Tasks 12-13 decisions, then build Task 12 (pure UI pieces, then App), then Task 13.
+
 ## 2026-11-20 (planning side, Kiro Web)
 
 ### Spec 2 (platform-and-web-shell)
@@ -656,3 +664,12 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
 - Task 4.1 and Task 7.1 (property tests) are planned last in the batch. Ticks for Tasks 4 to 9 wait for one audit after Task 9.
 - Vercel Node version should be set to 22.x to match the local machine, and the live URL checked in a private window.
 - Spec 3 (theme-engine) not drafted yet. Fallback-ladder order in `scope.md` still undecided.
+
+## 2026-11-22 (planning side, Kiro Web)
+- Tasks 4 to 9 of platform-and-web-shell built, audited and ticked (608 tests).
+- Task 10 (shell) and Task 11 (integration tests) built, audited and ticked (650 tests).
+- Task 10.1 (W4) parked. Known limits recorded in tasks.md (tier listener throw, advance snapshot).
+- Tasks 12 and 13 planned and finalized: docs/plans/task-12-13.md, 29 sub-steps.
+- Decisions: tested buildWebApp factory, one shared demo clock, no jsdom, lazy localStorage.
+- Process: long pasted lines lose characters; heredoc lines are kept under 100 characters.
+- Next: build Tasks 12 and 13, audit, then the Task 14 manual checks.
