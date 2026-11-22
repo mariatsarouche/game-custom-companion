@@ -87,7 +87,7 @@ Until spec 3 and 4 land, the toast shows plain text ("Tier N reminder") and the 
 **User story:** As a player, I want the ghost to react while I play, without me doing anything.
 
 1. WHILE the page is open THE SYSTEM SHALL call `engine.tick()` every 1000 ms through an injectable scheduler.
-2. WHEN `dispatch` or `tick` returns outgoing events THE SYSTEM SHALL route them in order: `ReminderIssued` to the notifier and sound player, `TierChanged` to the UI state, `Warning` to the dev-panel log.
+2. WHEN `dispatch` or `tick` returns outgoing events THE SYSTEM SHALL route them in order: `ReminderIssued` to the log, then the notifier and sound player; `TierChanged` to the log and the tier listeners; `Warning` to the log. Every shell path (tick, dispatch, watcher signal, acknowledge, advance) routes the events it gets back.
 3. WHEN `notificationSettings.enabled` is false THE SYSTEM SHALL NOT call the notifier (the engine always emits; the adapter honours the setting).
 4. WHEN `notificationSettings.muted` is true THE SYSTEM SHALL NOT call the sound player.
 5. WHEN the shell dispatches a value equal to the current one (goals, settings, packs) THE SYSTEM SHALL skip the dispatch.

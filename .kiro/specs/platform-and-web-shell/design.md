@@ -121,6 +121,9 @@ interface Shell {
   stop(): void;
 }
 ```
+- `LogSink` is in `src/ui/log.ts`, type only: `interface LogSink { append(event: OutgoingEvent): void }`. The shell logs every outgoing event.
+- Shell failures are `Warning` events with codes `NOTIFIER_FAILED` and `SOUND_FAILED` (message from `String(error)`). Each adapter call has its own try/catch, so the sound still runs after a notifier throw. Engine throws are not caught.
+- `shell.advance` with no `platform.demo` does nothing. After `shell.advance`, events are routed with the snapshot at the end (known limit: `gameNames` may be empty after a long jump).
 - `scheduler` is the `Scheduler` port, injected, so tests use a fake. The ticker uses `setInterval` and `clearInterval`.
 - The dev panel calls only `shell.advance`, never `demo.clock.advance` or core `advance` directly.
 - The ticker runs `engine.tick()` every 1000 ms and passes the result to `route`.
@@ -131,8 +134,8 @@ interface Shell {
   - `TierChanged`: append to the log; the tier itself is read from the snapshot (see the hook).
   - `Warning`: append to the log.
 - Settings are read from `engine.getSnapshot()` at routing time.
-- The shell subscribes the watcher to the engine: each `GameSignal` becomes a `dispatch`. It calls
-  `watcher.setGames(activeGames)` after each snapshot change that alters the games list.
+- The shell subscribes the watcher to the engine: each `GameSignal` becomes a `dispatch`. `createShell` calls
+  `watcher.setGames(activeGames(snapshot.games))` once at creation and after each operation when the active game ids (in order) differ from the last list passed.
 - Equal-value skip: `GoalsChanged` is skipped if all three goals equal the snapshot's; `ActivePacksChanged`
   if the lists are equal in order; `NotificationSettingsChanged` if every provided field already matches.
 

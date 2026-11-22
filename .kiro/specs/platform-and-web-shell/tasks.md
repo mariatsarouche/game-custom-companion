@@ -95,21 +95,12 @@ stop and ask.
 
 - [ ] 10. Shell controller
   - `src/ui/shell.ts` as in design.md, built in three sub-steps.
-  - 10a Ticker, `route`, enabled and muted, log: ticker through the injected `Scheduler`; every `ReminderIssued`
-    is logged before the enabled and muted checks. Unit tests with fake engine pieces and a fake scheduler: tick count
-    every 1000 ms, event order, `enabled` false means no notifier call, `muted` true means no sound call, log entry
-    present in both cases.
-  - 10b Equal-value skip, watcher wiring, `setGames`, `onTierChanged`: skipped equal dispatch for goals, settings
-    and packs; watcher signals become dispatches; `setGames(activeGames)` after a games-list change; `onTierChanged`
-    listeners are called and can unsubscribe.
-  - 10c `acknowledge`, `advance` via `demo.clock`, throw handling, `stop`: `acknowledge` dispatches the right event
-    with `clock.now()`; `advance(ms)` calls core `advance(engine, demo.clock, ms)` and routes the returned events;
-    a throwing notifier or sound player is caught and logged as a warning; `stop` clears the timer.
-  - [ ] 10.1 Property test W4 (routing under any enabled and muted values, order preserved).
-    Guards and mutations per workflow.md; detection 18 of 20.
+  - Sub-steps 10a to 10l are in docs/plans/task-10-11.md (old 10a = 10a-10c, old 10b = 10d-10h, old 10c = 10i-10k, 10l = cross-check)
+  - [-] 10.1 parked: routing is covered by 10b and 10c unit tests. Not built.
   - _Requirements: R5.1-R5.6, R7.2_
 
 - [ ] 11. Integration test
+  - Integration tests 11a to 11c in src/app/web.integration.test.ts.
   - The test lives in `src/app/`.
   - One test with the real engine, web storage on a fake key-value store and the demo clock: add a game, start it,
     `advance` 3 hours, rebuild the engine from the same store and clock offset, compare the snapshot (games, goals,
@@ -121,8 +112,7 @@ stop and ask.
   - 12a Composition root, Platform, DemoControls wiring, `index.desktop.html`: move the entry to
     `src/app/main.web.tsx` (named exports, `await createEngine`, adapters built here only). Update `index.web.html`.
     Make `main.desktop.tsx` a compiling stub under `src/app/` for spec 5, and repoint `index.desktop.html` to
-    `/src/app/main.desktop.tsx`. `capabilities.realProcessDetection` is false (R8.4); call `setGames` with the
-    loaded games at startup.
+    `/src/app/main.desktop.tsx`. `capabilities.realProcessDetection` is false (R8.4); the shell calls `setGames` at creation (Task 10g); verify it.
   - 12b `src/ui/useSnapshot.ts`: subscribe once, throttle 250 ms, immediate tier through `shell.onTierChanged`
     calling the throttle's `flush`, unsubscribe on unmount. Unit test for subscribe and unsubscribe if it can be done
     without a DOM library; otherwise manual (Task 14).
@@ -190,7 +180,37 @@ stop and ask.
 
 Tasks 1-3 decisions: Q1: a fourth port `Scheduler` (setInterval, clearInterval, setTimeout, clearTimeout; handles typed `unknown`) lives in `src/ports/Scheduler.ts`; `Platform` does not use it. Q3: the 1b lint check runs only `npx eslint` on the temp files, never typecheck; the user deletes the temp files and 1b must show them gone before 1c. Q4: the user edits R1.1, R1.2 and the Glossary "Platform" entry in requirements.md, not the builder. Q5: no criterion for a bad `SPEC` value in verify.sh. Task 3 is types only with no runtime test; each criterion is checked by typecheck, lint or grep. Task 2 covers code and config only; the Vercel connection, the deploy and logging the URL are manual and the user's. 3e C3: the check is an import-only grep (grep -rnE "from ['\"].*adapters" src/ports must print nothing), not a plain grep for the word, because src/ports/Storage.ts line 3 contains "adapters" in a doc comment (decided by the user).
 
-Tasks 4-9 decisions: OQ1 4a creates keyValueStore.ts (type only). OQ2 the demo clock has no reset(); its type is AdvanceableClock. OQ3 demoControls may call store.removeItem for the three keys. OQ4 the saved offset is parsed with Number(), accepted only if safe integer, >= 0 and <= MAX_OFFSET_MS = 315360000000 (demoClock.ts); OFFSET_KEY = 'gcc.offset' is exported from demoClock.ts and STORAGE_KEYS = { data: 'gcc.data', backup: 'gcc.backup' } from webStorage.ts. advance ignores a value that would pass the cap, with no setItem. OQ5 a throwing setItem is swallowed and the offset updates in memory. OQ6 a second backup overwrites the first. OQ7 onFallback is optional and called once with no arguments. OQ8 webLocalTime tests pin process.env.TZ = 'Europe/Helsinki' (guard test: new Date(2026, 6, 1).getTimezoneOffset() is -180); the factory takes no parameters; DST tests use 2026-03-29 and 2026-10-25. OQ9 createWebIds({ randomUUID?, now?, random? }). OQ10 the fallback id has an injected random part. OQ11 createThrottle returns { call, flush }. OQ12 a trailing delivery starts a new window. OQ13 ToastStore.list() returns a new array of copies, subscribe returns an unsubscribe function, a no-op dismiss does not notify. OQ14 a duplicate reminderId is ignored. OQ15 Task 8 tests only that the store has no dispatch dependency; the dismiss-sends-no-ack check belongs to 10c. OQ16 the adapter may import the ToastStore type from src/ui/toasts.ts. OQ17 createWebProcessWatcher({ clock }) returns ProcessWatcher & { startGame, stopGame }; createDemoControls({ clock, watcher, store, keys: { data, backup, offset }, reload }). OQ18 startGame for an id not in the list is ignored; removing a running game from the list does not stop it; the shell calls setGames at startup. OQ19 Task 12a covers R8.4, by grep.
-Task 10c must test: dismiss dispatches no ReminderAcknowledged. Task 12a must test (grep): capabilities.realProcessDetection is false, and setGames is called with the loaded games at startup. Task 12 must wire: webStorage onFallback to the log (dev-panel warning), and createWebIds with crypto.randomUUID bound (see ASSUMPTION A1).
+Tasks 4-9 decisions: OQ1 4a creates keyValueStore.ts (type only). OQ2 the demo clock has no reset(); its type is AdvanceableClock. OQ3 demoControls may call store.removeItem for the three keys. OQ4 the saved offset is parsed with Number(), accepted only if safe integer, >= 0 and <= MAX_OFFSET_MS = 315360000000 (demoClock.ts); OFFSET_KEY = 'gcc.offset' is exported from demoClock.ts and STORAGE_KEYS = { data: 'gcc.data', backup: 'gcc.backup' } from webStorage.ts. advance ignores a value that would pass the cap, with no setItem. OQ5 a throwing setItem is swallowed and the offset updates in memory. OQ6 a second backup overwrites the first. OQ7 onFallback is optional and called once with no arguments. OQ8 webLocalTime tests pin process.env.TZ = 'Europe/Helsinki' (guard test: new Date(2026, 6, 1).getTimezoneOffset() is -180); the factory takes no parameters; DST tests use 2026-03-29 and 2026-10-25. OQ9 createWebIds({ randomUUID?, now?, random? }). OQ10 the fallback id has an injected random part. OQ11 createThrottle returns { call, flush }. OQ12 a trailing delivery starts a new window. OQ13 ToastStore.list() returns a new array of copies, subscribe returns an unsubscribe function, a no-op dismiss does not notify. OQ14 a duplicate reminderId is ignored. OQ15 Task 8 tests only that the store has no dispatch dependency; the dismiss-sends-no-ack check belongs to 10i. OQ16 the adapter may import the ToastStore type from src/ui/toasts.ts. OQ17 createWebProcessWatcher({ clock }) returns ProcessWatcher & { startGame, stopGame }; createDemoControls({ clock, watcher, store, keys: { data, backup, offset }, reload }). OQ18 startGame for an id not in the list is ignored; removing a running game from the list does not stop it; the shell calls setGames at startup. OQ19 Task 12a covers R8.4, by grep.
+Task 10i must test: dismiss dispatches no ReminderAcknowledged. Task 12a must test (grep): capabilities.realProcessDetection is false, and the shell calls setGames at creation (Task 10g). Task 12 must wire: webStorage onFallback to the log (dev-panel warning), and createWebIds with crypto.randomUUID bound (see ASSUMPTION A1).
 
-Task 7 known limit: if the delivered function throws during a trailing delivery, the throttle keeps the fired timer handle and defers every later call. Accepted for v1: the delivered function is a React state setter, and Task 10c catches throwing notifier and sound calls. A try/finally around the delivery in onFire is the fix if it is ever needed.
+Task 7 known limit: if the delivered function throws during a trailing delivery, the throttle keeps the fired timer handle and defers every later call. Accepted for v1: the delivered function is a React state setter, and Task 10k catches throwing notifier and sound calls. A try/finally around the delivery in onFire is the fix if it is ever needed.
+
+
+
+Tasks 10-11 decisions: OQ1 src/ui/log.ts is type-only:
+LogSink { append(event: OutgoingEvent): void }; log entries are outgoing events.
+OQ2 the log receives every outgoing event (ReminderIssued, TierChanged, Warning).
+OQ3 labels are 10a-10k plus the cross-check 10l (old 10a = 10a-10c, old 10b = 10d-10h,
+old 10c = 10i-10k); Task 11 is 11a-11c plus the cross-check 11d.
+OQ4 createShell calls watcher.setGames(activeGames) once at creation, and after every
+operation (tick, dispatch, watcher signal, acknowledge, advance) when the active game ids
+differ from the last list passed, compared by ids in order.
+OQ5 every shell path routes the returned events.
+OQ6 shell.advance without platform.demo is a no-op (tested in 10j criterion 3 with invalid ms).
+OQ7 notifier and sound calls each have their own try/catch; Warning codes NOTIFIER_FAILED
+and SOUND_FAILED with messages "notifier failed: <String(error)>" and
+"sound failed: <String(error)>"; sound still runs after a notifier throw;
+throws from engine.tick and engine.dispatch are not caught.
+OQ8 advance routes with the snapshot at the end of the advance (v1 limit: a ReminderIssued
+from an early tick is joined to the sessions open at the end).
+OQ9 Task 11 localTime is fixedOffsetLocalTime(0); ids come from createWebIds with a constant
+now and a distinct fake random per load, recorded; 11b criterion 3 checks the id sets
+are disjoint.
+OQ10 11b may temporarily mutate src/core/sessions.ts (cp, cmp after, nothing committed).
+OQ11 closed sessions are checked through totals.
+OQ12 Task 11 is one file with three describe blocks.
+OQ13 11a includes active pack ids and the clock offset.
+10.1 (W4) is parked. The dismiss-sends-no-ack check is 10i criterion 3, a guard only;
+the real checks are Task 12c (toast button wiring) and manual 14.5.
+The throwing-notifier and throwing-sound catch is 10k.
+The fake engine in tests provides config {maxTickGapSeconds: 120, ackWindowMinutes: 10}.
