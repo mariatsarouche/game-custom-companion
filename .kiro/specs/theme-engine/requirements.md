@@ -35,7 +35,7 @@ Each requirement ends with a Check line: auto (a Vitest test) or manual (a step 
 ### R1: Pack schemas
 **User story:** As a pack author, I want a clear format, so that I can write a costume as data.
 
-1. THE SYSTEM SHALL define a zod schema for a character pack with: id, name, tone (free
+1. THE SYSTEM SHALL define a zod schema for a character pack with: id, name, setting (one word), tone (free
    text), per tier 0 to 2 a background path, an accent colour (#rrggbb) and a sound path (optional for tier 0),
    and the pools of lines.
 2. THE SYSTEM SHALL require the pools tier1 and tier2 with at least 5 lines each. The pools

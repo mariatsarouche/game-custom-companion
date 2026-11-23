@@ -25,6 +25,7 @@ docs/make-your-own-pack.md, docs/pack-template/pack.json, docs/asset-licenses.md
 {
   "id": "horror",
   "name": "Haunted Hall",
+  "setting": "horror",
   "tone": "dry and theatrical",
   "tiers": {
     "0": { "background": "img/tier0.webp", "accent": "#7a8fd6" },
@@ -56,7 +57,7 @@ themes.ts (DEFAULT_CHARACTER_ID, DEFAULT_MODIFIER_ID).
 export type PoolName = 'tier0' | 'tier1' | 'tier2' | 'welcomeBack';
 export interface TierLook { background: string; accent: string; sound: string | null }
 export interface CharacterPack {
-  id: string; name: string; tone: string;
+  id: string; name: string; setting: string; tone: string;
   tiers: Record<Tier, TierLook>;                 // asset fields are resolved URLs
   lines: Partial<Record<PoolName, readonly string[]>>;
 }
@@ -166,3 +167,11 @@ mutation runs (18 of 20), as in core-engine.
 - Task order: pure parts (schemas, loadPacks, themes, lines) can start at once. The wiring
   (notification field, toast message, themeRuntime, buildWebApp, sound) starts after the
   spec platform-and-web-shell is tagged, because it edits files built in its Task 12.
+
+## Working ids and parked items
+- The character id "horror" is a working id. When the character is named, rename the
+  folder with git mv and change DEFAULT_CHARACTER_ID. Nothing else refers to it.
+- The field "setting" is one word (horror, fantasy, zombies). The theme picker in the spec
+  ghost-ui-and-glass can group by it, and the authoring prompt fills it from SETTING.
+- Parked, not built: several sounds per tier with a no-repeat pick; an in-app screen that
+  builds the AI prompt; importing a pack at run time; a second character pack.
