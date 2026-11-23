@@ -38,6 +38,7 @@ out-of-scope items without an explicit decision to change this file.
 - Signed / installable `.deb` (dev build only).
 - CI workflow.
 - Tray icon + auto-start at login.
+- Notification frequency setting (future scope).
 
 ## Timebox (keep only if ahead of schedule)
 - Second/third option on each theme axis. Ship ONE character pack + ONE modifier first;

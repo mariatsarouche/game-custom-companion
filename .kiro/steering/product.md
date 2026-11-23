@@ -42,7 +42,6 @@ current tier, with placeholders (for example {game}, {hours}) filled in and rece
 - The standard term for the ghost's in-character messages is **notification**.
 - When the user starts a game, a session begins and notifications fire relative to the goal:
   some before the limit, one at the limit, and more after it.
-- The user can customize **notification frequency**.
 - **Mute** (silences sound only) and **disable notifications** (stops notifications only) are two
   independent switches.
 
@@ -71,6 +70,9 @@ Auto-start at login and a tray icon are part of the long-term vision but cut for
 
 ## Optional layers (cut for the Kiroween v1 submission)
 Steam connection, an LLM provider, and discount likelihood estimates are part of the long-term product vision but are cut entirely for this hackathon's submission — not deferred-but-planned, not a stretch goal. See `.kiro/steering/scope.md` for the authoritative in/out scope list and why.
+
+- Notification frequency: a user setting for how often the ghost speaks. Post-hackathon.
+  The engine issues at most one reminder per tier per continuous run in v1.
 
 
 ## Non-goals

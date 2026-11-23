@@ -78,7 +78,7 @@ The UI shows or hides features from `capabilities`, never from "am I on web or d
 - Theme packs are data validated by zod. Adding a theme must not require code changes.
 - Glass styling lives in `tokens.css` and shared box components, not per-page CSS.
 - Standard term for the ghost's messages is **notification**. **Mute** (sound only) and **disable
-  notifications** are two independent switches; notification **frequency** is user-configurable.
+  notifications** are two independent switches.
 - Respect `prefers-reduced-motion` and provide a global mute for sound. Escalation must still read
   through static cues (color, wording, tier indicator) when motion is reduced and sound is muted.
 - Scripts: `dev:web`, `build:web`, `dev:desktop`, `build:desktop`, `test`, `lint`, `typecheck`.
