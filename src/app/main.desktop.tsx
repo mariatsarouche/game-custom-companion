@@ -1,13 +1,2 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
-
-// Desktop entry point: runs the app inside Electron.
-// Later wires: SystemClock + file Storage + real ProcessWatcher via IPC + native notifications.
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// Desktop entry point: wired in the Electron spec (spec 5). Intentionally empty in v1 of the web shell.
+export {};
