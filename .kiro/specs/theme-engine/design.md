@@ -1,0 +1,168 @@
+# Design Document: Theme Engine
+
+## Overview
+Packs are data. A pure core validates and resolves them. The composition root collects the
+raw files and asset URLs. Two thin wrappers (notifier and sound player) apply the costume to
+ports that already exist. The engine and the shell are not changed.
+
+## Layers and files
+```
+src/core/themes.ts     schemas, types, loadPacks, resolveActive, effectiveTier, presentationFor
+src/core/lines.ts      fillLine, pickLine, composeReminder (pure, Rng injected)
+src/packs/character/<id>/pack.json + assets (images, sounds)
+src/packs/modifier/<id>.json
+src/adapters/web/webSoundPlayer.ts   WebAudio SoundPlayer, audio context injected
+src/app/themeRuntime.ts  active theme resolver, themed notifier, themed sound source
+src/app/buildWebApp.ts   (edited) collects packs, wires the wrappers, replaces the placeholder
+docs/make-your-own-pack.md, docs/pack-template/pack.json, docs/asset-licenses.md
+```
+- src/core imports only src/core and zod. It defines its own types, because the lint rule
+  blocks every path containing ports, even for types.
+- Only src/app calls import.meta.glob and reads asset URLs.
+
+## Pack format (character)
+```json
+{
+  "id": "horror",
+  "name": "Haunted Hall",
+  "tone": "dry and theatrical",
+  "tiers": {
+    "0": { "background": "img/tier0.webp", "accent": "#7a8fd6" },
+    "1": { "background": "img/tier1.webp", "accent": "#d68a3c", "sound": "snd/tier1.mp3" },
+    "2": { "background": "img/tier2.webp", "accent": "#c8283c", "sound": "snd/tier2.mp3" }
+  },
+  "lines": {
+    "tier0": ["...", "...", "...", "...", "..."],
+    "tier1": ["... {game} ...", "... {minutes} ...", "...", "...", "..."],
+    "tier2": ["...", "...", "...", "...", "..."],
+    "welcomeBack": ["...", "...", "...", "...", "..."]
+  }
+}
+```
+- Paths are relative to the pack folder. Allowed placeholders: {game} and {minutes}.
+- Each line is 1 to 90 characters. tier1 and tier2 need 5 lines or more.
+- Sounds: .mp3 or .ogg. mp3 plays in every current browser.
+
+## Pack format (modifier)
+```json
+{ "id": "mild", "name": "Mild", "ceiling": 1 }
+```
+Shipped: "mild" (ceiling 1) and "intense" (ceiling 2). The default modifier is "intense", so
+the demo can reach nightmare. The default character is "horror". Both ids are constants in
+themes.ts (DEFAULT_CHARACTER_ID, DEFAULT_MODIFIER_ID).
+
+## Types (src/core/themes.ts)
+```ts
+export type PoolName = 'tier0' | 'tier1' | 'tier2' | 'welcomeBack';
+export interface TierLook { background: string; accent: string; sound: string | null }
+export interface CharacterPack {
+  id: string; name: string; tone: string;
+  tiers: Record<Tier, TierLook>;                 // asset fields are resolved URLs
+  lines: Partial<Record<PoolName, readonly string[]>>;
+}
+export interface ModifierPack { id: string; name: string; ceiling: 1 | 2 }
+export interface Presentation { tier: Tier; background: string; accent: string; sound: string | null }
+export interface PackWarning { type: 'Warning'; code: PackWarningCode; message: string }
+export type PackWarningCode = 'INVALID_PACK' | 'DUPLICATE_PACK' | 'MISSING_ASSET';
+```
+Tier comes from src/core/types.ts. PackWarning has the same shape as the engine's Warning
+event, so the root can append it to the log unchanged.
+
+## Loading (themes.ts)
+```ts
+export interface RawPack { dir: string; data: unknown }       // dir like 'character/horror'
+export function loadPacks(
+  raw: readonly RawPack[],
+  assets: ReadonlyMap<string, string>,    // key 'character/horror/img/tier1.webp' -> URL
+): { characters: CharacterPack[]; modifiers: ModifierPack[]; warnings: PackWarning[] }
+```
+- The kind (character or modifier) comes from the first segment of dir.
+- Each pack is parsed with zod. A failure gives INVALID_PACK with the pack id (or dir) and the
+  failing path, for example "tier1[3]: longer than 90 characters".
+- Each asset path is looked up in assets under dir + '/' + path. A missing one skips the
+  pack with MISSING_ASSET. Found paths are replaced by their URLs.
+- A repeated id keeps the first pack and gives DUPLICATE_PACK. One bad pack never stops
+  the others.
+- The root builds raw and assets with import.meta.glob (eager, JSON default export, and the
+  asset glob with the url query), so core never sees Vite.
+
+## Selection and presentation (themes.ts)
+- resolveActive(ids, characters, modifiers): takes the first id that names a character pack
+  and the first that names a modifier pack. A missing kind falls back to the default of that
+  kind. It returns null for the character only if the default is not loaded. Consumers then
+  show the plain tier name and play no sound (fail soft).
+- effectiveTier(tier, modifier) = Math.min(tier, modifier.ceiling) as Tier.
+- presentationFor(character, modifier, tier) = look of the effective tier.
+- The engine's tier is never changed. A mild modifier only changes what is shown and heard.
+
+## Lines (lines.ts)
+- fillLine(line, { gameNames, minutes }): {game} becomes the names joined with commas and
+  "and" before the last, or "your game" when empty. {minutes} becomes Math.floor(minutes).
+- pickLine(history, size, rng): { index: number | null; history: readonly number[] }.
+  If size is 0 the index is null. Otherwise the candidates are the indices not in history.
+  If size is below 5 the window is size - 1, so a candidate always exists. The pick is
+  candidates[Math.floor(rng.next() * candidates.length)]. The new history is the old one plus
+  the index, keeping the last 4 entries.
+- LineState = Record<PoolName, readonly number[]>. It lives in memory only. A reload clears
+  it, which is accepted for v1.
+- composeReminder({ character, modifier, tier, state, rng, gameNames, minutes }) returns
+  { tier: effective tier, message: string | null, state }. The pool is tier1 or tier2 of the
+  effective tier. A missing or empty pool gives message null.
+- welcomeBack and tier0 pools are validated and shipped. The trigger for them belongs to the
+  spec ghost-ui-and-glass.
+
+## Reminder text (src/app/themeRuntime.ts)
+- createThemeRuntime({ characters, modifiers, rng, getSnapshot, inner notifier }) returns:
+  - notifier: on notify(n), reads the snapshot, resolves the active theme, calls
+    composeReminder with n.gameNames and snapshot.continuousMinutes, then calls the inner
+    notifier with { ...n, tier: effective tier, message }.
+  - soundUrl(tier): the effective tier's sound URL or null.
+- getSnapshot is a closure over a variable that buildWebApp assigns right after
+  createEngine, because the notifier is needed to build the platform and the engine comes
+  after it.
+- ReminderNotification (src/ports/Notifier.ts) gains message?: string, and Toast
+  (src/ui/toasts.ts) gains message?: string. Both are optional, so every existing test and
+  caller keeps working. ToastHost shows the message under the tier name when present.
+- The shell is untouched. It still passes the engine's true tier to the sound player, and
+  the themed source applies the ceiling.
+
+## Sound (src/adapters/web/webSoundPlayer.ts)
+- createWebSoundPlayer({ audio, soundUrl, onWarning }): SoundPlayer.
+- audio is a small injected interface: createContext(), fetchBytes(url), and the context
+  methods decodeAudioData, createBufferSource, destination, resume. Tests use a fake.
+- playReminder(tier) looks up soundUrl(tier). When it is null nothing plays. Otherwise it
+  decodes the file once, caches the buffer per URL, and plays it.
+- Every failure (no context, fetch error, decode error) is caught. The first one calls
+  onWarning with code SOUND_FAILED. Later ones are silent. The app keeps running.
+- unlock(): called from the first pointerdown or keydown in main.web.tsx. It creates or
+  resumes the context, because browsers block audio before a user action.
+
+## Error handling
+| Case | Behaviour |
+|---|---|
+| Invalid pack | skipped, INVALID_PACK in the log, other packs still load |
+| Missing asset file | pack skipped, MISSING_ASSET in the log |
+| Saved id names no pack | engine replaces it with the default id, resolveActive falls back |
+| Default character not loaded | plain tier name, no sound, no crash |
+| Pool missing or empty | plain tier name |
+| Audio blocked or file broken | one SOUND_FAILED warning, then silence |
+
+## Correctness properties
+- **T1 (effective tier):** for any tier and ceiling, the result is at most both, equals the
+  tier when the ceiling is 2, and never changes the engine's tier.
+- **T2 (no repeat):** for any pool of 5 to 12 lines and any number of picks with any seed,
+  a pick is never among the previous 4 picks of that pool.
+- **T3 (coverage):** over a long run every line of a pool is picked at least once.
+- **T4 (placeholders):** for any line from the allowed set and any values, fillLine returns
+  text with no { or } left.
+T2 to T4 are property tests with fast-check, with generator guards, a liveness check and
+mutation runs (18 of 20), as in core-engine.
+
+## Testing
+- Unit tests next to the code. The all-packs test loads every file under src/packs with
+  import.meta.glob (Vitest runs on Vite) and expects no warnings.
+- The template at docs/pack-template/pack.json is checked against the schema only.
+- Sound has a fake audio context. Hearing the sounds is manual.
+- Task order: pure parts (schemas, loadPacks, themes, lines) can start at once. The wiring
+  (notification field, toast message, themeRuntime, buildWebApp, sound) starts after the
+  spec platform-and-web-shell is tagged, because it edits files built in its Task 12.
