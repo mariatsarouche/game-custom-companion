@@ -118,7 +118,7 @@ stop and ask.
     without a DOM library; otherwise manual (Task 14).
   - 12c `src/ui/App.tsx` and `ToastHost.tsx` as named exports: App shows the tier name, tier badge, today and week
     minutes, and `ToastHost`; the toast button calls `shell.acknowledge` and then the toast store's `acknowledged`. Delete template files that nothing imports (`App.css`, `src/assets/*`, template text).
-  - _Requirements: R1.4, R2.1-R2.4, R6.1, R7.4_
+  - _Requirements: R1.4, R2.1-R2.5, R3.4, R3.5, R4.3, R6.1-R6.3, R7.1-R7.5, R8.3, R8.4, R11.1_
 
 - [ ] 13. Developer panel
   - `src/ui/DevPanel.tsx` (collapsible, shown when `capabilities.demoControls`). It calls only `shell.advance` for fast-forward.
@@ -248,3 +248,10 @@ Task 14 must check: 14.1 after the empty-name add the log shows no INVALID_EVENT
 as " Test " (spaces) shows as "Test"; pressing Remove on "Test" drops it from the list. 14.3
 the tier-1 toast is listed before the tier-2 toast (R7.5). 14.6 after the rejected values 0
 and 1.5 the log shows no INVALID_GOALS warning.
+
+Tasks 12-13 known limits: the R1.4 capabilities gate in App has no test, because the web
+target always has demo controls. The dev panel inputs take their initial values from the
+snapshot and do not resync; Reset demo reloads the page, so only a goals change from outside
+could show a difference. The log uses the entry index as its key, which is harmless without
+per-row state. useSnapshot subscribes in an effect, so a change between the first render and
+the effect shows at the next engine notification, within one second.
