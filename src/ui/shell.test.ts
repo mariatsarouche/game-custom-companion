@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { AdvanceableClock, Engine } from '../core/engine';
+import type { Engine } from '../core/engine';
 import type { Game, OutgoingEvent, Session, Snapshot } from '../core/types';
 import type { ReminderNotification } from '../ports/Notifier';
 import type { GameSignal, ProcessWatcher } from '../ports/ProcessWatcher';
-import type { Platform } from '../ports/Platform';
+import type { HoldableClock, Platform } from '../ports/Platform';
 import type { Scheduler } from '../ports/Scheduler';
 import type { LogSink } from './log';
 import { createShell } from './shell';
@@ -146,18 +146,31 @@ function makeWatcher(): FakeWatcher {
   return watcher;
 }
 
-interface FakeDemoClock extends AdvanceableClock {
+interface FakeDemoClock extends HoldableClock {
   advanceCalls: number[];
+  holdCalls: number;
+  releaseCalls: number;
 }
 
-function makeDemoClock(): FakeDemoClock {
+function makeDemoClock(journal: string[] = []): FakeDemoClock {
   let t = 0;
   const clock: FakeDemoClock = {
     advanceCalls: [],
+    holdCalls: 0,
+    releaseCalls: 0,
     now: () => t,
     advance(ms) {
+      journal.push('advance');
       clock.advanceCalls.push(ms);
       t += ms;
+    },
+    hold() {
+      journal.push('hold');
+      clock.holdCalls += 1;
+      return () => {
+        journal.push('release');
+        clock.releaseCalls += 1;
+      };
     },
   };
   return clock;
@@ -216,9 +229,9 @@ function setup(
   withDemo = false,
   extraSound?: (tier: number) => void,
 ) {
-  const demoClock = withDemo ? makeDemoClock() : undefined;
-  const nowRef = { value: 9999 };
   const journal: string[] = [];
+  const demoClock = withDemo ? makeDemoClock(journal) : undefined;
+  const nowRef = { value: 9999 };
   const notified: ReminderNotification[] = [];
   const engine = makeEngine();
   engine.snapshot = { ...engine.snapshot, ...initial };
@@ -621,28 +634,52 @@ describe('shell advance', () => {
   const gameA: Game = { id: 'a', name: 'A', source: 'manual', executable: 'a.exe' };
   const gameC: Game = { id: 'c', name: 'C', source: 'manual', executable: 'c.exe' };
 
-  it('advance ticks in 120 s steps', () => {
-    const { engine, shell, demoClock } = setup({}, undefined, true);
-    shell.advance(300000);
-    expect(engine.tickCount).toBe(3);
-    expect(demoClock?.advanceCalls).toEqual([120000, 120000, 60000]);
-    expect(demoClock?.now()).toBe(300000);
+  function journalTicks(s: ReturnType<typeof setup>): void {
+    const original = s.engine.tick.bind(s.engine);
+    s.engine.tick = () => {
+      s.journal.push('tick');
+      return original();
+    };
+  }
+
+  it('advance holds, ticks once, runs the core steps, then releases', () => {
+    const s = setup({}, undefined, true);
+    journalTicks(s);
+    s.shell.advance(300000);
+    expect(s.journal).toEqual([
+      'hold',
+      'tick',
+      'advance',
+      'tick',
+      'advance',
+      'tick',
+      'advance',
+      'tick',
+      'release',
+    ]);
+    expect(s.engine.tickCount).toBe(4);
+    expect(s.demoClock?.advanceCalls).toEqual([120000, 120000, 60000]);
+    expect(s.demoClock?.now()).toBe(300000);
+    expect(s.demoClock?.holdCalls).toBe(1);
+    expect(s.demoClock?.releaseCalls).toBe(1);
   });
 
-  it('advance routes events in order', () => {
+  it('advance routes events in order, pre-tick first', () => {
     const { engine, shell, journal, watcher } = setup({ games: [gameA] }, undefined, true);
     let tierCalls = 0;
     shell.onTierChanged(() => {
       tierCalls += 1;
     });
     engine.tickResults.push(
+      [{ type: 'Warning', code: 'PRE', message: 'pre-tick' }],
       [{ type: 'ReminderIssued', reminderId: 'r1', tier: 1, at: 1 }],
       [{ type: 'TierChanged', from: 0, to: 1, at: 2 }],
       [{ type: 'ReminderIssued', reminderId: 'r2', tier: 2, at: 3 }],
     );
     engine.nextGames.push([gameA, gameC]);
     shell.advance(300000);
-    expect(journal).toEqual([
+    expect(journal.filter((e) => e.startsWith('log:') || e.startsWith('notify:') || e.startsWith('sound:'))).toEqual([
+      'log:Warning',
       'log:ReminderIssued',
       'notify:r1',
       'sound:1',
@@ -655,13 +692,40 @@ describe('shell advance', () => {
     expect(watcher.setGamesCalls).toEqual([[gameA], [gameA, gameC]]);
   });
 
-  it('advance ignores invalid ms and missing demo', () => {
+  it('advance releases the hold when the core advance throws', () => {
+    const s = setup({}, undefined, true);
+    const boom = new Error('tick boom');
+    let calls = 0;
+    s.engine.tick = () => {
+      calls += 1;
+      if (calls === 2) throw boom;
+      return [];
+    };
+    expect(() => s.shell.advance(300000)).toThrow(boom);
+    expect(s.demoClock?.holdCalls).toBe(1);
+    expect(s.demoClock?.releaseCalls).toBe(1);
+    expect(s.journal).toEqual(['hold', 'advance', 'release']);
+  });
+
+  it('advance releases the hold when the pre-tick throws', () => {
+    const s = setup({}, undefined, true);
+    const boom = new Error('pre boom');
+    s.engine.tick = () => {
+      throw boom;
+    };
+    expect(() => s.shell.advance(300000)).toThrow(boom);
+    expect(s.demoClock?.releaseCalls).toBe(1);
+    expect(s.demoClock?.advanceCalls).toEqual([]);
+  });
+
+  it('advance ignores invalid ms and missing demo and never holds', () => {
     const withDemo = setup({}, undefined, true);
-    for (const ms of [0, -1, 1.5]) {
+    for (const ms of [0, -1, 1.5, NaN, Infinity]) {
       expect(() => withDemo.shell.advance(ms)).not.toThrow();
     }
     expect(withDemo.engine.tickCount).toBe(0);
     expect(withDemo.demoClock?.advanceCalls).toEqual([]);
+    expect(withDemo.demoClock?.holdCalls).toBe(0);
     expect(withDemo.log.events).toEqual([]);
 
     const noDemo = setup();

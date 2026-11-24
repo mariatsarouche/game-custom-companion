@@ -1,5 +1,4 @@
-import type { AdvanceableClock } from '../../core/engine';
-import type { DemoControls } from '../../ports/Platform';
+import type { DemoControls, HoldableClock } from '../../ports/Platform';
 import type { KeyValueStore } from './keyValueStore';
 import type { WebProcessWatcher } from './webProcessWatcher';
 
@@ -10,7 +9,7 @@ export function createDemoControls({
   keys,
   reload,
 }: {
-  clock: AdvanceableClock;
+  clock: HoldableClock;
   watcher: Pick<WebProcessWatcher, 'startGame' | 'stopGame'>;
   store: KeyValueStore;
   keys: { data: string; backup: string; offset: string };

@@ -6,8 +6,11 @@ import type { ProcessWatcher } from './ProcessWatcher';
 import type { Notifier } from './Notifier';
 import type { SoundPlayer } from './SoundPlayer';
 
+/** Demo clock whose real-time part can be frozen while a fast-forward runs. */
+export type HoldableClock = AdvanceableClock & { hold(): () => void };
+
 export interface DemoControls {          // present only when capabilities.demoControls
-  clock: AdvanceableClock;               // the same object given to the engine
+  clock: HoldableClock;                  // the same object given to the engine
   startGame(gameId: string): void;
   stopGame(gameId: string): void;
   reset(): void;

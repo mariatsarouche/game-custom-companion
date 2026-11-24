@@ -194,3 +194,50 @@ describe('buildWebApp shell', () => {
     expect(app.engine.getSnapshot().openSessions).toHaveLength(0);
   });
 });
+
+describe('buildWebApp fast-forward with a moving real clock', () => {
+  async function buildMoving() {
+    const { store } = makeStore();
+    const real = { value: START };
+    const rec = makeRecordingScheduler();
+    const app = await buildWebApp({
+      store,
+      realNow: () => {
+        real.value += 1;
+        return real.value;
+      },
+      scheduler: rec.scheduler,
+      reload: () => {},
+    });
+    return { app, real, ...rec };
+  }
+
+  async function runningGame() {
+    const built = await buildMoving();
+    const demo = built.app.platform.demo;
+    if (demo === undefined) throw new Error('demo controls missing');
+    demo.startGame(addDoom(built.app));
+    built.tickers[0]?.();
+    built.real.value += 500;
+    return built;
+  }
+
+  it('3 h fast-forward keeps the session open and issues both reminders', async () => {
+    const { app } = await runningGame();
+    app.shell.advance(10_800_000);
+    const snapshot = app.engine.getSnapshot();
+    expect(snapshot.openSessions).toHaveLength(1);
+    expect(snapshot.tier).toBe(2);
+    expect(snapshot.ignoredReminders).toBe(2);
+    expect(app.toasts.list().map((t) => t.tier)).toStrictEqual([1, 2]);
+  });
+
+  it('1 h fast-forward keeps the session open at tier 0 with 60 minutes', async () => {
+    const { app } = await runningGame();
+    app.shell.advance(3_600_000);
+    const snapshot = app.engine.getSnapshot();
+    expect(snapshot.openSessions).toHaveLength(1);
+    expect(snapshot.tier).toBe(0);
+    expect(Object.values(snapshot.totals.perGame).map(Math.floor)).toStrictEqual([60]);
+  });
+});

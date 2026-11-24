@@ -138,8 +138,14 @@ export function createShell({ engine, platform, scheduler, log }: ShellDeps): Sh
     },
     advance(ms) {
       const demo = platform.demo;
-      if (demo === undefined) return;
-      route(advanceEngine(engine, demo.clock, ms));
+      if (demo === undefined || !Number.isInteger(ms) || ms <= 0) return;
+      const release = demo.clock.hold();
+      try {
+        route(engine.tick());
+        route(advanceEngine(engine, demo.clock, ms));
+      } finally {
+        release();
+      }
       syncGames();
     },
     onTierChanged(listener) {

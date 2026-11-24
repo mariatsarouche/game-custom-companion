@@ -24,7 +24,7 @@ function setup() {
     },
   };
   const watcher = { startGame: vi.fn<(id: string) => void>(), stopGame: vi.fn<(id: string) => void>() };
-  const clock = new SimulatedClock(1_000);
+  const clock = Object.assign(new SimulatedClock(1_000), { hold: () => () => {} });
   const controls = createDemoControls({
     clock,
     watcher,

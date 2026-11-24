@@ -217,3 +217,61 @@ describe('core advance with the demo clock', () => {
     ]);
   });
 });
+
+describe('createDemoClock hold', () => {
+  it('hold freezes the real part of now', () => {
+    let real = 1_000;
+    const clock = createDemoClock({ realNow: () => real, store: fakeStore({ k: '500' }), key: 'k' });
+    clock.hold();
+    real = 9_000;
+    expect(clock.now()).toBe(1_500);
+    real = 12_345;
+    expect(clock.now()).toBe(1_500);
+  });
+
+  it('advance while held still moves now and persists', () => {
+    let real = 1_000;
+    const store = fakeStore();
+    const clock = createDemoClock({ realNow: () => real, store, key: 'k' });
+    clock.hold();
+    real = 5_000;
+    clock.advance(2_000);
+    expect(clock.now()).toBe(3_000);
+    expect(store.writes).toEqual([['k', '2000']]);
+  });
+
+  it('release restores live time and keeps the offset', () => {
+    let real = 1_000;
+    const clock = createDemoClock({ realNow: () => real, store: fakeStore() });
+    const release = clock.hold();
+    clock.advance(2_000);
+    real = 5_000;
+    expect(clock.now()).toBe(3_000);
+    release();
+    expect(clock.now()).toBe(7_000);
+    real = 6_000;
+    expect(clock.now()).toBe(8_000);
+  });
+
+  it('a second hold while held is a no-op and its release does not unfreeze', () => {
+    let real = 1_000;
+    const clock = createDemoClock({ realNow: () => real, store: fakeStore() });
+    const first = clock.hold();
+    real = 2_000;
+    const second = clock.hold();
+    real = 3_000;
+    second();
+    expect(clock.now()).toBe(1_000);
+    first();
+    expect(clock.now()).toBe(3_000);
+  });
+
+  it('hold and release write nothing to the store', () => {
+    const store = fakeStore({ k: '500' });
+    const clock = createDemoClock({ realNow: () => 1_000, store, key: 'k' });
+    const release = clock.hold();
+    clock.hold();
+    release();
+    expect(store.writes).toEqual([]);
+  });
+});
