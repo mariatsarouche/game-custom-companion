@@ -11,11 +11,14 @@ All requirements use the pattern: WHEN <event> THE SYSTEM SHALL <behavior>.
 Each requirement ends with a Check line: auto (a Vitest test) or manual (a step on the page).
 
 ## Glossary
-- **Character pack**: one JSON manifest plus its asset files. Per tier it holds a
-  background, a colour accent and a sound, and it holds the pools of lines.
+- **Character pack**: one JSON manifest plus its asset files. Per tier it holds a colour
+  accent (required) and an optional background. Tiers 1 and 2 also hold a sound. It may hold
+  an accessory (the costume drawn on the ghost), a room (the picture of the ghost's room) and
+  a pattern (a small background pattern). It holds the pools of lines tier1 and tier2.
 - **Modifier pack**: a small JSON file with a ceiling, 1 (mild) or 2 (intense).
 - **Effective tier**: the lower of the engine's tier and the modifier's ceiling.
-- **Pool**: a list of lines for one purpose: tier0, tier1, tier2 or welcomeBack.
+- **Pool**: a list of lines. tier1 and tier2 are required. tier0 (a greeting when a session
+  starts) and welcomeBack (after a break) are optional and ignored at run time for now.
 - **Line**: one complete notification text, with optional placeholders {game} and {minutes}.
 - **Default pack**: the pack used when saved data names an unknown one.
 
@@ -36,12 +39,15 @@ Each requirement ends with a Check line: auto (a Vitest test) or manual (a step 
 **User story:** As a pack author, I want a clear format, so that I can write a costume as data.
 
 1. THE SYSTEM SHALL define a zod schema for a character pack with: id, name, setting (one word), tone (free
-   text), per tier 0 to 2 a background path, an accent colour (#rrggbb) and a sound path (optional for tier 0),
-   and the pools of lines.
+   text), per tier 0 to 2 an accent colour (#rrggbb, required) and an optional background path,
+   per tier 1 and 2 one required sound path and for tier 0 an optional one (.mp3 or .ogg), the
+   optional paths accessory (.svg), room (.svg, .webp or .png) and pattern (.svg), and the
+   pools of lines. Image paths must end in .svg, .webp or .png.
 2. THE SYSTEM SHALL require the pools tier1 and tier2 with at least 5 lines each. The pools
-   tier0 and welcomeBack are optional, and if present they need at least 5 lines.
-3. WHEN a line is empty or longer than 90 characters THE SYSTEM SHALL reject the pack and
-   name the pool and the index of the line.
+   tier0 and welcomeBack are optional; WHEN present they need at least 5 lines each. WHEN a
+   pack holds any other unknown key THE SYSTEM SHALL ignore it and not report an error.
+3. WHEN a line is empty or longer than 90 characters THE SYSTEM SHALL reject the
+   pack and name the pool and the index of the line.
 4. WHEN a line holds a placeholder other than {game} and {minutes} THE SYSTEM SHALL reject
    the pack and name the placeholder.
 5. THE SYSTEM SHALL define a schema for a modifier pack with id, name and ceiling (1 or 2).
@@ -57,8 +63,9 @@ Each requirement ends with a Check line: auto (a Vitest test) or manual (a step 
 2. WHEN a pack fails its schema THE SYSTEM SHALL skip it and report code INVALID_PACK with
    the pack id and the failing path.
 3. WHEN two packs share an id THE SYSTEM SHALL keep the first and report DUPLICATE_PACK.
-4. WHEN a file named in a manifest is missing THE SYSTEM SHALL skip the pack and report
-   MISSING_ASSET with the path.
+4. WHEN a file named in a manifest (a background, a sound, the accessory, the room or the
+   pattern) is missing THE SYSTEM SHALL skip the pack and report MISSING_ASSET with the
+   path. Each found file is resolved to a URL.
 5. THE SYSTEM SHALL collect raw packs in the composition root, not in src/core, so that
    loadPacks stays pure.
 6. THE SYSTEM SHALL fail the build if any shipped pack is invalid.
@@ -84,7 +91,8 @@ Each requirement ends with a Check line: auto (a Vitest test) or manual (a step 
 1. THE SYSTEM SHALL provide effectiveTier(tier, modifier), the lower of the tier and the
    modifier's ceiling.
 2. THE SYSTEM SHALL provide presentationFor(character, modifier, tier), returning the
-   effective tier with its background, accent and sound.
+   effective tier with the accent, background (or null) and sound (or null) of that tier,
+   and the accessory, room and pattern of the pack (each or null).
 3. THE SYSTEM SHALL leave the engine's own tier unchanged. Only the presentation uses the
    effective tier.
 4. WHEN the modifier is mild and the engine reports tier 2 THE SYSTEM SHALL present
@@ -130,20 +138,24 @@ Each requirement ends with a Check line: auto (a Vitest test) or manual (a step 
 ### R8: Sound
 **User story:** As a player, I want each tier to sound different.
 
-1. THE SYSTEM SHALL provide a SoundPlayer that plays the sound of the effective tier.
+1. THE SYSTEM SHALL provide a SoundPlayer that plays the sound of the effective tier
+   (required for tiers 1 and 2; the tier 0 sound is optional and absent means silence).
 2. WHEN the audio context is missing, blocked or a file fails to decode THE SYSTEM SHALL
    play nothing, report one Warning and keep running.
 3. THE SYSTEM SHALL start the audio context after the first user action, because browsers
    block it before.
 4. THE SYSTEM SHALL NOT be called while sound is muted (the shell already checks this).
+5. WHEN a new sound starts THE SYSTEM SHALL stop the previous one if it is still playing.
 
-**Check:** auto (decision logic with a fake audio context); manual (hear all three tiers).
+**Check:** auto (decision logic with a fake audio context); manual (hear tiers 1 and 2).
 
 ### R9: Shipped packs
 **User story:** As a judge, I want a complete costume on first load.
 
-1. THE SYSTEM SHALL ship one horror character pack with 10 lines in tier1 and tier2, and
-   at least 5 in tier0 and welcomeBack, all original.
+1. THE SYSTEM SHALL ship one witchy character pack (id "coven", name "Moonlit Coven", tone
+   "mischievous and theatrical, with a dry wink") with 10 lines in tier1 and in tier2, the
+   accents of the three tiers and one sound each for tiers 1 and 2, all original. It has no
+   accessory, room or pattern yet; those files are drawn in the spec ghost-ui-and-glass.
 2. THE SYSTEM SHALL ship two modifiers: mild (ceiling 1) and intense (ceiling 2).
 3. THE SYSTEM SHALL record every asset in docs/asset-licenses.md, with its origin.
 4. THE SYSTEM SHALL keep the menace inside the fiction: no insults, no threats to the
@@ -154,9 +166,11 @@ Each requirement ends with a Check line: auto (a Vitest test) or manual (a step 
 ### R10: Authoring kit
 **User story:** As a user, I want to write my own costume.
 
-1. THE SYSTEM SHALL ship a template pack with a short description of each field.
+1. THE SYSTEM SHALL ship a template pack that lists every field with a one-line description.
 2. THE SYSTEM SHALL ship docs/make-your-own-pack.md with the rules and a copyable AI prompt
-   that has fields for setting, character, tone, intensity, pools and lines per pool.
+   that has the fields SETTING, CHARACTER, TONE, INTENSITY (mild, intense or both), POOLS,
+   LINES_PER_POOL and LANGUAGE. The pools are tier1 and tier2, plus the optional tier0 and
+   welcomeBack.
 3. THE SYSTEM SHALL test every pack in the packs folder against the schema, so a bad pack
    fails the build with the failing path.
 

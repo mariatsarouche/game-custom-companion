@@ -33,23 +33,27 @@ after that spec is tagged shell-v1.
   - src/core/themes.ts: zod schemas and types for character and modifier packs, the
     constants DEFAULT_CHARACTER_ID and DEFAULT_MODIFIER_ID, the PackWarning type.
   - Unit tests: one valid pack, then one failing example per rule (id format, accent format,
-    line empty, line over 90 characters, unknown placeholder, fewer than 5 lines in tier1
-    or tier2, optional pools present with fewer than 5, tier 0 sound optional). Each failure
-    names the pool and the line index.
+    line over 90 characters, unknown placeholder, fewer than 5 lines in tier1
+    or tier2, an empty line, a missing accent, a bad image or sound extension,
+    background and accessory/room/pattern optional, optional tier0 and welcomeBack pools (valid with 5 lines, rejected with fewer), an optional
+    tier 0 sound, an unknown key ignored).
+    Each failure names the pool and the line index.
   - _Requirements: R1.1-R1.6_
 
 - [ ] 2. Loader and selection
   - loadPacks(raw, assets): skip invalid packs (INVALID_PACK), keep the first of a repeated id
     (DUPLICATE_PACK), skip a pack with a missing file (MISSING_ASSET), replace asset paths by
-    URLs. resolveActive(ids, characters, modifiers): the first id of each kind, defaults for a
+    URLs, including the optional accessory, room and pattern. resolveActive(ids, characters, modifiers): the first id of each kind, defaults for a
     missing kind, null character if the default is not loaded.
   - Unit tests: each warning, one bad pack among good ones, reversed ids, an unknown modifier
-    replaced by the default character id (the engine's in-place replacement), an empty list.
+    replaced by the default character id (the engine's in-place replacement), an empty list,
+    a missing accessory file gives MISSING_ASSET, a pack without the three optional fields loads.
   - _Requirements: R2.1-R2.4, R3.1, R3.2_
 
 - [ ] 3. Effective tier and presentation
   - effectiveTier and presentationFor in themes.ts.
-  - Unit tests: every tier with both ceilings, a mild modifier at tier 2 gives the tier 1 look.
+  - Unit tests: every tier with both ceilings, a mild modifier at tier 2 gives the tier 1 look,
+    accessory, room and pattern come back (or null), a missing background gives null.
   - [ ] 3.1 Property test T1: the result never exceeds the tier or the ceiling, equals the tier
     when the ceiling is 2. Guards and mutations per workflow.md; detection 18 of 20.
   - _Requirements: R4.1-R4.4_
@@ -81,8 +85,8 @@ after that spec is tagged shell-v1.
     SOUND_FAILED warning then silence, unlock after the first user action.
   - Unit tests with a fake audio context: plays the URL of the tier, null URL plays nothing,
     decode failure warns once and later calls stay silent, a second play reuses the buffer,
-    unlock resumes the context.
-  - _Requirements: R8.1-R8.3_
+    unlock resumes the context, a new sound stops the previous one still playing.
+  - _Requirements: R8.1-R8.3, R8.5_
 
 - [ ] 8. Theme runtime
   - src/app/themeRuntime.ts: the themed notifier and soundUrl, with getSnapshot as a closure
@@ -102,16 +106,20 @@ after that spec is tagged shell-v1.
   - _Requirements: R2.5, R3.3_
 
 - [ ] 10. Shipped packs
-  - src/packs/character/horror/pack.json, src/packs/modifier/mild.json and intense.json,
-    the asset files, docs/asset-licenses.md entries. All-packs test: every shipped file loads
-    with no warnings.
-  - Manual: the user supplies the sounds, the images and the lines (10 each in tier1 and
-    tier2, at least 5 in tier0 and welcomeBack). The builder only checks them.
+  - src/packs/character/coven/pack.json (Moonlit Coven, setting witchy), src/packs/modifier/mild.json
+    and intense.json, the two sound files, docs/asset-licenses.md entries. All-packs test:
+    every shipped file loads with no warnings.
+  - The pack holds the lines, the three accents and the tier 1 and tier 2 sounds. It has no
+    accessory, room or pattern yet; those files are drawn in ghost-ui-and-glass.
+  - Manual: the user supplies the sounds and the lines (10 each in tier1 and tier2, witchy
+    voice). The builder only checks them.
   - _Requirements: R2.6, R9.1-R9.4, R10.3_
 
 - [ ] 11. Authoring kit
-  - docs/pack-template/pack.json, docs/make-your-own-pack.md with the rules and the AI prompt
-    (fields: setting, character, tone, intensity, pools, lines per pool, language).
+  - docs/pack-template/pack.json listing every field with a one-line description,
+    docs/make-your-own-pack.md with the rules and the AI prompt (fields: SETTING, CHARACTER,
+    TONE, INTENSITY (mild, intense or both), POOLS, LINES_PER_POOL, LANGUAGE; pools tier1 and
+    tier2, plus the optional tier0 and welcomeBack).
   - Test: the template parses with the character schema.
   - _Requirements: R10.1, R10.2_
 
@@ -119,8 +127,8 @@ after that spec is tagged shell-v1.
   Default goals (daily 240, continuous 120, break 10). Expected values come from the engine
   rules, not from a run. If the page shows something else, stop and report it.
   - [ ] 12.1 Start a game, fast-forward 90 min: the toast heading is "scary" and the text is a
-    tier1 line with the game name filled in.
-  - [ ] 12.2 Fast-forward 30 more min: a second toast, heading "nightmare", a tier2 line.
+    tier1 line in the witchy voice with the game name filled in.
+  - [ ] 12.2 Fast-forward 30 more min: a second toast, heading "nightmare", a tier2 line in the witchy voice.
   - [ ] 12.3 After one click on the page, both reminders play different sounds. Turn muted on:
     the next reminder is silent.
   - [ ] 12.4 Choose the mild modifier and repeat 12.1 and 12.2: the second toast shows "scary"
@@ -137,12 +145,15 @@ after that spec is tagged shell-v1.
     shows the same behaviour. Tag theme-v1 only when Tasks 1 to 12 are ticked.
 
 - [-] 14. Parked, not built
-  - Several sounds per tier, an in-app prompt builder, run-time pack import, a second
-    character pack. Reopen only after spec ghost-ui-and-glass is polished.
+  - The greeting and welcome-back toasts (UI-level, no engine change: a game start, and a
+    TierChanged whose new tier is lower than the old one, shown as an info toast), several
+    sounds per tier, an in-app prompt builder, run-time pack import, a second character pack,
+    a "portrait" field for a fully custom character, a user-chosen ghost name. Reopen only after spec
+    ghost-ui-and-glass is polished.
 
 ## Notes
 
-- Pack ids: "horror" is a working id until the character is named (design.md).
+- Pack ids: "coven" is a working id (design.md).
 - The line history is in memory. A reload can repeat a line. Accepted for v1.
 - The in-app picker screen belongs to ghost-ui-and-glass. This spec adds only the two selects
   in the dev panel, so the modifier can be changed and checked.

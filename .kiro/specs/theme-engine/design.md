@@ -23,46 +23,61 @@ docs/make-your-own-pack.md, docs/pack-template/pack.json, docs/asset-licenses.md
 ## Pack format (character)
 ```json
 {
-  "id": "horror",
-  "name": "Haunted Hall",
-  "setting": "horror",
-  "tone": "dry and theatrical",
+  "id": "coven",
+  "name": "Moonlit Coven",
+  "setting": "witchy",
+  "tone": "mischievous and theatrical, with a dry wink",
+  "accessory": "img/accessory.svg",
+  "room": "img/room.webp",
+  "pattern": "img/pattern.svg",
   "tiers": {
-    "0": { "background": "img/tier0.webp", "accent": "#7a8fd6" },
-    "1": { "background": "img/tier1.webp", "accent": "#d68a3c", "sound": "snd/tier1.mp3" },
-    "2": { "background": "img/tier2.webp", "accent": "#c8283c", "sound": "snd/tier2.mp3" }
+    "0": { "accent": "#7a8fd6" },
+    "1": { "accent": "#d68a3c", "sound": "snd/tier1.mp3" },
+    "2": { "accent": "#c8283c", "sound": "snd/tier2.mp3" }
   },
   "lines": {
-    "tier0": ["...", "...", "...", "...", "..."],
     "tier1": ["... {game} ...", "... {minutes} ...", "...", "...", "..."],
-    "tier2": ["...", "...", "...", "...", "..."],
-    "welcomeBack": ["...", "...", "...", "...", "..."]
+    "tier2": ["...", "...", "...", "...", "..."]
   }
 }
 ```
 - Paths are relative to the pack folder. Allowed placeholders: {game} and {minutes}.
-- Each line is 1 to 90 characters. tier1 and tier2 need 5 lines or more.
-- Sounds: .mp3 or .ogg. mp3 plays in every current browser.
+- Each line is 1 to 90 characters. tier1 and tier2 are required with 5 lines or more (the
+  shipped pack has 10 each). tier0 (greeting at session start) and welcomeBack (after a
+  break) are optional; if present they need 5 lines or more. The shipped pack omits them and
+  the runtime ignores them until a later task.
+- The accent (#rrggbb) is required for tiers 0, 1 and 2. "background" is optional per tier.
+  The page gradients come from the accents.
+- accessory (.svg), room (.svg, .webp or .png) and pattern (.svg) are optional. A pack may
+  omit all three. The shipped pack omits them for now (drawn in ghost-ui-and-glass).
+- Image files end in .svg, .webp or .png. Sounds: .mp3 or .ogg, for tiers 1 and 2 only, one
+  file each, required. The tier 0 sound is optional (null when absent). mp3 plays in every
+  current browser.
+- Unknown keys are ignored, not an error.
 
 ## Pack format (modifier)
 ```json
 { "id": "mild", "name": "Mild", "ceiling": 1 }
 ```
 Shipped: "mild" (ceiling 1) and "intense" (ceiling 2). The default modifier is "intense", so
-the demo can reach nightmare. The default character is "horror". Both ids are constants in
-themes.ts (DEFAULT_CHARACTER_ID, DEFAULT_MODIFIER_ID).
+the demo can reach nightmare. The default character is "coven". Both ids are constants in
+themes.ts (DEFAULT_CHARACTER_ID = 'coven', DEFAULT_MODIFIER_ID = 'intense').
 
 ## Types (src/core/themes.ts)
 ```ts
-export type PoolName = 'tier0' | 'tier1' | 'tier2' | 'welcomeBack';
-export interface TierLook { background: string; accent: string; sound: string | null }
+export type PoolName = 'tier1' | 'tier2' | 'tier0' | 'welcomeBack';  // only tier1 and tier2 required
+export interface TierLook { background: string | null; accent: string; sound: string | null }
 export interface CharacterPack {
   id: string; name: string; setting: string; tone: string;
+  accessory: string | null; room: string | null; pattern: string | null;
   tiers: Record<Tier, TierLook>;                 // asset fields are resolved URLs
   lines: Partial<Record<PoolName, readonly string[]>>;
 }
 export interface ModifierPack { id: string; name: string; ceiling: 1 | 2 }
-export interface Presentation { tier: Tier; background: string; accent: string; sound: string | null }
+export interface Presentation {
+  tier: Tier; background: string | null; accent: string; sound: string | null;
+  accessory: string | null; room: string | null; pattern: string | null;
+}
 export interface PackWarning { type: 'Warning'; code: PackWarningCode; message: string }
 export type PackWarningCode = 'INVALID_PACK' | 'DUPLICATE_PACK' | 'MISSING_ASSET';
 ```
@@ -71,17 +86,19 @@ event, so the root can append it to the log unchanged.
 
 ## Loading (themes.ts)
 ```ts
-export interface RawPack { dir: string; data: unknown }       // dir like 'character/horror'
+export interface RawPack { dir: string; data: unknown }       // dir like 'character/coven'
 export function loadPacks(
   raw: readonly RawPack[],
-  assets: ReadonlyMap<string, string>,    // key 'character/horror/img/tier1.webp' -> URL
+  assets: ReadonlyMap<string, string>,    // key 'character/coven/snd/tier1.mp3' -> URL
 ): { characters: CharacterPack[]; modifiers: ModifierPack[]; warnings: PackWarning[] }
 ```
 - The kind (character or modifier) comes from the first segment of dir.
 - Each pack is parsed with zod. A failure gives INVALID_PACK with the pack id (or dir) and the
   failing path, for example "tier1[3]: longer than 90 characters".
-- Each asset path is looked up in assets under dir + '/' + path. A missing one skips the
-  pack with MISSING_ASSET. Found paths are replaced by their URLs.
+- Each asset path (backgrounds, sounds, accessory, room, pattern) is looked up in assets
+  under dir + '/' + path. A missing one skips the pack with MISSING_ASSET. Found paths are
+  replaced by their URLs. An absent optional field becomes null. A wrong extension fails the
+  schema (INVALID_PACK).
 - A repeated id keeps the first pack and gives DUPLICATE_PACK. One bad pack never stops
   the others.
 - The root builds raw and assets with import.meta.glob (eager, JSON default export, and the
@@ -93,7 +110,8 @@ export function loadPacks(
   kind. It returns null for the character only if the default is not loaded. Consumers then
   show the plain tier name and play no sound (fail soft).
 - effectiveTier(tier, modifier) = Math.min(tier, modifier.ceiling) as Tier.
-- presentationFor(character, modifier, tier) = look of the effective tier.
+- presentationFor(character, modifier, tier) = the look (accent, background, sound) of the
+  effective tier, plus the pack's accessory, room and pattern (each string or null).
 - The engine's tier is never changed. A mild modifier only changes what is shown and heard.
 
 ## Lines (lines.ts)
@@ -109,8 +127,7 @@ export function loadPacks(
 - composeReminder({ character, modifier, tier, state, rng, gameNames, minutes }) returns
   { tier: effective tier, message: string | null, state }. The pool is tier1 or tier2 of the
   effective tier. A missing or empty pool gives message null.
-- welcomeBack and tier0 pools are validated and shipped. The trigger for them belongs to the
-  spec ghost-ui-and-glass.
+- composeReminder only reads tier1 and tier2. tier0 and welcomeBack are parsed and ignored (see the parked items).
 
 ## Reminder text (src/app/themeRuntime.ts)
 - createThemeRuntime({ characters, modifiers, rng, getSnapshot, inner notifier }) returns:
@@ -133,6 +150,10 @@ export function loadPacks(
   methods decodeAudioData, createBufferSource, destination, resume. Tests use a fake.
 - playReminder(tier) looks up soundUrl(tier). When it is null nothing plays. Otherwise it
   decodes the file once, caches the buffer per URL, and plays it.
+- When a new sound starts, the previous source still playing is stopped first (the player keeps
+  the current source).
+- When a new sound starts, the previous source still playing is stopped first (the player keeps
+  the current source).
 - Every failure (no context, fetch error, decode error) is caught. The first one calls
   onWarning with code SOUND_FAILED. Later ones are silent. The app keeps running.
 - unlock(): called from the first pointerdown or keydown in main.web.tsx. It creates or
@@ -169,9 +190,13 @@ mutation runs (18 of 20), as in core-engine.
   spec platform-and-web-shell is tagged, because it edits files built in its Task 12.
 
 ## Working ids and parked items
-- The character id "horror" is a working id. When the character is named, rename the
-  folder with git mv and change DEFAULT_CHARACTER_ID. Nothing else refers to it.
-- The field "setting" is one word (horror, fantasy, zombies). The theme picker in the spec
+- The character id "coven" (Moonlit Coven, setting "witchy") is a working id. If the
+  character is renamed, rename the folder with git mv and change DEFAULT_CHARACTER_ID.
+  Nothing else refers to it.
+- The field "setting" is one word (witchy, fantasy, zombies). The theme picker in the spec
   ghost-ui-and-glass can group by it, and the authoring prompt fills it from SETTING.
-- Parked, not built: several sounds per tier with a no-repeat pick; an in-app screen that
-  builds the AI prompt; importing a pack at run time; a second character pack.
+- Parked, not built: the greeting and welcome-back toasts. They are UI-level, with no engine
+  change: the greeting fires on a game start, the welcome-back on a TierChanged whose new tier
+  is lower than the old one, both as an info toast. Also parked: several sounds per tier with
+  a no-repeat pick; an in-app prompt builder; importing a pack at run time; a second
+  character pack; a "portrait" field for a fully custom character; a user-chosen ghost name.
