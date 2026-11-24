@@ -255,3 +255,10 @@ snapshot and do not resync; Reset demo reloads the page, so only a goals change 
 could show a difference. The log uses the entry index as its key, which is harmless without
 per-row state. useSnapshot subscribes in an effect, so a change between the first render and
 the effect shows at the next engine notification, within one second.
+
+Fast-forward fix (found by Task 14.2): the demo clock is real time plus an offset, and core
+advance steps by exactly the suspend threshold, so real drift made the first step a suspend.
+Fix: the demo clock can hold real time during an advance and the shell ticks once first.
+Known limit: after a real suspend (a background tab, or a gap over 120 s) the engine closes
+the session but the web watcher still lists the game as running, so Start is ignored until
+Stop is pressed. Workaround: press Stop, then Start. Spec 4's Run demo does Stop then Start.

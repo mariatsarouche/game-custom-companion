@@ -673,3 +673,12 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
 - Decisions: tested buildWebApp factory, one shared demo clock, no jsdom, lazy localStorage.
 - Process: long pasted lines lose characters; heredoc lines are kept under 100 characters.
 - Next: build Tasks 12 and 13, audit, then the Task 14 manual checks.
+
+## 2026-11-24 [Kiro IDE] — Tasks 12-13: composition root, UI shell, dev panel
+- Built and committed: def07fc (web composition root `buildWebApp`, `webScheduler`, `useSnapshot`, toasts, App, DevPanel, form/format helpers; removed Vite template files). Ticks and known limits: 361c759.
+- Verify now: typecheck, lint and tests all exit=0. 680 tests in 43 files (650 before, per the Nov 22 entry).
+- Decided (from the 12-13 plan, docs/plans/task-12-13.md): tested `buildWebApp` factory, one shared demo clock, no jsdom, lazy localStorage.
+- Known limits recorded in tasks.md: the R1.4 capabilities gate in App has no test; dev panel inputs do not resync from the snapshot; log rows keyed by index; `useSnapshot` subscribes in an effect, so a change before it shows within one second.
+- Also committed: theme-engine requirements, design and tasks (bdd938c, 571942b, 1c5e6a0), asset license skeleton (690088c), notification frequency moved to future scope (21ed370).
+- Not tested: React components (App, DevPanel, ToastHost) have no render tests. Only hooks, helpers and the factory are covered.
+- Next: Task 14 manual checks, then theme-engine.
