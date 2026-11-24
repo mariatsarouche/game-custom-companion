@@ -131,7 +131,7 @@ stop and ask.
 - [ ] 14. Manual checks on the running page (`npm run dev:web`, open `/index.web.html`)
   Each check lists the expected values for the default goals (daily 240, continuous 120, break 10). If the page shows
   a different number, stop and report it. Do not adjust the expected value to fit.
-  - [ ] 14.1 Item 1, add a game: add "Test" with executable "test.exe": it appears. Add one with an empty name: an
+  - [x] 14.1 Item 1, add a game: add "Test" with executable "test.exe": it appears. Add one with an empty name: an
     error shows and the list is unchanged. Add a second game with "TEST.EXE": it is added and an `EXECUTABLE_CONFLICT` warning shows.
   - [ ] 14.2 Items 2 and 3, sessions: Start "Test", fast-forward 1 h: today 60, week 60, continuous 60, tier 0 (spooky).
     Start a second game too and fast-forward 15 min: its own minutes grow and today's total stays the union.
@@ -262,3 +262,7 @@ Fix: the demo clock can hold real time during an advance and the shell ticks onc
 Known limit: after a real suspend (a background tab, or a gap over 120 s) the engine closes
 the session but the web watcher still lists the game as running, so Start is ignored until
 Stop is pressed. Workaround: press Stop, then Start. Spec 4's Run demo does Stop then Start.
+
+Task 14 notes for spec 4: the games form keeps its error list after a later successful add;
+the per-game readout still lists a removed game (with 0 minutes); the executable field needs
+a clearer label ("Executable or process name").

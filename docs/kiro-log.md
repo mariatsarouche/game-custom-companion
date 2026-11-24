@@ -682,3 +682,40 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
 - Also committed: theme-engine requirements, design and tasks (bdd938c, 571942b, 1c5e6a0), asset license skeleton (690088c), notification frequency moved to future scope (21ed370).
 - Not tested: React components (App, DevPanel, ToastHost) have no render tests. Only hooks, helpers and the factory are covered.
 - Next: Task 14 manual checks, then theme-engine.
+- Bug found by manual check 14.2: with a game running, dev panel fast-forward closed the session after the first step. Cause: the demo clock is real time plus an offset, so the first 120 s step also carried the real time since the last tick, and the engine's strict "more than 120 s" gap rule read it as a suspend.
+- Fixed and committed: 6fda97a (`hold()` on the demo clock freezes the real-time part; `shell.advance` holds, runs one extra tick, runs the core steps, releases in a `finally`). Log and notes: 18d6517. `src/core` untouched.
+- Regression test written first and seen failing (session count 0 instead of 1). The existing tests missed the bug because they freeze real time.
+- Decided: the 1 h case asserts game minutes rounded down (60.008 raw, from the 500 ms of real time before the hold).
+- Verify now: typecheck, lint and tests all exit=0. 689 tests in 43 files (680 before: +2 buildWebApp, +5 demoClock, +2 shell).
+- Mutations (5, whole test files restored and checked with cmp): each failed at least one named test, none equivalent.
+- Not tested: a real browser run of the fast-forward after the fix.
+
+## 2026-11-24 (planning side, Kiro Web)
+
+### Spec 2 (platform-and-web-shell)
+- Tasks 12 and 13 built, audited and committed (680 tests). Plan: docs/plans/task-12-13.md.
+- Live URL checked in a private window: the app loads, no Vercel login.
+- Task 14 started. 14.1 passed (add, empty-name error, EXECUTABLE_CONFLICT, trim, remove).
+- Bug found at 14.2: fast-forward closed the open session at the first step.
+- Cause: demo clock is real time plus an offset, core advance steps by exactly the 120 s
+  suspend limit, so real drift made the first step look like a suspend. All tests froze time.
+- A verifier session traced it to one line and confirmed it before any fix was written.
+- Fix: hold real time during an advance, one tick first. Regression test with a moving
+  clock failed before and passes after. Five mutations, all caught. 689 tests.
+- Known limit: after a real suspend the web watcher keeps the game "running"; press Stop, Start.
+
+### Spec 3 (theme-engine) and spec 4
+- Spec 3 requirements, design and tasks drafted. Pack = setting, tone, lines, per-tier look.
+- Decisions: tier0 and welcomeBack pools dropped (no engine event). Edit still to apply.
+- Notification frequency moved to future scope. One sound per tier, variety parked.
+- Spec 4 plan: one page, glass cards over dark gradients, tier 2 moment, demo flow.
+
+### Rules and plan
+- Read the rules: the .deb is not required. Undecided until the Nov 27 checkpoint.
+- Project must stay available until Jan 29, 2027. Redeemed credits expire Dec 31.
+- Credits: 1,335 of 4,000 used on Nov 22. Update tomorrow.
+
+### Open
+- Task 14.2 to 14.10, Tasks 15 and 16, tag shell-v1.
+- Spec 3 doc cleanup, then build. Spec 4 draft needs the character answers.
+- Assets: two sounds, 20 lines, the ghost SVG. Repo goes public after the Dec 2 freeze.
