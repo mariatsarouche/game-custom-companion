@@ -156,13 +156,13 @@ stop and ask.
   - [x] 14.10 Responsiveness: with a game running, fast-forward 3 h three times: the page stays responsive, no console error.
   - _Requirements: R2.4, R3.5, R5, R6, R7, R8.3, R9, R10_
 
-- [ ] 15. Live deploy and README
+- [x] 15. Live deploy and README
   - Push to the default branch; confirm the Vercel build passes with `build:web`.
   - Open the live URL in a clean browser profile (no extensions, empty storage) and repeat checks 14.1 to 14.5, 14.7 and 14.9.
   - Add the live URL to the README.
   - _Requirements: R11.1-R11.4_
 
-- [ ] 16. Checkpoint
+- [x] 16. Checkpoint
   - All tests pass; lint and typecheck pass; `build:web` exits 0; Task 14 and 15 checks done and recorded.
   - Tag `shell-v1` only when Tasks 1 to 15 are ticked.
 

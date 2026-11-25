@@ -1,5 +1,7 @@
 # Costume Companion
 
+**Live demo:** https://game-custom-companion.vercel.app/
+
 The ghost that wears what you choose, and gets scarier the longer you play.
 
 A customizable ghost companion that wears the costume you choose, tracks your game sessions,
