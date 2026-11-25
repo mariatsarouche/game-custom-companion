@@ -7,7 +7,8 @@ step-task, /task-audit, then the user ticks, commits and pushes. Skip /plan-revi
 small pure tasks (1 to 5). Keep it for Tasks 8 and 9. The user creates every new file listed
 in a task plan before step-task. src/core stays pure: only zod and src/core imports.
 Tasks 1 to 5 touch no spec 2 file. Tasks 6 to 9 edit files from spec platform-and-web-shell
-(Notifier.ts, toasts.ts, ToastHost.tsx, buildWebApp.ts, DevPanel.tsx), so they start only
+(Notifier.ts, toasts.ts, ToastHost.tsx, buildWebApp.ts, buildWebApp.test.ts, App.tsx,
+DevPanel.tsx, main.web.tsx), so they start only
 after that spec is tagged shell-v1.
 
 ## Task Dependency Graph
@@ -60,9 +61,14 @@ after that spec is tagged shell-v1.
 
 - [ ] 4. Placeholders and picker
   - src/core/lines.ts: fillLine and pickLine as in design.md.
+  - fillLine replaces {game} and {minutes} in one pass and never re-scans inserted text; NaN,
+    negative or infinite minutes become 0. pickLine(history, size, rng).
   - Unit tests: one, two and three game names, no name gives "your game", minutes rounded down,
-    a pool of 5 never repeats within 4 picks, an empty pool gives a null index.
-  - [ ] 4.1 Property tests T2 (no repeat), T3 (every line reachable), T4 (no braces left).
+    NaN, negative and infinite minutes give 0, a game name containing "{minutes}" stays as
+    written, a pool of 5 never repeats within 4 picks, an empty pool gives a null index.
+  - [ ] 4.1 Property tests T2 (no repeat), T3 (every line reachable), T4 (no {game} or
+    {minutes} token from the line left; game names generated without braces), T5 (the same
+    seed gives the same sequence).
     Guards, liveness and mutations per workflow.md; detection 18 of 20.
   - _Requirements: R5.1-R5.5, R6.1-R6.4_
 
@@ -74,8 +80,9 @@ after that spec is tagged shell-v1.
   - _Requirements: R7.1, R7.3_
 
 - [ ] 6. Reminder message fields
-  - ReminderNotification (src/ports/Notifier.ts) and Toast (src/ui/toasts.ts) gain an optional
-    message. add copies it. ToastHost shows it under the tier name when present.
+  - ReminderNotification (src/ports/Notifier.ts) and Toast (src/ui/toasts.ts) gain
+    message?: string, set only when defined, in both add and copy of toasts.ts, so existing
+    toStrictEqual tests keep passing. add copies it. ToastHost shows it under the tier name when present.
   - Unit tests: add keeps the message, a notification without one still works, list returns
     copies. ToastHost has no component test; checked in Task 12.
   - _Requirements: R7.2_
@@ -85,30 +92,40 @@ after that spec is tagged shell-v1.
     SOUND_FAILED warning then silence, unlock after the first user action.
   - Unit tests with a fake audio context: plays the URL of the tier, null URL plays nothing,
     decode failure warns once and later calls stay silent, a second play reuses the buffer,
-    unlock resumes the context, a new sound stops the previous one still playing.
+    unlock resumes the context, a new sound stops the previous one still playing, play before
+    unlock is a silent no-op, the latest playReminder wins (play counter), no promise
+    rejection escapes. soundUrl reads the active ids from the same snapshot.
+  - Known limit: after a fast-forward batch, {minutes} and game names come from the end of the
+    jump, and only the last sound is heard.
   - _Requirements: R8.1-R8.3, R8.5_
 
 - [ ] 8. Theme runtime
   - src/app/themeRuntime.ts: the themed notifier and soundUrl, with getSnapshot as a closure
-    assigned after createEngine.
+    assigned after createEngine. The line picker's rng is SeededRng(realNow()) at startup
+    (tests inject their own); the engine's rng stays as it is.
   - Unit tests: the inner notifier receives the effective tier and a filled message, a mild
     modifier at tier 2 gives tier 1, a missing default pack gives no message and no crash,
     two reminders of one tier get different lines.
   - _Requirements: R7.1, R7.3, R7.4_
 
 - [ ] 9. Wire packs into the app
-  - src/app/collectPacks.ts: import.meta.glob for the raw packs and the asset URLs.
+  Spec 2 files edited here: buildWebApp.ts, buildWebApp.test.ts, App.tsx, DevPanel.tsx,
+  main.web.tsx.
+  - (a) src/app/collectPacks.ts: import.meta.glob for the raw packs and the asset URLs.
     buildWebApp: loadPacks, pack warnings appended to the log, knownPackIds from all loaded
     ids, defaultPackId = DEFAULT_CHARACTER_ID, themed notifier and sound in the platform,
-    PLACEHOLDER_PACK_ID removed. main.web.tsx: unlock on the first pointerdown or keydown.
-    DevPanel: a character select and a modifier select that dispatch ActivePacksChanged.
-  - Update the spec 2 buildWebApp tests that name PLACEHOLDER_PACK_ID.
+    PLACEHOLDER_PACK_ID removed. Update buildWebApp.test.ts to expect ['coven'].
+  - (b) main.web.tsx: unlock on the first pointerdown or keydown.
+  - (c) App.tsx: AppProps gains the loaded characters and modifiers. DevPanel.tsx: a character
+    select and a modifier select that dispatch ActivePacksChanged with a de-duplicated pair
+    [characterId, modifierId], built from the other select's current resolved value.
   - _Requirements: R2.5, R3.3_
 
 - [ ] 10. Shipped packs
   - src/packs/character/coven/pack.json (Moonlit Coven, setting witchy), src/packs/modifier/mild.json
-    and intense.json, the two sound files, docs/asset-licenses.md entries. All-packs test:
-    every shipped file loads with no warnings.
+    and intense.json, the two sound files, docs/asset-licenses.md entries. All-packs test
+    in src/app (only src/app calls import.meta.glob), run by npm test (build:web runs no
+    tests): every shipped file loads with no warnings.
   - The pack holds the lines, the three accents and the tier 1 and tier 2 sounds. It has no
     accessory, room or pattern yet; those files are drawn in ghost-ui-and-glass.
   - Manual: the user supplies the sounds and the lines (10 each in tier1 and tier2, witchy
@@ -120,7 +137,9 @@ after that spec is tagged shell-v1.
     docs/make-your-own-pack.md with the rules and the AI prompt (fields: SETTING, CHARACTER,
     TONE, INTENSITY (mild, intense or both), POOLS, LINES_PER_POOL, LANGUAGE; pools tier1 and
     tier2, plus the optional tier0 and welcomeBack).
-  - Test: the template parses with the character schema.
+  - The template uses "_help" keys (ignored by the schema). Test in src/app: load
+    docs/pack-template/pack.json with import.meta.glob and parse it with the character schema.
+    If the glob cannot load it, stop and report.
   - _Requirements: R10.1, R10.2_
 
 - [ ] 12. Manual checks on the running page (npm run dev:web, open /index.web.html)
@@ -131,8 +150,8 @@ after that spec is tagged shell-v1.
   - [ ] 12.2 Fast-forward 30 more min: a second toast, heading "nightmare", a tier2 line in the witchy voice.
   - [ ] 12.3 After one click on the page, both reminders play different sounds. Turn muted on:
     the next reminder is silent.
-  - [ ] 12.4 Choose the mild modifier and repeat 12.1 and 12.2: the second toast shows "scary"
-    and a tier1 line. Choose intense again: it shows "nightmare".
+  - [ ] 12.4 Choose the mild modifier and repeat 12.1 and 12.2: both toasts read "scary"
+    with different lines. Choose intense again: it shows "nightmare".
   - [ ] 12.5 Stop the game, fast-forward 15 min, start it, fast-forward 90 min: the new tier1
     line differs from the first one.
   - [ ] 12.6 Reload: the chosen modifier is still selected.

@@ -31,7 +31,7 @@ src/
     tokens.css          glass design tokens (blur, tint, glow, borders)
   demo/                 web-only: guided tour, fast-forward panel, fake game launcher
   packs/                theme packs (JSON manifests + assets), one folder per axis
-    appearance/  sound/  character/
+    character/  modifier/
 electron/               desktop-only main process: window, tray, IPC handlers, process polling,
                         native notifications, file storage, auto-start at login, Steam/LLM calls (later)
 index.web.html          web entry

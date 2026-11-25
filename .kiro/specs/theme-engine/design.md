@@ -50,8 +50,8 @@ docs/make-your-own-pack.md, docs/pack-template/pack.json, docs/asset-licenses.md
   The page gradients come from the accents.
 - accessory (.svg), room (.svg, .webp or .png) and pattern (.svg) are optional. A pack may
   omit all three. The shipped pack omits them for now (drawn in ghost-ui-and-glass).
-- Image files end in .svg, .webp or .png. Sounds: .mp3 or .ogg, for tiers 1 and 2 only, one
-  file each, required. The tier 0 sound is optional (null when absent). mp3 plays in every
+- Image files end in .svg, .webp or .png. Sounds: .mp3 or .ogg, one file per tier. Tiers 1 and 2
+  are required. The tier 0 sound is optional (null when absent). mp3 plays in every
   current browser.
 - Unknown keys are ignored, not an error.
 
@@ -81,7 +81,7 @@ export interface Presentation {
 export interface PackWarning { type: 'Warning'; code: PackWarningCode; message: string }
 export type PackWarningCode = 'INVALID_PACK' | 'DUPLICATE_PACK' | 'MISSING_ASSET';
 ```
-Tier comes from src/core/types.ts. PackWarning has the same shape as the engine's Warning
+Tier comes from src/core/types.ts. PackWarning is assignable to the engine's Warning
 event, so the root can append it to the log unchanged.
 
 ## Loading (themes.ts)
@@ -116,7 +116,9 @@ export function loadPacks(
 
 ## Lines (lines.ts)
 - fillLine(line, { gameNames, minutes }): {game} becomes the names joined with commas and
-  "and" before the last, or "your game" when empty. {minutes} becomes Math.floor(minutes).
+  "and" before the last, or "your game" when empty. {minutes} becomes Math.floor(minutes);
+  NaN, negative or infinite minutes become 0. Both tokens are replaced in one pass over the
+  line (one regex with a replacer), so inserted text is never re-scanned.
 - pickLine(history, size, rng): { index: number | null; history: readonly number[] }.
   If size is 0 the index is null. Otherwise the candidates are the indices not in history.
   If size is below 5 the window is size - 1, so a candidate always exists. The pick is
@@ -135,12 +137,15 @@ export function loadPacks(
     composeReminder with n.gameNames and snapshot.continuousMinutes, then calls the inner
     notifier with { ...n, tier: effective tier, message }.
   - soundUrl(tier): the effective tier's sound URL or null.
+- The line picker's rng is SeededRng(realNow()) created at startup in buildWebApp (tests
+  inject their own). The engine's rng stays as it is.
 - getSnapshot is a closure over a variable that buildWebApp assigns right after
   createEngine, because the notifier is needed to build the platform and the engine comes
   after it.
 - ReminderNotification (src/ports/Notifier.ts) gains message?: string, and Toast
   (src/ui/toasts.ts) gains message?: string. Both are optional, so every existing test and
-  caller keeps working. ToastHost shows the message under the tier name when present.
+  caller keeps working. In both add and copy of toasts.ts the field is set only when defined
+  (no message: undefined key), so existing toStrictEqual tests keep passing. ToastHost shows the message under the tier name when present.
 - The shell is untouched. It still passes the engine's true tier to the sound player, and
   the themed source applies the ceiling.
 
@@ -152,8 +157,11 @@ export function loadPacks(
   decodes the file once, caches the buffer per URL, and plays it.
 - When a new sound starts, the previous source still playing is stopped first (the player keeps
   the current source).
-- When a new sound starts, the previous source still playing is stopped first (the player keeps
-  the current source).
+- soundUrl reads the active ids from the same snapshot as the notifier. A play before unlock()
+  is a silent no-op. A play counter makes the latest playReminder win: a call whose decode
+  finishes after a newer call does not start. A test asserts that no promise rejection escapes.
+- Known limit: after a fast-forward batch, {minutes} and the game names come from the end of
+  the jump, and only the last sound is heard.
 - Every failure (no context, fetch error, decode error) is caught. The first one calls
   onWarning with code SOUND_FAILED. Later ones are silent. The app keeps running.
 - unlock(): called from the first pointerdown or keydown in main.web.tsx. It creates or
@@ -176,14 +184,21 @@ export function loadPacks(
   a pick is never among the previous 4 picks of that pool.
 - **T3 (coverage):** over a long run every line of a pool is picked at least once.
 - **T4 (placeholders):** for any line from the allowed set and any values, fillLine returns
-  text with no { or } left.
+  text in which no {game} or {minutes} token from the line remains. T4 generates game names
+  without braces.
 T2 to T4 are property tests with fast-check, with generator guards, a liveness check and
 mutation runs (18 of 20), as in core-engine.
 
 ## Testing
-- Unit tests next to the code. The all-packs test loads every file under src/packs with
-  import.meta.glob (Vitest runs on Vite) and expects no warnings.
-- The template at docs/pack-template/pack.json is checked against the schema only.
+- Unit tests next to the code. The all-packs test lives in src/app (only src/app calls
+  import.meta.glob). It loads every file under src/packs (Vitest runs on Vite) and expects no
+  warnings. It runs under npm test; build:web does not run tests.
+- The template at docs/pack-template/pack.json uses "_help" keys (ignored by the schema). Its
+  test loads the file with an import.meta.glob in src/app and checks it against the schema
+  only. If the glob cannot load it, stop and report.
+- AppProps (src/ui/App.tsx) gains the loaded characters and modifiers. The two DevPanel
+  selects dispatch ActivePacksChanged with a de-duplicated pair [characterId, modifierId],
+  built from the other select's current resolved value.
 - Sound has a fake audio context. Hearing the sounds is manual.
 - Task order: pure parts (schemas, loadPacks, themes, lines) can start at once. The wiring
   (notification field, toast message, themeRuntime, buildWebApp, sound) starts after the

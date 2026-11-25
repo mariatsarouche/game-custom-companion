@@ -103,18 +103,20 @@ Each requirement ends with a Check line: auto (a Vitest test) or manual (a step 
 ### R5: Placeholders
 **User story:** As a player, I want the line to mention my game and my time.
 
-1. THE SYSTEM SHALL provide fillLine(line, values) that replaces {game} and {minutes}.
+1. THE SYSTEM SHALL provide fillLine(line, values) that replaces {game} and {minutes} in one
+   pass and never re-scans inserted text.
 2. THE SYSTEM SHALL write several game names joined by commas with "and" before the last.
 3. WHEN no game name is known THE SYSTEM SHALL use "your game".
-4. THE SYSTEM SHALL write {minutes} as a whole number, rounded down.
-5. THE SYSTEM SHALL never return text that still contains a placeholder.
+4. THE SYSTEM SHALL write {minutes} as a whole number, rounded down. A NaN, negative or
+   infinite value becomes 0.
+5. THE SYSTEM SHALL return text in which no {game} or {minutes} token from the line remains.
 
-**Check:** auto (examples; property: no braces remain for any values).
+**Check:** auto (examples; property: no token from the line remains, for game names without braces and any minutes).
 
 ### R6: Line picker
 **User story:** As a player, I want the ghost not to repeat itself.
 
-1. THE SYSTEM SHALL provide pickLine(history, pool, rng) returning a line index and the
+1. THE SYSTEM SHALL provide pickLine(history, size, rng) returning a line index and the
    new history, using only the Rng interface.
 2. THE SYSTEM SHALL NOT return a line until at least 4 other lines of the same pool have
    been shown since it was last shown.
@@ -172,6 +174,7 @@ Each requirement ends with a Check line: auto (a Vitest test) or manual (a step 
    LINES_PER_POOL and LANGUAGE. The pools are tier1 and tier2, plus the optional tier0 and
    welcomeBack.
 3. THE SYSTEM SHALL test every pack in the packs folder against the schema, so a bad pack
-   fails the build with the failing path.
+   fails npm test with the failing path. The test lives in src/app, the only place that calls
+   import.meta.glob. build:web does not run tests.
 
-**Check:** auto (the all-packs test).
+**Check:** auto (the all-packs test, run by npm test).

@@ -41,7 +41,7 @@ out-of-scope items without an explicit decision to change this file.
 - Notification frequency setting (future scope).
 
 ## Timebox (keep only if ahead of schedule)
-- Second/third option on each theme axis. Ship ONE character pack + ONE modifier first;
+- Second/third option on each theme axis. Ship ONE character pack + TWO modifiers (mild, intense; data only) first;
   add a second only if specs 1–5 are done and polished (decide at the Nov 27 checkpoint).
 - Mini game (platform-and-web-shell Task 17): optional, cut first.
 
