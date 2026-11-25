@@ -1,0 +1,209 @@
+# Requirements Document
+
+## Introduction
+Costume Companion's interface. This spec turns the plain working page from spec
+platform-and-web-shell into one polished page: glass cards over a dark room, a ghost that
+wears the pack's costume, and a clear climb from spooky to nightmare that reads even with
+sound off and motion reduced. It uses what the theme-engine spec resolves (tier look,
+accessory, room, pattern, line text) and adds no engine behaviour.
+
+All requirements use the pattern: WHEN <event> THE SYSTEM SHALL <behavior>.
+Each requirement ends with a Check line: auto (a Vitest test of a pure function) or
+manual (a step on the running page, listed as a task).
+
+## Glossary
+- **Presentation tier**: the engine tier lowered by the modifier's ceiling (effectiveTier).
+  The page, the toast and the room use it. The Demo controls also show the engine's tier.
+- **GlassCard**: the one shared card component. It blurs what is behind it.
+- **Atmosphere**: the tier-driven lighting of the page: glow, vignette, pattern, tint.
+- **Tier 2 moment**: the page when the presentation tier becomes 2.
+- **Accessory**: the pack's costume SVG (hat, lantern) drawn over the ghost.
+- **Room**: the pack's picture of the ghost's room, shown in the room card.
+
+## Ownership
+| Area | Owned by |
+|---|---|
+| Engine, shell, ports, dev panel logic, deploy | specs core-engine, platform-and-web-shell |
+| Pack format, loader, effective tier, line picker, sound player | spec theme-engine |
+| Tokens, GlassCard, page layout, ghost, room, toast style, picker, Run demo, README | this spec |
+| Desktop build | not planned |
+
+---
+
+## Requirements
+
+### R1: Page shell and name
+**User story:** As a judge, I want one clear page, so that I understand it in five seconds.
+
+1. THE SYSTEM SHALL show one page at / and /index.web.html, with no router and no extra URLs.
+2. THE SYSTEM SHALL call the product "Costume Companion" in the page heading, the tab title
+   of index.web.html and index.desktop.html, and the README title.
+3. THE SYSTEM SHALL lay out a grid of cards: the room card with the ghost at the top left,
+   then Companion, Costume, Library, Goals, Notifications and Demo controls.
+4. WHEN the viewport is narrower than 900 px THE SYSTEM SHALL stack the cards in one column,
+   with the room card first, and SHALL NOT scroll sideways at 360 px or 1366 px wide.
+5. THE SYSTEM SHALL use a small version of the ghost as the favicon.
+
+**Check:** auto (grep of the title strings); manual (screenshots at 1366x768 and 390 px).
+
+### R2: Tokens and GlassCard
+**User story:** As the author, I want one place for the look, so that I can tune it fast.
+
+1. THE SYSTEM SHALL keep every colour, blur, radius, shadow, gap and tier glow value in
+   src/ui/tokens.css, and no component CSS shall repeat a raw colour.
+2. THE SYSTEM SHALL provide one GlassCard with a title, content, and an optional collapse
+   state, built on details and summary so keyboard and screen readers work.
+3. WHEN the page loads THE SYSTEM SHALL open Room, Companion, Costume, Library, Goals and
+   Notifications, and collapse Demo controls. The open state is not saved.
+4. THE SYSTEM SHALL use at most seven blurred cards, one blur radius, and no animated blur.
+
+**Check:** auto (grep: no hex colour outside tokens.css); manual (looks the same in all cards).
+
+### R3: Readability
+**User story:** As a player, I want to read every card at every tier.
+
+1. THE SYSTEM SHALL put a dark scrim between the background layers and the text.
+2. THE SYSTEM SHALL provide contrastRatio(foreground, background), and a test SHALL check
+   that body text on the card fill, over the lightest background of each tier, is at least
+   4.5 to 1.
+3. THE SYSTEM SHALL show the tier with its name, a badge, the ghost's eyes and the vignette,
+   so that it reads with sound muted and motion reduced.
+
+**Check:** auto (contrast test over the token colours); manual (squint test at thumbnail size).
+
+### R4: The ghost and its costume
+**User story:** As a player, I want a ghost that changes with the tier and wears a costume.
+
+1. THE SYSTEM SHALL draw the shared ghost SVG inline, with the ids eye-left, eye-right and
+   ghost-body, and use the same ghost for every pack.
+2. THE SYSTEM SHALL set the eyes by presentation tier with a pure map: tier 0 relaxed,
+   tier 1 narrowed, tier 2 wide.
+3. WHEN the active pack has an accessory THE SYSTEM SHALL draw it inline over the ghost in
+   the same viewBox. WHEN it has none THE SYSTEM SHALL show the plain ghost.
+4. WHEN the accessory has the groups flame-0, flame-1 and flame-2 THE SYSTEM SHALL show only
+   the one for the presentation tier: full, small, out.
+5. THE SYSTEM SHALL draw the ghost about 240 px wide on a wide screen and 160 px on a narrow one.
+
+**Check:** auto (the eye and flame maps); manual (the three tiers side by side).
+
+### R5: Room and atmosphere
+**User story:** As a player, I want the room to show how worked up the ghost is.
+
+1. WHEN the pack has a room picture THE SYSTEM SHALL show it in the room card with the ghost
+   standing in it. WHEN it has none THE SYSTEM SHALL show a gradient from the pack's accents.
+2. THE SYSTEM SHALL light the page from a dark base with blurred blobs in the presentation
+   tier's accent, glow opacity 0.25, 0.40 and 0.60, and a vignette that is light, medium
+   and heavy for tiers 0, 1 and 2.
+3. WHEN the pack has a pattern THE SYSTEM SHALL overlay it at opacity 3, 5 and 8 percent.
+4. WHEN the presentation tier becomes 2 THE SYSTEM SHALL darken the room, close the
+   vignette, enlarge the ghost by about 12 percent and put the lantern out, in the same
+   moment as the toast. This is the tier 2 moment.
+5. WHEN the tier changes THE SYSTEM SHALL update the atmosphere within 250 ms.
+
+**Check:** auto (a pure tierAtmosphere(tier) table test); manual (the tier 2 moment on video).
+
+### R6: Companion card
+**User story:** As a player, I want today's play at a glance.
+
+1. THE SYSTEM SHALL show today's minutes as the largest number, then the week, the
+   continuous minutes, the tier name and the badge, all minutes through floorMinutes.
+2. WHEN no game is running THE SYSTEM SHALL show "idle" in place of the continuous minutes.
+3. THE SYSTEM SHALL show the presentation tier here and the engine tier in Demo controls.
+
+**Check:** auto (a pure idle and tier label helper); manual.
+
+### R7: Library card
+**User story:** As a player, I want to add games and start or stop them.
+
+1. THE SYSTEM SHALL list active games only, each with its minutes, Start, Stop and Remove.
+   Removed games shall not appear in any readout.
+2. THE SYSTEM SHALL label the second field "Executable or process name".
+3. WHEN adding a game succeeds THE SYSTEM SHALL clear the fields and any earlier errors.
+4. WHEN adding fails THE SYSTEM SHALL show the errors under the form and add nothing.
+
+**Check:** auto (the form helpers, existing); manual (add, error, add again, remove).
+
+### R8: Costume card
+**User story:** As a player, I want to change the costume and see it change.
+
+1. THE SYSTEM SHALL show the character name and the modifier name on the closed header.
+2. WHEN the card is open THE SYSTEM SHALL show one card per loaded character, with the ghost
+   and its accessory as a preview, and a two-segment control for the loaded modifiers.
+3. WHEN the user picks a character or a modifier THE SYSTEM SHALL dispatch
+   ActivePacksChanged with the pair [characterId, modifierId] with no duplicates, built by a
+   pure costumeIds function. There is no Save button.
+4. THE SYSTEM SHALL mark the chosen cards with an outline and aria-pressed.
+5. THE SYSTEM SHALL replace the two selects of the dev panel.
+
+**Check:** auto (costumeIds table test); manual (pick each modifier, reload, still chosen).
+
+### R9: Goals and notifications
+**User story:** As a player, I want to set my limits and silence the ghost.
+
+1. THE SYSTEM SHALL show three goal fields with the current goals, validated by the existing
+   parser, and clear any errors when a submit succeeds.
+2. THE SYSTEM SHALL show the Notifications enabled and Muted switches, each with a
+   one-line explanation: enabled stops the toasts, muted stops the sound.
+3. THE SYSTEM SHALL NOT show a notification frequency setting (future scope).
+
+**Check:** manual (bad goal, good goal, errors gone; each switch).
+
+### R10: Toast
+**User story:** As a player, I want the reminder to look like it comes from the ghost.
+
+1. THE SYSTEM SHALL show each reminder in a glass toast with the tier accent on its border,
+   the ghost's head and hat as an avatar, the tier name, the badge, the pack's line when
+   there is one, and the buttons "I'm taking a break" and Dismiss.
+2. THE SYSTEM SHALL stack several toasts in issue order, with role status and aria-live polite.
+3. WHEN the presentation tier falls after a break THE SYSTEM SHALL remove the reminder toasts
+   of a higher tier, chosen by a pure staleToastIds function.
+4. THE SYSTEM SHALL NOT animate the toast under prefers-reduced-motion.
+
+**Check:** auto (staleToastIds table test); manual (reach tier 2, take a break, toasts clear).
+
+### R11: Demo controls and Run demo
+**User story:** As a visitor, I want to see the whole escalation in one click.
+
+1. THE SYSTEM SHALL keep Demo controls collapsed by default, with the fast-forward buttons,
+   Run demo, Reset demo, the log, the engine tier and ignored count, and the background-tab note.
+2. WHEN the page loads with an empty library THE SYSTEM SHALL add one demo game once,
+   named "Demo Quest" with the executable "demo-quest".
+3. WHEN the user presses Run demo THE SYSTEM SHALL run these steps: stop and start the demo
+   game, advance 90 minutes, wait 3 seconds, advance 30 minutes, wait 4 seconds. It uses
+   only shell.advance, startGame and stopGame, and changes nothing in the engine.
+4. WHILE the demo runs THE SYSTEM SHALL show "Step n of 3", and pressing the button again
+   SHALL cancel the remaining steps.
+
+**Check:** auto (a sequencer test with a fake scheduler: order, waits, cancel); manual.
+
+### R12: Motion and accessibility
+**User story:** As a player, I want it usable with a keyboard and without motion.
+
+1. THE SYSTEM SHALL use motion only outside prefers-reduced-motion: a slow float at tier 0,
+   a lantern flicker at tier 1, and a short shake of 4 px on entering tier 2.
+2. WHEN prefers-reduced-motion is set THE SYSTEM SHALL use no animation or transition.
+3. THE SYSTEM SHALL make every control reachable by keyboard, with a visible focus ring
+   in the accent colour.
+4. THE SYSTEM SHALL never use colour as the only cue for the tier.
+
+**Check:** manual (OS reduced-motion on and off; tab through the page).
+
+### R13: Presentation
+**User story:** As a judge or a recruiter, I want to understand the project from the repo.
+
+1. THE SYSTEM SHALL ship a README with the name, the tagline, the live URL, a screenshot of
+   each tier, how to run it, how it was built with Kiro, the licence and the known limits.
+2. THE SYSTEM SHALL record every asset in docs/asset-licenses.md.
+3. THE SYSTEM SHALL keep the screenshots in docs/screenshots, each under 500 KB.
+
+**Check:** manual (read the README from a clean clone).
+
+### R14: Stretch (only after R1 to R13 are checked on the live URL)
+1. WHEN the costume changes THE SYSTEM SHALL play a 600 ms swirl of particles around the
+   ghost, and a plain cross-fade under prefers-reduced-motion.
+2. WHEN a session starts THE SYSTEM SHALL show a short info toast with the pack's tier0
+   line, or "Session started: <game>" when there is none. It has no break button, it closes
+   itself after 4 seconds, and the enabled and muted switches apply.
+3. WHEN the tier falls after a break THE SYSTEM SHALL show the pack's welcomeBack line the same way.
+
+**Check:** manual.
