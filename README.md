@@ -8,3 +8,9 @@ A customizable ghost companion that wears the costume you choose, tracks your ga
 and nudges you toward healthy play. As you approach your goal, the ghost escalates its
 notifications in character, from a gentle start to a full nightmare.
 
+
+## Credits
+
+- Ghost: drawn by the author in Inkscape.
+- Sounds, art and other assets: see `docs/asset-licenses.md` for the source,
+  author and licence of every file.
