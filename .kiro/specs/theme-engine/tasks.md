@@ -30,7 +30,7 @@ after that spec is tagged shell-v1.
 
 ## Tasks
 
-- [ ] 1. Pack schemas
+- [x] 1. Pack schemas
   - src/core/themes.ts: zod schemas and types for character and modifier packs, the
     constants DEFAULT_CHARACTER_ID and DEFAULT_MODIFIER_ID, the PackWarning type.
   - Unit tests: one valid pack, then one failing example per rule (id format, accent format,
@@ -41,7 +41,7 @@ after that spec is tagged shell-v1.
     Each failure names the pool and the line index.
   - _Requirements: R1.1-R1.6_
 
-- [ ] 2. Loader and selection
+- [x] 2. Loader and selection
   - loadPacks(raw, assets): skip invalid packs (INVALID_PACK), keep the first of a repeated id
     (DUPLICATE_PACK), skip a pack with a missing file (MISSING_ASSET), replace asset paths by
     URLs, including the optional accessory, room and pattern. resolveActive(ids, characters, modifiers): the first id of each kind, defaults for a
@@ -51,28 +51,28 @@ after that spec is tagged shell-v1.
     a missing accessory file gives MISSING_ASSET, a pack without the three optional fields loads.
   - _Requirements: R2.1-R2.4, R3.1, R3.2_
 
-- [ ] 3. Effective tier and presentation
+- [x] 3. Effective tier and presentation
   - effectiveTier and presentationFor in themes.ts.
   - Unit tests: every tier with both ceilings, a mild modifier at tier 2 gives the tier 1 look,
     accessory, room and pattern come back (or null), a missing background gives null.
-  - [ ] 3.1 Property test T1: the result never exceeds the tier or the ceiling, equals the tier
+  - [x] 3.1 Property test T1: the result never exceeds the tier or the ceiling, equals the tier
     when the ceiling is 2. Guards and mutations per workflow.md; detection 18 of 20.
   - _Requirements: R4.1-R4.4_
 
-- [ ] 4. Placeholders and picker
+- [x] 4. Placeholders and picker
   - src/core/lines.ts: fillLine and pickLine as in design.md.
   - fillLine replaces {game} and {minutes} in one pass and never re-scans inserted text; NaN,
     negative or infinite minutes become 0. pickLine(history, size, rng).
   - Unit tests: one, two and three game names, no name gives "your game", minutes rounded down,
     NaN, negative and infinite minutes give 0, a game name containing "{minutes}" stays as
     written, a pool of 5 never repeats within 4 picks, an empty pool gives a null index.
-  - [ ] 4.1 Property tests T2 (no repeat), T3 (every line reachable), T4 (no {game} or
+  - [x] 4.1 Property tests T2 (no repeat), T3 (every line reachable), T4 (no {game} or
     {minutes} token from the line left; game names generated without braces), T5 (the same
     seed gives the same sequence).
     Guards, liveness and mutations per workflow.md; detection 18 of 20.
   - _Requirements: R5.1-R5.5, R6.1-R6.4_
 
-- [ ] 5. Compose a reminder
+- [x] 5. Compose a reminder
   - composeReminder in lines.ts: effective tier, pool choice, history update, null message for
     a missing or empty pool.
   - Unit tests: a mild modifier at tier 2 uses the tier1 pool, a missing pool gives null, the
@@ -210,3 +210,7 @@ over product.md, structure.md and scope.md:30. A later prompt edits those steeri
 Task 8 must test: how a null modifier from resolveActive reaches presentationFor and
 composeReminder (design.md types them as ModifierPack). EMPTY_LINE_STATE is the initial
 LineState. {minutes} comes from snapshot.continuousMinutes (R7.4).
+
+- 2b decision: a modifier dir must be exactly modifier/<id>. A character
+  dir may have more segments if the last one is the id. The spec is
+  silent, and collectPacks always builds two segments.
