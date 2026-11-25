@@ -14,6 +14,7 @@ No third-party trademarks, no copyrighted music, no Kiro artwork.
 ## Ghost and drawings
 | File | Origin | Author | Licence | Changes | Date |
 |---|---|---|---|---|---|
+| docs/art/ghost.svg | drawn by me in Inkscape | Maria Tsarouchi | original, MIT with the repo | none | 2026-11-25 |
 
 ## Lines (notification text)
 | Pool | Origin | Written by | Review | Date |
