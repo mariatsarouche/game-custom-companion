@@ -150,10 +150,10 @@ stop and ask.
   - [x] 14.6 Item 4, goals: set daily 60, continuous 30, break 5: values change. Set 0 or 1.5: rejected with a message and the previous values stay.
   - [x] 14.7 Item 8, reload: add a game, set goals, Start it, fast-forward 30 min, reload the page. Expect games, goals,
     settings back, no game running, today about 30 (the time the page was closed is not counted), and the clock still ahead.
-  - [ ] 14.8 Corrupt data: in the browser console set `localStorage['gcc.data'] = 'x'`, reload. Expect defaults,
+  - [x] 14.8 Corrupt data: in the browser console set `localStorage['gcc.data'] = 'x'`, reload. Expect defaults,
     `STORAGE_CORRUPT` in the log, and `gcc.backup` present.
-  - [ ] 14.9 Reset demo: press it, the page reloads empty, both keys and the offset are cleared.
-  - [ ] 14.10 Responsiveness: with a game running, fast-forward 3 h three times: the page stays responsive, no console error.
+  - [x] 14.9 Reset demo: press it, the page reloads empty, both keys and the offset are cleared.
+  - [x] 14.10 Responsiveness: with a game running, fast-forward 3 h three times: the page stays responsive, no console error.
   - _Requirements: R2.4, R3.5, R5, R6, R7, R8.3, R9, R10_
 
 - [ ] 15. Live deploy and README
