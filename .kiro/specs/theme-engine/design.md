@@ -186,7 +186,9 @@ export function loadPacks(
 - **T4 (placeholders):** for any line from the allowed set and any values, fillLine returns
   text in which no {game} or {minutes} token from the line remains. T4 generates game names
   without braces.
-T2 to T4 are property tests with fast-check, with generator guards, a liveness check and
+- **T5 (same seed):** the same seed and pool sizes give the same index sequence.
+- **T5 (same seed):** the same seed and pool sizes give the same index sequence.
+T2 to T5 are property tests with fast-check, with generator guards, a liveness check and
 mutation runs (18 of 20), as in core-engine.
 
 ## Testing

@@ -176,3 +176,37 @@ after that spec is tagged shell-v1.
 - The line history is in memory. A reload can repeat a line. Accepted for v1.
 - The in-app picker screen belongs to ghost-ui-and-glass. This spec adds only the two selects
   in the dev panel, so the modifier can be changed and checked.
+
+## Decisions (plan-finalize, Tasks 1 to 5)
+
+Task 1 decisions: schemas exported as characterPackSchema and modifierPackSchema. CharacterPack
+is a hand-written interface. A line may contain braces only as {game} and {minutes}; any other
+brace is rejected and named. Setting is one word like an id. Name and tone are non-empty after
+trim. Accent hex is accepted in either case. A whitespace-only line is empty. Line length is
+string.length. Extensions are lowercase only. Asset paths with ./ ../ or a leading / are
+rejected. The PackWarning type is checked by a vitest test that assigns it to the engine
+Warning event.
+
+Task 2 decisions: loadPacks(raw, assets) (design.md wins over R2.1). JSON tier keys "0","1","2"
+become a Tier-keyed record. The first dir segment must be character or modifier and the last
+must equal the id. A modifier dir is modifier/<id>. Ids are unique across kinds. Validity is
+checked before duplicates. INVALID_PACK message format: lines.tier1[3]: longer than 90
+characters. resolveActive returns { character, modifier }, each nullable. A null modifier
+means ceiling 2.
+
+Task 3 decisions: effectiveTier accepts a null modifier. R4.3 gets no test.
+
+Task 4 decisions: game names are joined "A and B" and "A, B and C". Names are trimmed, blank
+names are dropped, duplicates are kept. Minutes are floored and capped at 999999. pickLine: an
+invalid size gives a null index, history indices >= size are ignored, an rng value of 1,
+negative or NaN is clamped. T5 (same seed, same sequence) is added to design.md.
+
+Task 5 decisions: composeReminder at effective tier 0 gives message null. Constant
+EMPTY_LINE_STATE and types ComposeInput and ComposeResult are exported from lines.ts.
+
+General: one test file per task. One cross-check, at the end (5c). The spec is authoritative
+over product.md, structure.md and scope.md:30. A later prompt edits those steering notes.
+
+Task 8 must test: how a null modifier from resolveActive reaches presentationFor and
+composeReminder (design.md types them as ModifierPack). EMPTY_LINE_STATE is the initial
+LineState. {minutes} comes from snapshot.continuousMinutes (R7.4).
