@@ -128,27 +128,27 @@ stop and ask.
     enabled and muted switches, event and warning log, Reset demo, and the line "Ticking pauses in background tabs."
   - _Requirements: R1.4, R9.1-R9.8_
 
-- [ ] 14. Manual checks on the running page (`npm run dev:web`, open `/index.web.html`)
+- [x] 14. Manual checks on the running page (`npm run dev:web`, open `/index.web.html`)
   Each check lists the expected values for the default goals (daily 240, continuous 120, break 10). If the page shows
   a different number, stop and report it. Do not adjust the expected value to fit.
   - [x] 14.1 Item 1, add a game: add "Test" with executable "test.exe": it appears. Add one with an empty name: an
     error shows and the list is unchanged. Add a second game with "TEST.EXE": it is added and an `EXECUTABLE_CONFLICT` warning shows.
-  - [ ] 14.2 Items 2 and 3, sessions: Start "Test", fast-forward 1 h: today 60, week 60, continuous 60, tier 0 (spooky).
+  - [x] 14.2 Items 2 and 3, sessions: Start "Test", fast-forward 1 h: today 60, week 60, continuous 60, tier 0 (spooky).
     Start a second game too and fast-forward 15 min: its own minutes grow and today's total stays the union.
     Minutes shown are floored.
-  - [ ] 14.3 Item 5, escalation: start by pressing Reset demo; run before 19:00 local time. With only "Test" running, fast-forward 3 h in one click from 0. Expect: log shows
+  - [x] 14.3 Item 5, escalation: start by pressing Reset demo; run before 19:00 local time. With only "Test" running, fast-forward 3 h in one click from 0. Expect: log shows
     `TierChanged 0 to 1`, a tier-1 toast, later `TierChanged 1 to 2` and a tier-2 toast; final today 180, continuous 180,
     tier 2, ignored 2.
-  - [ ] 14.4 Item 5, break reset: Stop the game, fast-forward 15 min. Expect continuous 0, ignored 0, tier 1
+  - [x] 14.4 Item 5, break reset: Stop the game, fast-forward 15 min. Expect continuous 0, ignored 0, tier 1
     (today 180 of 240 is 75%, so daily pressure remains), and `TierChanged 2 to 1` in the log.
-  - [ ] 14.5 Item 7, toasts: press Reset demo (before 19:00 local time), add a game, start it, fast-forward 90 min:
+  - [x] 14.5 Item 7, toasts: press Reset demo (before 19:00 local time), add a game, start it, fast-forward 90 min:
     a tier-1 toast shows. Press "I'm taking a break" within 10 min (no further advance): the toast goes and ignored stays 0.
     Fast-forward 30 min: a tier-2 toast shows. Dismiss it, fast-forward 15 min: ignored is 1.
     Stop the game, fast-forward 15 min (a break), turn enabled off, start the game, fast-forward 2 min:
     a ReminderIssued entry is in the log and no toast shows (a new run starts at tier 1 because today is already over 75%).
     The muted check is a unit test (W4) until spec 3.
-  - [ ] 14.6 Item 4, goals: set daily 60, continuous 30, break 5: values change. Set 0 or 1.5: rejected with a message and the previous values stay.
-  - [ ] 14.7 Item 8, reload: add a game, set goals, Start it, fast-forward 30 min, reload the page. Expect games, goals,
+  - [x] 14.6 Item 4, goals: set daily 60, continuous 30, break 5: values change. Set 0 or 1.5: rejected with a message and the previous values stay.
+  - [x] 14.7 Item 8, reload: add a game, set goals, Start it, fast-forward 30 min, reload the page. Expect games, goals,
     settings back, no game running, today about 30 (the time the page was closed is not counted), and the clock still ahead.
   - [ ] 14.8 Corrupt data: in the browser console set `localStorage['gcc.data'] = 'x'`, reload. Expect defaults,
     `STORAGE_CORRUPT` in the log, and `gcc.backup` present.
@@ -266,3 +266,9 @@ Stop is pressed. Workaround: press Stop, then Start. Spec 4's Run demo does Stop
 Task 14 notes for spec 4: the games form keeps its error list after a later successful add;
 the per-game readout still lists a removed game (with 0 minutes); the executable field needs
 a clearer label ("Executable or process name").
+
+Task 14.4 note for spec 4: toasts stay on screen after a break lowers the tier; consider
+clearing reminders that are no longer pending.
+
+Task 14.7 note for spec 4: continuous minutes keep rising while idle, until the break length
+passes. It is correct by R7.2, but the Companion card could show "idle" instead.
