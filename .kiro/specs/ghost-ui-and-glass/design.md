@@ -121,7 +121,7 @@ token accent, no room, no pattern and no accessory, so the page still works.
   runDemo(steps, scheduler, { onStep(n, total), onDone }) runs them in order, using
   scheduler.setTimeout for waits, and returns a cancel function. Only the three action
   steps count: total is 3. Cancelling clears the pending timer and skips the rest.
-- demoGameId(games): the id of the active game named "Demo Quest", or null. When it is
+- demoGameId(games): the id of the active game named "demodemo", or null. When it is
   null (removed), Run demo is disabled and says so.
 - stripMotionBlock(css): removes the `@media (prefers-reduced-motion: no-preference)` block
   by brace matching. A test reads every .css file with ?raw and checks that no animation,
@@ -131,7 +131,7 @@ token accent, no room, no pattern and no accessory, so the page still works.
   accents, and checks text on the card fill over the lightest background per tier is >= 4.5.
 - Seeding the demo game: buildWebApp gets seedDemoGame?: boolean (default false, so the
   spec 2 tests that read games[0] still pass). When true and the library is empty after
-  load, it dispatches one GameAdded for "Demo Quest" with the executable "demo-quest".
+  load, it dispatches one GameAdded for "demodemo" with the executable "demodemo".
   An archived game keeps the library non-empty, so it is never re-added.
 
 ## Motion

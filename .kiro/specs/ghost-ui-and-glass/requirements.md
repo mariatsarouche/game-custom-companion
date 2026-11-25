@@ -167,7 +167,7 @@ manual (a step on the running page, listed as a task).
 1. THE SYSTEM SHALL keep Demo controls collapsed by default, with the fast-forward buttons,
    Run demo, Reset demo, the log, the engine tier and ignored count, and the background-tab note.
 2. WHEN the page loads with an empty library THE SYSTEM SHALL add one demo game once,
-   named "Demo Quest" with the executable "demo-quest".
+   named "demodemo" with the executable "demodemo".
 3. WHEN the user presses Run demo THE SYSTEM SHALL run these steps: stop and start the demo
    game, advance 90 minutes, wait 3 seconds, advance 30 minutes, wait 4 seconds. It uses
    only shell.advance, startGame and stopGame, and changes nothing in the engine.
