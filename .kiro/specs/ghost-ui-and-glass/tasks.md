@@ -3,7 +3,7 @@
 ## Notes
 
 - Tasks 1 to 7 do not need spec 3. They can start now.
-- Tasks 8 to 11 need spec 3 Task 9c (AppProps carries packs and rawSvg)
+- Tasks 8 to 11 need spec 3 Task 9f (AppProps carries packs and rawSvg)
   and Task 6 (Toast.message).
 - Pure functions get unit tests. Rendering is checked by manual tasks.
   No jsdom and no component tests.
@@ -74,7 +74,7 @@
   - e. Clear stale toasts when the presentation tier falls.
   - f. Manual: one press walks tier 0, 1, 2 with no console errors.
 
-- [ ] 8. Theme wiring (needs spec 3 Task 9c)
+- [ ] 8. Theme wiring (needs spec 3 Task 9f)
   - a. Read characters, modifiers and rawSvg from AppProps.
   - b. useTheme: active packs, presentation tier, accent and atmosphere
        as CSS variables on the page root.

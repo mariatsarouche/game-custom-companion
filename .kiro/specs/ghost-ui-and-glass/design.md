@@ -32,9 +32,9 @@ public/favicon.svg (the ghost).
 
 ## Dependencies on spec theme-engine
 - DEP1: the accessory must be drawn inline, so the pack loader must expose its raw SVG text
-  (an extra `?raw` glob for .svg files in collectPacks, as a map from asset key to text).
+  (an extra `?raw` glob for .svg files in collectPacks, keyed by the asset URL).
   The tasks of this spec list it as a one-line addition to spec 3 Task 9a.
-- DEP2: AppProps carries { characters, modifiers, rawSvg } (spec 3 Task 9c).
+- DEP2: AppProps carries { characters, modifiers, rawSvg } (Task 9f, spec 3 sub-step 9f).
 - DEP3: Toast has an optional message (spec 3 Task 6).
 - Until those exist, the theme falls back to the plain ghost and the token accent.
 
