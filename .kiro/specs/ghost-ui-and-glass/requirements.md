@@ -64,8 +64,9 @@ manual (a step on the running page, listed as a task).
 
 1. THE SYSTEM SHALL put a dark scrim between the background layers and the text.
 2. THE SYSTEM SHALL provide contrastRatio(foreground, background), and a test SHALL check
-   that body text on the card fill, over the lightest background of each tier, is at least
-   4.5 to 1.
+   that body text on the card fill is at least 4.5 to 1 at each tier. A tier's background is
+   its accent blob (the tier's accent at the tier's glow opacity) composited over --bg-base,
+   and the card fill is composited over that.
 3. THE SYSTEM SHALL show the tier with its name, a badge, the ghost's eyes and the vignette,
    so that it reads with sound muted and motion reduced.
 
@@ -98,7 +99,7 @@ manual (a step on the running page, listed as a task).
 4. WHEN the presentation tier becomes 2 THE SYSTEM SHALL darken the room, close the
    vignette, enlarge the ghost by about 12 percent and put the lantern out, in the same
    moment as the toast. This is the tier 2 moment.
-5. WHEN the tier changes THE SYSTEM SHALL update the atmosphere within 250 ms.
+5. WHEN the tier changes THE SYSTEM SHALL update the atmosphere within 400 ms.
 
 **Check:** auto (a pure tierAtmosphere(tier) table test); manual (the tier 2 moment on video).
 
@@ -130,12 +131,13 @@ manual (a step on the running page, listed as a task).
 2. WHEN the card is open THE SYSTEM SHALL show one card per loaded character, with the ghost
    and its accessory as a preview, and a two-segment control for the loaded modifiers.
 3. WHEN the user picks a character or a modifier THE SYSTEM SHALL dispatch
-   ActivePacksChanged with the pair [characterId, modifierId] with no duplicates, built by a
-   pure costumeIds function. There is no Save button.
+   ActivePacksChanged with the pair [characterId, modifierId] with no duplicates, built by the
+   existing nextActiveIds in src/ui/forms.ts. There is no Save button.
 4. THE SYSTEM SHALL mark the chosen cards with an outline and aria-pressed.
 5. THE SYSTEM SHALL replace the two selects of the dev panel.
 
-**Check:** auto (costumeIds table test); manual (pick each modifier, reload, still chosen).
+**Check:** auto (the existing nextActiveIds tests); manual (pick each modifier, reload,
+still chosen).
 
 ### R9: Goals and notifications
 **User story:** As a player, I want to set my limits and silence the ghost.
@@ -170,7 +172,7 @@ manual (a step on the running page, listed as a task).
    named "demodemo" with the executable "demodemo".
 3. WHEN the user presses Run demo THE SYSTEM SHALL run these steps: stop and start the demo
    game, advance 90 minutes, wait 3 seconds, advance 30 minutes, wait 4 seconds. It uses
-   only shell.advance, startGame and stopGame, and changes nothing in the engine.
+   only shell.advance and demo.startGame / demo.stopGame, and changes nothing in the engine.
 4. WHILE the demo runs THE SYSTEM SHALL show "Step n of 3", and pressing the button again
    SHALL cancel the remaining steps.
 
@@ -182,6 +184,7 @@ manual (a step on the running page, listed as a task).
 1. THE SYSTEM SHALL use motion only outside prefers-reduced-motion: a slow float at tier 0,
    a lantern flicker at tier 1, and a short shake of 4 px on entering tier 2.
 2. WHEN prefers-reduced-motion is set THE SYSTEM SHALL use no animation or transition.
+   Under prefers-reduced-motion the costume swaps with no animation.
 3. THE SYSTEM SHALL make every control reachable by keyboard, with a visible focus ring
    in the accent colour.
 4. THE SYSTEM SHALL never use colour as the only cue for the tier.
@@ -200,7 +203,7 @@ manual (a step on the running page, listed as a task).
 
 ### R14: Stretch (only after R1 to R13 are checked on the live URL)
 1. WHEN the costume changes THE SYSTEM SHALL play a 600 ms swirl of particles around the
-   ghost, and a plain cross-fade under prefers-reduced-motion.
+   ghost. Under prefers-reduced-motion the costume swaps with no animation.
 2. WHEN a session starts THE SYSTEM SHALL show a short info toast with the pack's tier0
    line, or "Session started: <game>" when there is none. It has no break button, it closes
    itself after 4 seconds, and the enabled and muted switches apply.

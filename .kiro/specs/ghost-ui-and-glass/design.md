@@ -20,9 +20,8 @@ src/ui/theme/contrast.ts   contrastRatio, compositeOver
 src/ui/theme/useTheme.ts   Theme from the snapshot and the loaded packs
 src/ui/cards/              RoomCard, CompanionCard, CostumeCard, LibraryCard,
                            GoalsCard, NotificationsCard, DemoCard
-src/ui/costumeIds.ts       costumeIds(current, change, loaded)
 src/ui/staleToasts.ts      staleToastIds(toasts, tier)
-src/ui/runDemo.ts          demoSteps(), runDemo(steps, scheduler, callbacks)
+src/ui/runDemo.ts          demoSteps(), runDemo(steps, scheduler, actions, { onStep, onDone })
 src/ui/cssMotion.ts        stripMotionBlock(css)
 ```
 Changed spec 2 files: App.tsx (new layout), ToastHost.tsx (restyle, avatar, message),
@@ -31,12 +30,13 @@ demo game), main.web.tsx (turns it on), index.web.html and index.desktop.html (t
 public/favicon.svg (the ghost).
 
 ## Dependencies on spec theme-engine
-- DEP1: the accessory must be drawn inline, so the pack loader must expose its raw SVG text
-  (an extra `?raw` glob for .svg files in collectPacks, keyed by the asset URL).
-  The tasks of this spec list it as a one-line addition to spec 3 Task 9a.
-- DEP2: AppProps carries { characters, modifiers, rawSvg } (Task 9f, spec 3 sub-step 9f).
-- DEP3: Toast has an optional message (spec 3 Task 6).
-- Until those exist, the theme falls back to the plain ghost and the token accent.
+All three are done (spec theme-engine, tag theme-v1).
+- DEP1 (done): the pack loader exposes the raw SVG text of the accessory (a `?raw` glob for
+  .svg files in collectPacks, keyed by the asset URL).
+- DEP2 (done): AppProps carries { characters, modifiers, rawSvg }.
+- DEP3 (done): Toast has an optional message.
+- With no character pack loaded, the theme still falls back to the plain ghost and the
+  token accent (see Error handling).
 
 ## Tokens (src/ui/tokens.css)
 ```css
@@ -66,25 +66,43 @@ a blur. Layers, bottom to top: base colour, three blobs (radial gradients in the
 opacity from --glow), pattern image (opacity from --pattern), scrim, vignette, content.
 
 ## The ghost (src/ui/ghost)
-- toInlineSvg(raw, options): returns text or null. It returns null when the text has no
-  svg root or no viewBox, or contains script, image, foreignObject, an external href or an
-  on-event attribute. Otherwise it removes width and height from the root, turns each
-  id="x" into class="x" (the same ghost can appear three times on a page), adds
-  aria-hidden and focusable false, and applies options.viewBox when given.
+- toInlineSvg(raw, options): returns text or null. It works on the text with string and
+  regex operations only (no DOMParser, so it runs in Vitest without jsdom). Steps:
+  1. Return null when the text has no svg root or no viewBox, or contains a script,
+     image or foreignObject element, an external href, or an on-event attribute.
+  2. Strip the XML prolog (`<?xml ... ?>`) and all comments.
+  3. Remove width and height from the root, add aria-hidden and focusable false, and apply
+     options.viewBox when given.
+  4. Convert only the listed ids to classes: eye-left, eye-right, ghost-body and flame-*
+     (the same ghost can appear three times on a page, so ids must not stay). Every other
+     id is removed.
+  5. The CSS sets the fill of the listed classes with !important, so it overrides the
+     inline fill attributes. toInlineSvg does not edit fills.
+  Edge cases, each with a test:
+  - `onload="..."` is an on-event attribute and gives null. Attribute names that only
+    contain "on" (data-on-x, font-size, transform-origin) and text such as "onion" do
+    not. The test is `\son[a-z]+\s*=` on attribute names, with a whitespace boundary.
+  - `href` and `xlink:href` are both checked. A value starting with # (an internal
+    reference) is allowed. http:, https:, //, data: and javascript: values give null.
+  - `<image` (also `<IMAGE`, `<image/>`) gives null. `<imagery>` is a different element
+    name and does not. The test is `<image` followed by whitespace, `/` or `>`. The
+    same boundary applies to `<script` and `<foreignObject`.
 - eyeState(tier): { scaleX, scaleY }: tier 0 { 1, 1 }, tier 1 { 1, 0.45 },
   tier 2 { 1.15, 1.35 }. Ghost.tsx writes them as --eye-sx and --eye-sy. CSS scales
   .eye-left and .eye-right with transform-box fill-box and transform-origin center.
 - flameId(tier): flame-0, flame-1 or flame-2. CSS hides the other groups of the accessory
   through data-flame. An accessory without flame groups is unaffected.
-- HEAD_BOX: the viewBox of the head and hat, measured from ghost.svg by the builder. The
-  toast avatar and the Costume preview use it through options.viewBox.
+- HEAD_BOX: a constant exported from ghostStates.ts, the viewBox string of the head and
+  hat, measured from ghost.svg by the builder (Task 4). The toast avatar and the Costume
+  preview use it through options.viewBox.
 - Ghost.tsx props: { tier, accessorySvg?, crop?: 'full' | 'head' }. The base and the
   accessory are two svg elements stacked in one grid cell, with the same viewBox. Only
   SVG text from the repository is inlined (the base file and the bundled packs).
   Anything else would need a real sanitiser, which is out of scope.
 
 ## Theme (src/ui/theme/useTheme.ts)
-useTheme(snapshot, themes) uses spec 3: resolveActive, effectiveTier, presentationFor. It
+useTheme(snapshot, themes) uses spec 3: resolveActive, effectiveTier, presentationFor.
+The type of themes is { characters, modifiers } (the two pack lists of AppProps). It
 returns { tier, accent, roomUrl, patternUrl, accessorySvg, characterName, modifierName,
 lookFor(tier) }, where tier is the presentation tier. With no character it returns the
 token accent, no room, no pattern and no accessory, so the page still works.
@@ -105,30 +123,41 @@ token accent, no room, no pattern and no accessory, so the page still works.
 - CostumeCard: summary shows "<character> · <modifier>". Open: one button-card per
   character (Ghost head crop with its accessory, accent border) and two segments for the
   modifiers. A click dispatches ActivePacksChanged through shell.dispatch with
-  costumeIds(...). The chosen ones carry aria-pressed.
+  nextActiveIds(current, characters, modifiers, change) from src/ui/forms.ts, which
+  already exists and is tested. The chosen ones carry aria-pressed.
 - LibraryCard, GoalsCard, NotificationsCard: the existing handlers and parsers moved from
   DevPanel, with the new labels and cleared errors.
 - DemoCard (collapsed): fast-forward buttons, Run demo, Reset demo, the log, the engine
   tier, the ignored count, the background-tab note.
 
 ## Pure functions
-- costumeIds(current, change, loaded): resolves the current pair with resolveActive, replaces
-  the changed kind, and returns [characterId, modifierId] with no duplicates. An unknown id
-  changes nothing. With no modifier loaded it returns [characterId].
 - staleToastIds(toasts, tier): the ids of toasts whose tier is above the new presentation
   tier. App.tsx dismisses them in an effect when the tier falls. It never acknowledges.
 - demoSteps(): [stopStart, advance 5_400_000, wait 3000, advance 1_800_000, wait 4000].
-  runDemo(steps, scheduler, { onStep(n, total), onDone }) runs them in order, using
-  scheduler.setTimeout for waits, and returns a cancel function. Only the three action
-  steps count: total is 3. Cancelling clears the pending timer and skips the rest.
+  runDemo(steps, scheduler, actions, { onStep, onDone }) runs them in order, with
+  actions { stopStart(): void; advance(ms: number): void } and onStep(n, total). Waits use
+  scheduler.setTimeout. It returns a cancel function. Only the three action steps count:
+  total is 3. Cancelling clears the pending timer and skips the rest.
+  The App builds actions from the shell and the platform: stopStart calls
+  demo.stopGame(id) then demo.startGame(id), and advance calls shell.advance(ms).
+- stopGame on a game that is not running is a no-op. Platform.ts declares
+  DemoControls.stopGame(gameId): void, and webProcessWatcher.stopGame returns at once when
+  the id is not in its running set, emitting nothing. startGame likewise does nothing for
+  an unknown or an already running id. So stopStart is safe on the first press.
+- "Run demo walks tiers 0, 1, 2" holds only with the default goals (240 / 120 / 10) and the
+  intense modifier. With Mild (ceiling 1) the presentation tier stops at 1, and the engine
+  tier in Demo controls still reaches 2.
 - demoGameId(games): the id of the active game named "demodemo", or null. When it is
-  null (removed), Run demo is disabled and says so.
+  null (removed), Run demo is disabled and says so. It is a pure function in
+  src/ui/runDemo.ts, with a test.
 - stripMotionBlock(css): removes the `@media (prefers-reduced-motion: no-preference)` block
   by brace matching. A test reads every .css file with ?raw and checks that no animation,
   transition or @keyframes is left outside that block.
 - contrastRatio(fg, bg) and compositeOver(fg, alpha, bg): the WCAG formula. The test
   (in src/app, where import.meta.glob is allowed) reads tokens.css and the shipped pack's
-  accents, and checks text on the card fill over the lightest background per tier is >= 4.5.
+  accents. A tier's background is compositeOver(accent, glow, --bg-base) with the tier's
+  glow from tierAtmosphere; the card fill is composited over that. The test checks text
+  on the result is >= 4.5 at each tier.
 - Seeding the demo game: buildWebApp gets seedDemoGame?: boolean (default false, so the
   spec 2 tests that read games[0] still pass). When true and the library is empty after
   load, it dispatches one GameAdded for "demodemo" with the executable "demodemo".
@@ -142,9 +171,8 @@ fade-in, and the 400 ms atmosphere transition. Outside it nothing moves.
 
 ## Stretch design (R14, after everything else is checked)
 - Swirl: a keyed element around the ghost with 12 particles on a CSS animation of 600 ms,
-  started when activePackIds changes after the first render. Reduced motion: a 200 ms
-  opacity change in place of the animation is not allowed either, so the new costume
-  simply appears.
+  started when activePackIds changes after the first render. Under prefers-reduced-motion
+  the costume swaps with no animation.
 - Greeting and welcome-back: App compares the open sessions and the tier across snapshots.
   A new open session shows an info toast (tier0 line or plain text). A fall in the
   presentation tier shows the welcomeBack line. Info toasts use the same store with a kind
@@ -163,7 +191,7 @@ fade-in, and the 400 ms atmosphere transition. Outside it nothing moves.
 ## Correctness checks
 Pure functions get unit tests with named mutations, as in the earlier specs: eyeState and
 flameId (the maps), tierAtmosphere (the table), toInlineSvg (every rejection and each
-rewrite), costumeIds, staleToastIds, runDemo (order, waits, cancel, step count),
+rewrite), staleToastIds, runDemo (order, waits, cancel, step count),
 stripMotionBlock, contrastRatio. There are no property tests here, and no component tests.
 Rendering is checked by the manual tasks on the running page, with screenshots of all three
 tiers, at 1366 by 768 and at 390 wide, with motion on and reduced.
