@@ -5,14 +5,14 @@
   "tone": "dry",
   "tiers": {
     "0": {
-      "accent": "#6b5b95"
+      "accent": "#8a63d2"
     },
     "1": {
-      "accent": "#b565a7",
+      "accent": "#e0902e",
       "sound": "snd/tier1.mp3"
     },
     "2": {
-      "accent": "#9b1d3f",
+      "accent": "#ff5c7a",
       "sound": "snd/tier2.mp3"
     }
   },
