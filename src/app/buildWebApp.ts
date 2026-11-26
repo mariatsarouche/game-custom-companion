@@ -5,18 +5,25 @@ import { createToastNotifier } from '../adapters/web/toastNotifier';
 import { createWebIds } from '../adapters/web/webIds';
 import { createWebLocalTime } from '../adapters/web/webLocalTime';
 import { createWebProcessWatcher } from '../adapters/web/webProcessWatcher';
+import { createWebSoundPlayer } from '../adapters/web/webSoundPlayer';
+import type { AudioPort } from '../adapters/web/webSoundPlayer';
 import { createWebStorage, STORAGE_KEYS } from '../adapters/web/webStorage';
 import { createEngine } from '../core/engine';
 import { SeededRng } from '../core/rng';
+import type { Rng } from '../core/rng';
+import { DEFAULT_CHARACTER_ID, loadPacks } from '../core/themes';
+import type { Snapshot } from '../core/types';
 import type { Platform } from '../ports/Platform';
 import type { Scheduler } from '../ports/Scheduler';
 import type { AppProps } from '../ui/App';
 import { createLogStore } from '../ui/logStore';
 import { createShell } from '../ui/shell';
 import { createToastStore } from '../ui/toasts';
+import { collectPacks } from './collectPacks';
+import type { CollectedPacks } from './collectPacks';
+import { createThemeRuntime } from './themeRuntime';
 
 const RNG_SEED = 1;
-export const PLACEHOLDER_PACK_ID = 'placeholder';
 
 export interface BuildWebAppDeps {
   store: KeyValueStore;
@@ -24,9 +31,19 @@ export interface BuildWebAppDeps {
   randomUUID?: () => string;
   scheduler: Scheduler;
   reload: () => void;
+  packs?: CollectedPacks;
+  lineRng?: Rng;
+  audio?: AudioPort;
 }
 
-export async function buildWebApp(deps: BuildWebAppDeps): Promise<AppProps> {
+export type WebApp = AppProps & { unlockAudio: () => void };
+
+const SILENT_AUDIO: AudioPort = {
+  createContext: () => null,
+  fetchBytes: () => Promise.reject(new Error('no audio')),
+};
+
+export async function buildWebApp(deps: BuildWebAppDeps): Promise<WebApp> {
   const { store, realNow, randomUUID, scheduler, reload } = deps;
   const clock = createDemoClock({ realNow, store });
   const log = createLogStore();
@@ -44,7 +61,28 @@ export async function buildWebApp(deps: BuildWebAppDeps): Promise<AppProps> {
   const ids = createWebIds({ randomUUID });
   const rng = new SeededRng(RNG_SEED);
   const toasts = createToastStore();
-  const notifier = createToastNotifier(toasts);
+  const packs = deps.packs ?? collectPacks();
+  const loaded = loadPacks(packs.raw, packs.assets);
+  for (const warning of loaded.warnings) {
+    log.append(warning);
+  }
+  let getSnapshot: () => Snapshot = () => {
+    throw new Error('engine not ready');
+  };
+  const themeRuntime = createThemeRuntime({
+    characters: loaded.characters,
+    modifiers: loaded.modifiers,
+    rng: deps.lineRng ?? new SeededRng(realNow()),
+    getSnapshot: () => getSnapshot(),
+    inner: createToastNotifier(toasts),
+  });
+  const sound = createWebSoundPlayer({
+    audio: deps.audio ?? SILENT_AUDIO,
+    soundUrl: themeRuntime.soundUrl,
+    onWarning: (warning) => {
+      log.append(warning);
+    },
+  });
   const processWatcher = createWebProcessWatcher({ clock });
   const demo = createDemoControls({
     clock,
@@ -60,8 +98,8 @@ export async function buildWebApp(deps: BuildWebAppDeps): Promise<AppProps> {
     localTime,
     ids,
     processWatcher,
-    notifier,
-    sound: { playReminder: () => {} },
+    notifier: themeRuntime.notifier,
+    sound,
     demo,
     capabilities: { realProcessDetection: false, demoControls: true },
   };
@@ -71,12 +109,26 @@ export async function buildWebApp(deps: BuildWebAppDeps): Promise<AppProps> {
     storage,
     localTime,
     ids,
-    knownPackIds: [PLACEHOLDER_PACK_ID],
-    defaultPackId: PLACEHOLDER_PACK_ID,
+    knownPackIds: [...loaded.characters.map((c) => c.id), ...loaded.modifiers.map((m) => m.id)],
+    defaultPackId: DEFAULT_CHARACTER_ID,
   });
+  getSnapshot = () => engine.getSnapshot();
   for (const event of engine.startupEvents) {
     log.append(event);
   }
   const shell = createShell({ engine, platform, scheduler, log });
-  return { platform, shell, engine, scheduler, toasts, log };
+  return {
+    platform,
+    shell,
+    engine,
+    scheduler,
+    toasts,
+    log,
+    characters: loaded.characters,
+    modifiers: loaded.modifiers,
+    rawSvg: packs.rawSvg,
+    unlockAudio: () => {
+      sound.unlock();
+    },
+  };
 }

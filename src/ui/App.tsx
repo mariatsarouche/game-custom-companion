@@ -1,4 +1,5 @@
 import type { Engine } from '../core/engine';
+import type { CharacterPack, ModifierPack } from '../core/themes';
 import type { Platform } from '../ports/Platform';
 import type { Scheduler } from '../ports/Scheduler';
 import { DevPanel } from './DevPanel';
@@ -16,9 +17,12 @@ export interface AppProps {
   scheduler: Scheduler;
   toasts: ToastStore;
   log: LogStore;
+  characters: readonly CharacterPack[];
+  modifiers: readonly ModifierPack[];
+  rawSvg: ReadonlyMap<string, string>;
 }
 
-export function App({ platform, shell, engine, scheduler, toasts, log }: AppProps) {
+export function App({ platform, shell, engine, scheduler, toasts, log, characters, modifiers }: AppProps) {
   const snapshot = useSnapshot(engine, shell, scheduler);
   const demo = platform.capabilities.demoControls ? platform.demo : undefined;
   return (
@@ -29,7 +33,16 @@ export function App({ platform, shell, engine, scheduler, toasts, log }: AppProp
       <p>Mood: {tierName(snapshot.tier)}</p>
       <p>Tier {snapshot.tier}</p>
       <ToastHost shell={shell} store={toasts} />
-      {demo !== undefined && <DevPanel snapshot={snapshot} shell={shell} demo={demo} log={log} />}
+      {demo !== undefined && (
+        <DevPanel
+          snapshot={snapshot}
+          shell={shell}
+          demo={demo}
+          log={log}
+          characters={characters}
+          modifiers={modifiers}
+        />
+      )}
     </main>
   );
 }

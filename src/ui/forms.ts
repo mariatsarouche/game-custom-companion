@@ -1,5 +1,7 @@
 import { validateGoals } from '../core/goals';
 import { addGame } from '../core/library';
+import { resolveActive } from '../core/themes';
+import type { CharacterPack, ModifierPack } from '../core/themes';
 import type { Goals } from '../core/types';
 
 export type GameFormResult =
@@ -45,3 +47,26 @@ export const FAST_FORWARD_STEPS: readonly { label: string; ms: number }[] = [
   { label: '1 h', ms: 60 * 60 * 1000 },
   { label: '3 h', ms: 180 * 60 * 1000 },
 ];
+
+export type PackChange = { kind: 'character' | 'modifier'; id: string };
+
+/**
+ * The new active pack ids after one dropdown change. The kind that did not change keeps the value
+ * it resolves to now. The character comes first, a kind that resolves to nothing is left out,
+ * and an id that both kinds share appears once.
+ */
+export function nextActiveIds(
+  current: readonly string[],
+  characters: readonly CharacterPack[],
+  modifiers: readonly ModifierPack[],
+  change: PackChange,
+): string[] {
+  const resolved = resolveActive(current, characters, modifiers);
+  const characterId = change.kind === 'character' ? change.id : (resolved.character?.id ?? null);
+  const modifierId = change.kind === 'modifier' ? change.id : (resolved.modifier?.id ?? null);
+  const next: string[] = [];
+  for (const id of [characterId, modifierId]) {
+    if (id !== null && !next.includes(id)) next.push(id);
+  }
+  return next;
+}

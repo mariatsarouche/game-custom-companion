@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { activeGames } from '../core/library';
+import { resolveActive } from '../core/themes';
+import type { CharacterPack, ModifierPack } from '../core/themes';
 import type { OutgoingEvent, Snapshot } from '../core/types';
 import type { DemoControls } from '../ports/Platform';
 import { floorMinutes, tierName } from './format';
 import type { LogStore } from './logStore';
-import { FAST_FORWARD_STEPS, parseGameForm, parseGoalsForm } from './forms';
+import { FAST_FORWARD_STEPS, nextActiveIds, parseGameForm, parseGoalsForm } from './forms';
 import type { Shell } from './shell';
 
 export interface DevPanelProps {
@@ -12,6 +14,8 @@ export interface DevPanelProps {
   shell: Shell;
   demo: DemoControls;
   log: LogStore;
+  characters: readonly CharacterPack[];
+  modifiers: readonly ModifierPack[];
 }
 
 function formatLogEntry(event: OutgoingEvent): string {
@@ -29,7 +33,7 @@ function formatLogEntry(event: OutgoingEvent): string {
   }
 }
 
-export function DevPanel({ snapshot, shell, demo, log }: DevPanelProps) {
+export function DevPanel({ snapshot, shell, demo, log, characters, modifiers }: DevPanelProps) {
   const [entries, setEntries] = useState<OutgoingEvent[]>(() => log.list());
   useEffect(() => {
     const unsubscribe = log.subscribe(() => setEntries(log.list()));
@@ -55,6 +59,15 @@ export function DevPanel({ snapshot, shell, demo, log }: DevPanelProps) {
     shell.dispatch({ type: 'GameAdded', game: parsed.game });
     setName('');
     setExecutable('');
+  }
+
+  const active = resolveActive(snapshot.activePackIds, characters, modifiers);
+
+  function changePack(kind: 'character' | 'modifier', id: string): void {
+    shell.dispatch({
+      type: 'ActivePacksChanged',
+      activePackIds: nextActiveIds(snapshot.activePackIds, characters, modifiers, { kind, id }),
+    });
   }
 
   function submitGoals(): void {
@@ -187,6 +200,29 @@ export function DevPanel({ snapshot, shell, demo, log }: DevPanelProps) {
             }
           />{' '}
           Muted
+        </label>
+      </section>
+      <section>
+        <h3>Theme</h3>
+        <label>
+          Character{' '}
+          <select value={active.character?.id ?? ''} onChange={(e) => changePack('character', e.target.value)}>
+            {characters.map((pack) => (
+              <option key={pack.id} value={pack.id}>
+                {pack.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Modifier{' '}
+          <select value={active.modifier?.id ?? ''} onChange={(e) => changePack('modifier', e.target.value)}>
+            {modifiers.map((pack) => (
+              <option key={pack.id} value={pack.id}>
+                {pack.name}
+              </option>
+            ))}
+          </select>
         </label>
       </section>
       <section>

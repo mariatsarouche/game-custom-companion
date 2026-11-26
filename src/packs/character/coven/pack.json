@@ -1,0 +1,35 @@
+{
+  "id": "coven",
+  "name": "Coven",
+  "setting": "witchy",
+  "tone": "dry",
+  "tiers": {
+    "0": {
+      "accent": "#6b5b95"
+    },
+    "1": {
+      "accent": "#b565a7",
+      "sound": "snd/tier1.mp3"
+    },
+    "2": {
+      "accent": "#9b1d3f",
+      "sound": "snd/tier2.mp3"
+    }
+  },
+  "lines": {
+    "tier1": [
+      "PLACEHOLDER tier1 line 1 for {game} at {minutes} min",
+      "PLACEHOLDER tier1 line 2 for {game} at {minutes} min",
+      "PLACEHOLDER tier1 line 3 for {game} at {minutes} min",
+      "PLACEHOLDER tier1 line 4 for {game} at {minutes} min",
+      "PLACEHOLDER tier1 line 5 for {game} at {minutes} min"
+    ],
+    "tier2": [
+      "PLACEHOLDER tier2 line 1 for {game}",
+      "PLACEHOLDER tier2 line 2 for {game}",
+      "PLACEHOLDER tier2 line 3 for {game}",
+      "PLACEHOLDER tier2 line 4 for {game}",
+      "PLACEHOLDER tier2 line 5 for {game}"
+    ]
+  }
+}

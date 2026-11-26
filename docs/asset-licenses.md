@@ -6,6 +6,8 @@ No third-party trademarks, no copyrighted music, no Kiro artwork.
 ## Sounds
 | File | Origin | Author | Licence | Changes | Date |
 |---|---|---|---|---|---|
+| src/packs/character/coven/snd/tier1.mp3 | generated silence, own work | Maria Tsarouchi | original, MIT with the repo | none | 2026-11-26 |
+| src/packs/character/coven/snd/tier2.mp3 | generated silence, own work | Maria Tsarouchi | original, MIT with the repo | none | 2026-11-26 |
 
 ## Images
 | File | Origin | Author | Licence | Changes | Date |

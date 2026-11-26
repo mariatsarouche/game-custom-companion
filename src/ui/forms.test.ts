@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FAST_FORWARD_STEPS, parseGameForm, parseGoalsForm } from './forms';
+import type { CharacterPack, ModifierPack } from '../core/themes';
+import { FAST_FORWARD_STEPS, nextActiveIds, parseGameForm, parseGoalsForm } from './forms';
 
 describe('parseGameForm', () => {
   it('parseGameForm trims and accepts a valid game', () => {
@@ -68,5 +69,60 @@ describe('FAST_FORWARD_STEPS', () => {
       { label: '1 h', ms: 3_600_000 },
       { label: '3 h', ms: 10_800_000 },
     ]);
+  });
+});
+
+describe('nextActiveIds', () => {
+  const character = (id: string): CharacterPack => ({
+    id,
+    name: id,
+    setting: 'test',
+    tone: 'test',
+    accessory: null,
+    room: null,
+    pattern: null,
+    tiers: {
+      0: { background: null, accent: '#112233', sound: null },
+      1: { background: null, accent: '#112233', sound: null },
+      2: { background: null, accent: '#112233', sound: null },
+    },
+    lines: {},
+  });
+  const modifier = (id: string, ceiling: 1 | 2): ModifierPack => ({ id, name: id, ceiling });
+  const characters = [character('coven'), character('moth')];
+  const modifiers = [modifier('mild', 1), modifier('intense', 2)];
+
+  it('changing the modifier keeps the resolved character', () => {
+    expect(
+      nextActiveIds(['moth', 'mild'], characters, modifiers, { kind: 'modifier', id: 'intense' }),
+    ).toStrictEqual(['moth', 'intense']);
+  });
+
+  it('changing the character keeps the resolved modifier', () => {
+    expect(
+      nextActiveIds(['moth', 'mild'], characters, modifiers, { kind: 'character', id: 'coven' }),
+    ).toStrictEqual(['coven', 'mild']);
+  });
+
+  it('a saved reversed list resolves both kinds', () => {
+    expect(
+      nextActiveIds(['mild', 'moth'], characters, modifiers, { kind: 'modifier', id: 'intense' }),
+    ).toStrictEqual(['moth', 'intense']);
+  });
+
+  it('a missing kind uses the default pack', () => {
+    expect(
+      nextActiveIds(['moth'], characters, modifiers, { kind: 'character', id: 'coven' }),
+    ).toStrictEqual(['coven', 'intense']);
+  });
+
+  it('equal ids are de-duplicated and the character comes first', () => {
+    const both = nextActiveIds(
+      ['dup'],
+      [...characters, character('dup')],
+      [...modifiers, modifier('dup', 2)],
+      { kind: 'character', id: 'dup' },
+    );
+    expect(both).toStrictEqual(['dup']);
   });
 });
