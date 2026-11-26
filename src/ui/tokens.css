@@ -1,0 +1,19 @@
+:root {
+  --bg-base: #0b0d14;
+  --text: #e8e8f0;
+  --text-dim: #cdd0e0;
+  --card-fill: rgba(255, 255, 255, 0.06);
+  --card-fill-solid: #161a28;
+  --card-border: rgba(255, 255, 255, 0.12);
+  --blur: 14px;
+  --radius: 20px;
+  --gap: 16px;
+  --pad: 16px;
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  --accent: #8a63d2;
+  --glow: 0.25;
+  --ghost-scale: 1;
+  --vignette: 0.55;
+  --pattern: 0.05;
+  --scrim: 0.40;
+}
