@@ -111,8 +111,12 @@ as #add are not scanned or are accepted false positives); manual (looks the same
 4. WHEN the presentation tier rises to 2 while the page is open (the previous tier is known
    and lower) THE SYSTEM SHALL shake the ghost once, inside the no-preference motion block,
    with no page effect. It does not shake on load or reload. This is the tier 2 moment.
-5. WHEN the tier changes THE SYSTEM SHALL ease --glow and --ghost-scale over 400 ms inside
-   the no-preference motion block, and change them instantly otherwise.
+   The shake applies to an outer wrapper around the ghost. The scale stays on the inner
+   element, so the two transforms do not clash.
+5. WHEN the tier changes THE SYSTEM SHALL ease the glow and the ghost scale over 400 ms, as a
+   transition on opacity (the blob layer) and on transform (the ghost), inside the
+   no-preference motion block, and change them instantly otherwise. The custom properties
+   --glow and --ghost-scale are not animated and are not registered with @property.
 
 The optional per-tier "background" of a pack is not used in this spec.
 
@@ -206,8 +210,9 @@ still chosen).
 
 1. THE SYSTEM SHALL use motion only outside prefers-reduced-motion: a slow float at tier 0,
    a lantern flicker at tier 1, and a short ghost shake of 4 px on entering tier 2. The only
-   tier-driven transitions are --glow and --ghost-scale, 400 ms, inside the no-preference
-   block.
+   tier-driven transitions are 400 ms, on opacity (the blob layer) and on transform (the
+   ghost), inside the no-preference block. --glow and --ghost-scale are not animated and are
+   not registered with @property.
 2. WHEN prefers-reduced-motion is set THE SYSTEM SHALL use no animation or transition.
    Under prefers-reduced-motion the costume swaps with no animation.
 3. THE SYSTEM SHALL make every control reachable by keyboard, with a visible focus ring:

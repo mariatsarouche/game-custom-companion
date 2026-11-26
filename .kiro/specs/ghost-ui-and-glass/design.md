@@ -65,9 +65,11 @@ tierAtmosphere(tier) returns { glow, ghostScale }:
 | 2 | 0.60 | 1.12 |
 One static palette per pack. The page root gets only three CSS variables: --accent (the
 pack's tier-0 accent), --glow and --ghost-scale. Stage.tsx writes them and sets data-tier.
-CSS eases --glow and --ghost-scale over 400 ms (only under no-preference; instant
-otherwise), the only tier-driven transitions. Nothing animates a blur. Layers, bottom to
-top: base colour, three blobs (radial gradients in the accent, opacity var(--glow)),
+CSS eases the change over 400 ms as a transition on opacity (the blob layer) and on
+transform (the ghost), only under no-preference and instant otherwise. These are the only
+tier-driven transitions. The custom properties --glow and --ghost-scale are not animated and
+are not registered with @property. Nothing animates a blur. Layers, bottom to top: base
+colour, three blobs (radial gradients in the accent, opacity var(--glow)),
 pattern image (fixed --pattern), scrim (fixed --scrim), vignette (fixed --vignette), content.
 
 ## The ghost (src/ui/ghost)
@@ -190,9 +192,11 @@ block: a 6 s float at tier 0, a lantern flicker at tier 1, a 4 px ghost shake fo
 on entering tier 2, with no page effect (App sets data-moment for 450 ms through the
 injected scheduler, only when the tier rises to 2 while the page is open: App keeps the
 previous tier, and there is no shake on load or reload), toast fade-in, and the 400 ms
---glow and --ghost-scale transitions (the only tier-driven transitions; there is no
-vignette or pattern transition). Outside it nothing moves, and --glow and --ghost-scale
-change instantly.
+transitions on opacity (the blob layer) and on transform (the ghost). These are the only
+tier-driven transitions; there is no vignette or pattern transition. The shake applies to an
+outer wrapper around the ghost, and the scale stays on the inner element, so the two
+transforms do not clash. --glow and --ghost-scale are not animated and are not registered
+with @property. Outside the block nothing moves, and the glow and the scale change instantly.
 
 ## Stretch design (R14, after everything else is checked)
 - Swirl: a keyed element around the ghost with 12 particles on a CSS animation of 600 ms,

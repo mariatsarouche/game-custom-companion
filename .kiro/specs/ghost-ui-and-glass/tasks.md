@@ -12,7 +12,7 @@
 
 ## Tasks
 
-- [ ] 1. Rename to Costume Companion
+- [x] 1. Rename to Costume Companion
   - a. Page heading in src/ui/App.tsx (the h1 at line 30).
   - b. Tab titles in index.web.html and index.desktop.html (line 7).
   - c. Title line of .kiro/steering/product.md.
@@ -21,7 +21,7 @@
        verify. Test count must not change.
   - _Requirements: R1.2_
 
-- [ ] 2. Tokens and atmosphere
+- [x] 2. Tokens and atmosphere
   - a. Create src/ui/tokens.css with the design token values: --bg-base,
        --text, --text-dim (#cdd0e0), --card-fill, --card-fill-solid (#161a28), --card-border,
        --blur, --radius, --gap, --pad, --shadow, --accent, --glow,
@@ -33,8 +33,8 @@
        those two keys and the table values.
   - c. Data step first: in src/packs/character/coven/pack.json change the tier
        accents to tier 0 #8a63d2, tier 1 #e0902e, tier 2 #ff5c7a. The current
-       #6b5b95, #b565a7 and #9b1d3f fail the 3:1 border check against #161a28
-       (2.93, 4.44 and 2.18). The test decides the final values; if one is
+       #6b5b95 and #9b1d3f fail the 3:1 border check against #161a28
+       (2.93 and 2.18); #b565a7 (4.44) passes. The test decides the final values; if one is
        short, raise its lightness until it passes.
        Then add contrastRatio and compositeOver, and two tests in src/app:
        (1) page: for every pack's tier-0 accent and for the fallback accent
@@ -52,7 +52,7 @@
        Id selectors such as #add are accepted false positives.
   - _Requirements: R2.1, R3.2, R5.2, R5.3_
 
-- [ ] 3. GlassCard
+- [x] 3. GlassCard
   - a. Create GlassCard in src/ui (details and summary, collapsible,
        open state not persisted, set once from defaultOpen).
   - b. Create src/ui/glass.css with the card class: one blur radius from
@@ -63,7 +63,7 @@
   - c. Manual: card opens and closes with the keyboard.
   - _Requirements: R2.2, R2.4_
 
-- [ ] 4. Ghost
+- [x] 4. Ghost
   - a. Add eyeState(tier), flameId(tier) and the HEAD_BOX constant (pure, in
        src/ui/ghost/ghostStates.ts) with tests. Measure HEAD_BOX from ghost.svg.
   - b. Add toInlineSvg(raw, options) in src/ui/ghost/inlineSvg.ts. String and
@@ -88,7 +88,7 @@
        the tab shows the ghost.
   - _Requirements: R1.5, R4.1, R4.2, R4.4, R4.5_
 
-- [ ] 5. Layout, stage and room card
+- [x] 5. Layout, stage and room card
   - a. Create src/ui/Stage.tsx: the page root with the layers (base colour,
        three accent blobs, pattern, dark scrim, vignette, content), the three
        CSS variables --accent, --glow and --ghost-scale, and data-tier. Only
@@ -201,14 +201,17 @@
   - a. The motion block in glass.css: one
        `@media (prefers-reduced-motion: no-preference)` with the 6 s float at
        tier 0, the lantern flicker at tier 1, the toast fade-in and the 400 ms
-       --glow and --ghost-scale transitions (the only tier-driven
-       transitions; no vignette or pattern transition). Instant under reduced
-       motion. Under reduced motion nothing moves and the
-       toast is not animated. The Task 2d test passes.
+       transitions on opacity (the blob layer) and on transform (the ghost),
+       the only tier-driven transitions (no vignette or pattern transition).
+       --glow and --ghost-scale are not animated and not registered with
+       @property. Instant under reduced motion. Under reduced motion nothing
+       moves and the toast is not animated. The Task 2d test passes.
   - b. The tier 2 moment: App sets data-moment for 450 ms through the injected
        scheduler. One-shot 4 px ghost shake for 400 ms when the tier rises to 2
        while the page is open (previous tier known and lower), never on load
-       or reload, inside the no-preference block, with no page effect.
+       or reload, inside the no-preference block, with no page effect. The shake
+       applies to an outer wrapper around the ghost; the scale stays on the
+       inner element, so the two transforms do not clash.
   - c. Focus ring on every control: a 2 px outline in --text with an offset,
        not the accent (R12.3).
   - d. Tier is never colour alone: tier name, badge text and the ghost eye
@@ -248,3 +251,6 @@ Task 4 decisions: toInlineSvg also rejects "/" and a quote before on...= . It st
 Task 5 decisions: Task 5 renders Stage, the h1, the grid, RoomCard and the existing DevPanel pieces inside one card. The other cards arrive in Tasks 6 to 9. DevPanel must stay usable. The wide breakpoint is 900 px.
 Tasks 3, 4 and 5: manual parts are checked in Task 13. Tick them when their automated evidence is green, with the note "manual parts verified in Task 13".
 Global: types do not count against the one-export limit.
+vite.config.ts: test.css.include enables CSS in Vitest, because Vitest blanks .css files even with ?raw.
+2d: a test-side mutation forcing glow to 0.25 passes because every glow clears 4.5:1 (minimum 4.68); the glow values are pinned in atmosphere.test.ts and the Task 5 Stage check.
+4e: toInlineSvg cases with no test: several xml prologs in one file (the prolog regex has the g flag, untested), a tag before the svg root (the first svg tag is the root, untested), and an upper-case ID attribute (spec silent, ID is not treated as an id).

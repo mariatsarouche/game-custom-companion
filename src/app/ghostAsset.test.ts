@@ -40,6 +40,8 @@ describe('ghost asset', () => {
   });
 
   it('HEAD_BOX is four finite numbers, inside the ghost viewBox, smaller than it, and holds both eyes', () => {
+    // Update this literal when the hat changes the crop.
+    expect(HEAD_BOX, 'HEAD_BOX literal').toBe('15 80 180 120');
     const parts = HEAD_BOX.split(' ').map(Number);
     expect(parts.length, 'four numbers').toBe(4);
     for (const n of parts) expect(Number.isFinite(n), `${n} is finite`).toBe(true);
