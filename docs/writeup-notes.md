@@ -11,3 +11,5 @@
 - Decision recorded: modifier dir is exactly modifier/<id>, character
   dir may be deeper. The spec was silent.
 - A hook runs the src/core tests on every save.
+- Another plan prediction a mutation run contradicted: in a batch the older
+  sound never plays, so the stop logic is only reachable from the 7c test.

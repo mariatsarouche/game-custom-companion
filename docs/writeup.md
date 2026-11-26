@@ -201,12 +201,13 @@ the tests missed. I added a manual-check task to each later spec.
 
 I started with vibe planning in Kiro. Its quiz-style questions helped me settle
 decisions, and a quick spec pinned down what the app needed. When I built I
-mostly vibe-prompted at first, and on Task 4 of the engine spec I rushed: I started without
-breaking the task down, and the IDE skipped parts. After that I split every
-task into small steps before building and added a workflow steering file. Since
-then, a structured plan has run better for me than a default agent. The cost
-was credits. Spec 1 used over 1000 credits for planning and building, partly
-because I wasted some.
+mostly vibe-prompted at first, and on Task 4 of the engine spec I rushed: I
+started without breaking the task down, and the IDE skipped parts. After that I
+split every task into small steps before building and added a workflow steering
+file. Since then, a structured plan has run better for me than a default agent.
+The cost was time: planning and checking each task slowed me down for a few
+days, and building the skills and agents took time before they started paying
+off.
 
 
 
