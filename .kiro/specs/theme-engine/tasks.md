@@ -161,7 +161,7 @@ after that spec is tagged shell-v1.
     INVALID_PACK and the app still works. Remove it afterwards.
   - _Requirements: R3, R4, R7, R8, R9_
 
-- [ ] 13. Checkpoint
+- [x] 13. Checkpoint
   - All tests pass; lint, typecheck and build:web pass; Task 12 checks recorded; the live URL
     shows the same behaviour. Tag theme-v1 only when Tasks 1 to 12 are ticked.
 
