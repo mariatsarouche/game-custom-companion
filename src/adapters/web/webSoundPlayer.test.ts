@@ -26,6 +26,7 @@ interface FakeOptions {
   failFetch?: boolean;
   failDecodeUrls?: string[];
   failFetchFirst?: number;
+  failResume?: boolean;
   context?: 'ok' | 'null' | 'throw';
 }
 
@@ -40,6 +41,7 @@ function makeFake(options: FakeOptions = {}) {
     destination,
     resume: () => {
       counts.resumes += 1;
+      if (options.failResume === true) return Promise.reject(new Error('resume denied'));
       return Promise.resolve();
     },
     decodeAudioData: (bytes) => {
@@ -340,5 +342,44 @@ describe('createWebSoundPlayer after a failure', () => {
     await flush();
     expect(fake.fetchCalls).toStrictEqual(['/s/t1.mp3', '/s/t1.mp3']);
     expect(startsOf(fake.sources)).toBe(1);
+  });
+});
+
+describe('createWebSoundPlayer resume failure', () => {
+  type RejectionHost = {
+    process: {
+      on(event: 'unhandledRejection', fn: (reason: unknown) => void): void;
+      off(event: 'unhandledRejection', fn: (reason: unknown) => void): void;
+    };
+  };
+
+  it('a rejected resume gives one SOUND_FAILED warning and no unhandled rejection', async () => {
+    const proc = (globalThis as unknown as RejectionHost).process;
+    const events: unknown[] = [];
+    const listener = (reason: unknown) => {
+      events.push(reason);
+    };
+    proc.on('unhandledRejection', listener);
+    const { fake, onWarning, player } = makePlayer({ failResume: true });
+    try {
+      player.unlock();
+      await flush();
+      await flush();
+    } finally {
+      proc.off('unhandledRejection', listener);
+    }
+    expect(fake.counts.resumes).toBe(1);
+    expect(onWarning).toHaveBeenCalledTimes(1);
+    expect(onWarning.mock.calls[0]?.[0]).toMatchObject({ type: 'Warning', code: 'SOUND_FAILED' });
+    expect(events).toHaveLength(0);
+  });
+
+  it('a rejected resume followed by a decode failure gives 1 warning in total', async () => {
+    const { onWarning, player } = makePlayer({ failResume: true, failDecode: true });
+    player.unlock();
+    await flush();
+    player.playReminder(1);
+    await flush();
+    expect(onWarning).toHaveBeenCalledTimes(1);
   });
 });

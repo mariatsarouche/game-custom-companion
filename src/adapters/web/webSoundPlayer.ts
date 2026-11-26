@@ -97,7 +97,11 @@ export function createWebSoundPlayer(opts: WebSoundPlayerOptions): WebSoundPlaye
           ctx = null;
         }
       }
-      if (ctx !== null) void ctx.resume();
+      if (ctx !== null) {
+        ctx.resume().catch((error: unknown) => {
+          warn(error);
+        });
+      }
     },
     playReminder(tier) {
       if (!unlocked) return;
