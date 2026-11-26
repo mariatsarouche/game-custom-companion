@@ -239,3 +239,12 @@
   - a. verify green, working tree clean.
   - b. Tick all tasks and tag ghost-v1.
   - _Requirements: R1 to R14 (final check)_
+
+## Decisions (plan-finalize, tasks 1 to 5)
+Task 1 decisions: the check is the grep in 1d (0 hits for gameCustomCompanion) plus verify with the test count unchanged. The tab titles keep the suffixes "Costume Companion (web)" and "Costume Companion (desktop)".
+Task 2 decisions: colours are #rrggbb text. compositeOver blends in floats, rounds once at the end, returns #rrggbb, and clamps alpha to 0..1. The scrim is left out of the ratio. tokens.css and glass.css are imported in App.tsx. The scan glob covers ../ui/**/*.css and ../index.css. stripMotionBlock handles several blocks, whitespace and case in the media header, and braces inside comments. Combined queries are not supported. An unterminated block is NOT stripped, so the scan fails loudly. animation: none outside the block is flagged. The colour scan flags hex (3, 4, 6, 8 digits), rgb(), rgba() and hsl() in every css file except tokens.css. Named colours and .tsx inline styles are not scanned. Id selectors such as #add are accepted false positives.
+Task 3 decisions: GlassCard is checked by grep plus manual evidence. No SSR or component tests. The keyboard check is done in Task 13b.
+Task 4 decisions: toInlineSvg also rejects "/" and a quote before on...= . It strips comments first, then rejects. Dangling url(#...) references are left and documented. href values must start with "#" or the result is null. Matching is case-insensitive. An existing class is appended to. viewBox must be on the root. data-href and data-id do not count. options is { viewBox?: string }. The root aria-hidden is overwritten with true. The safe false positive on text such as " one = 2" is kept. HEAD_BOX covers the head only. The builder estimates it from the SVG coordinates, the user checks it by eye in Task 13, and it is adjusted after the hat exists. ghost.svg is copied (4f) before HEAD_BOX is tested. The builder drafts a favicon under 2 KB in /tmp/favicon.svg. The user copies it to public/favicon.svg and adds the licence rows.
+Task 5 decisions: Task 5 renders Stage, the h1, the grid, RoomCard and the existing DevPanel pieces inside one card. The other cards arrive in Tasks 6 to 9. DevPanel must stay usable. The wide breakpoint is 900 px.
+Tasks 3, 4 and 5: manual parts are checked in Task 13. Tick them when their automated evidence is green, with the note "manual parts verified in Task 13".
+Global: types do not count against the one-export limit.
