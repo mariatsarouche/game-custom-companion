@@ -1,4 +1,4 @@
-# Product: gameCustomCompanion
+# Product: Costume Companion
 
 A customizable ghost companion that wears the costume you choose, tracks your game sessions,
 and nudges you toward healthy play. As you approach your goal, the ghost escalates its
