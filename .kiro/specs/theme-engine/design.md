@@ -163,7 +163,7 @@ export function loadPacks(
 - Known limit: after a fast-forward batch, {minutes} and the game names come from the end of
   the jump, and only the last sound is heard.
 - Every failure (no context, fetch error, decode error) is caught. The first one calls
-  onWarning with code SOUND_FAILED. Later ones are silent. The app keeps running.
+  onWarning with code SOUND_FAILED. Only the warning is limited to one; later plays are still attempted. The app keeps running.
 - unlock(): called from the first pointerdown or keydown in main.web.tsx. It creates or
   resumes the context, because browsers block audio before a user action.
 
@@ -175,7 +175,7 @@ export function loadPacks(
 | Saved id names no pack | engine replaces it with the default id, resolveActive falls back |
 | Default character not loaded | plain tier name, no sound, no crash |
 | Pool missing or empty | plain tier name |
-| Audio blocked or file broken | one SOUND_FAILED warning, then silence |
+| Audio blocked or file broken | one SOUND_FAILED warning in total, later plays still attempted |
 
 ## Correctness properties
 - **T1 (effective tier):** for any tier and ceiling, the result is at most both, equals the

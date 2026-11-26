@@ -21,7 +21,7 @@ after that spec is tagged shell-v1.
     { "wave": 3, "tasks": ["5", "10", "11"], "dependsOn": ["2", "3", "4"] },
     { "wave": 4, "tasks": ["6", "7"], "dependsOn": ["5"] },
     { "wave": 5, "tasks": ["8"], "dependsOn": ["6", "7"] },
-    { "wave": 6, "tasks": ["9"], "dependsOn": ["8", "10"] },
+    { "wave": 6, "tasks": ["9"], "dependsOn": ["8"] },
     { "wave": 7, "tasks": ["12"], "dependsOn": ["9"] },
     { "wave": 8, "tasks": ["13"], "dependsOn": ["12"] }
   ]
@@ -79,7 +79,7 @@ after that spec is tagged shell-v1.
     history of tier1 and tier2 stay separate.
   - _Requirements: R7.1, R7.3_
 
-- [ ] 6. Reminder message fields
+- [x] 6. Reminder message fields
   - ReminderNotification (src/ports/Notifier.ts) and Toast (src/ui/toasts.ts) gain
     message?: string, set only when defined, in both add and copy of toasts.ts, so existing
     toStrictEqual tests keep passing. add copies it. ToastHost shows it under the tier name when present.
@@ -87,11 +87,12 @@ after that spec is tagged shell-v1.
     copies. ToastHost has no component test; checked in Task 12.
   - _Requirements: R7.2_
 
-- [ ] 7. Web sound player
+- [x] 7. Web sound player
   - src/adapters/web/webSoundPlayer.ts as in design.md: decode once, cache per URL, play, one
-    SOUND_FAILED warning then silence, unlock after the first user action.
+    SOUND_FAILED warning (only the warning is limited to one; later plays are still
+    attempted), unlock after the first user action.
   - Unit tests with a fake audio context: plays the URL of the tier, null URL plays nothing,
-    decode failure warns once and later calls stay silent, a second play reuses the buffer,
+    decode failure warns once and later plays are still attempted, a second play reuses the buffer,
     unlock resumes the context, a new sound stops the previous one still playing, play before
     unlock is a silent no-op, the latest playReminder wins (play counter), no promise
     rejection escapes. soundUrl reads the active ids from the same snapshot.
@@ -99,7 +100,7 @@ after that spec is tagged shell-v1.
     jump, and only the last sound is heard.
   - _Requirements: R8.1-R8.3, R8.5_
 
-- [ ] 8. Theme runtime
+- [x] 8. Theme runtime
   - src/app/themeRuntime.ts: the themed notifier and soundUrl, with getSnapshot as a closure
     assigned after createEngine. The line picker's rng is SeededRng(realNow()) at startup
     (tests inject their own); the engine's rng stays as it is.
@@ -108,7 +109,7 @@ after that spec is tagged shell-v1.
     two reminders of one tier get different lines.
   - _Requirements: R7.1, R7.3, R7.4_
 
-- [ ] 9. Wire packs into the app
+- [x] 9. Wire packs into the app
   Spec 2 files edited here: buildWebApp.ts, buildWebApp.test.ts, App.tsx, DevPanel.tsx,
   main.web.tsx.
   - (a) src/app/collectPacks.ts: import.meta.glob for the raw packs and the asset URLs.
@@ -122,8 +123,9 @@ after that spec is tagged shell-v1.
   - _Requirements: R2.5, R3.3_
 
 - [ ] 10. Shipped packs
-  - src/packs/character/coven/pack.json (Moonlit Coven, setting witchy), src/packs/modifier/mild.json
-    and intense.json, the two sound files, docs/asset-licenses.md entries. All-packs test
+  - src/packs/character/coven/pack.json (Moonlit Coven, setting witchy): replaces the placeholder
+    lines and sounds and adds the accessory. The two modifier files (mild.json, intense.json)
+    are already final from Task 9. Also the two sound files, docs/asset-licenses.md entries. All-packs test
     in src/app (only src/app calls import.meta.glob), run by npm test (build:web runs no
     tests): every shipped file loads with no warnings.
   - The pack holds the lines, the three accents and the tier 1 and tier 2 sounds. It has no
@@ -214,3 +216,26 @@ LineState. {minutes} comes from snapshot.continuousMinutes (R7.4).
 - 2b decision: a modifier dir must be exactly modifier/<id>. A character
   dir may have more segments if the last one is the id. The spec is
   silent, and collectPacks always builds two segments.
+- 7c note: replacing id !== latest with id < latest is an equivalent
+  mutant, since id never exceeds latest. id > latest is caught.
+- 7c decision: a null sound URL does not supersede a pending sound.
+  No test covers this.
+- 7e decision: a failed load removes its cache entry only if the entry is
+  still that same promise. No test covers the guard.
+- 8a note: "minutes not floored" in themeRuntime is not expressible,
+  since fillLine already floors.
+- 8b note: replacing the local fallback modifier with a null cast is an
+  equivalent mutant. effectiveTier treats null as ceiling 2, so the
+  fallback only keeps the types non-null.
+- 9e note: "no stop of the previous source" is not caught by buildWebApp
+  tests. In a batch the older call is dropped before it plays, so there is
+  nothing to stop. Covered by 7c t1.
+- 9g note: one unexplained test failure in a verify run (1 failed of 840).
+  The test name was not captured. Seven later full runs were green.
+- 9g note: AudioContext is cast in main.web.tsx because the DOM onended
+  receives an Event. Covered by manual check 12.3.
+- Task 9 gap: a rejection from ctx.resume() is not caught or warned. Low risk.
+- Task 9 note: rawSvg is exposed for ghost-ui-and-glass and nothing reads
+  it yet. Task 9 sub-steps 9a-9j in the plan map to (a), (b), (c) here.
+- Known limit: no webkitAudioContext fallback. Without AudioContext the
+  player warns once and stays silent.

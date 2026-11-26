@@ -143,7 +143,8 @@ Each requirement ends with a Check line: auto (a Vitest test) or manual (a step 
 1. THE SYSTEM SHALL provide a SoundPlayer that plays the sound of the effective tier
    (required for tiers 1 and 2; the tier 0 sound is optional and absent means silence).
 2. WHEN the audio context is missing, blocked or a file fails to decode THE SYSTEM SHALL
-   play nothing, report one Warning and keep running.
+   play nothing and report one Warning in total (later plays are still
+   attempted), and keep running.
 3. THE SYSTEM SHALL start the audio context after the first user action, because browsers
    block it before.
 4. THE SYSTEM SHALL NOT be called while sound is muted (the shell already checks this).
