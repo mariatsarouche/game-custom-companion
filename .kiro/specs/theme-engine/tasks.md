@@ -144,20 +144,20 @@ after that spec is tagged shell-v1.
     If the glob cannot load it, stop and report.
   - _Requirements: R10.1, R10.2_
 
-- [ ] 12. Manual checks on the running page (npm run dev:web, open /index.web.html)
+- [x] 12. Manual checks on the running page (npm run dev:web, open /index.web.html)
   Default goals (daily 240, continuous 120, break 10). Expected values come from the engine
   rules, not from a run. If the page shows something else, stop and report it.
-  - [ ] 12.1 Start a game, fast-forward 90 min: the toast heading is "scary" and the text is a
+  - [x] 12.1 Start a game, fast-forward 90 min: the toast heading is "scary" and the text is a
     tier1 line in the witchy voice with the game name filled in.
-  - [ ] 12.2 Fast-forward 30 more min: a second toast, heading "nightmare", a tier2 line in the witchy voice.
-  - [ ] 12.3 After one click on the page, both reminders play different sounds. Turn muted on:
+  - [x] 12.2 Fast-forward 30 more min: a second toast, heading "nightmare", a tier2 line in the witchy voice.
+  - [x] 12.3 After one click on the page, both reminders play different sounds. Turn muted on:
     the next reminder is silent.
-  - [ ] 12.4 Choose the mild modifier and repeat 12.1 and 12.2: both toasts read "scary"
+  - [x] 12.4 Choose the mild modifier and repeat 12.1 and 12.2: both toasts read "scary"
     with different lines. Choose intense again: it shows "nightmare".
-  - [ ] 12.5 Stop the game, fast-forward 15 min, start it, fast-forward 90 min: the new tier1
+  - [x] 12.5 Stop the game, fast-forward 15 min, start it, fast-forward 90 min: the new tier1
     line differs from the first one.
-  - [ ] 12.6 Reload: the chosen modifier is still selected.
-  - [ ] 12.7 Add a broken pack folder under src/packs (a scratch copy): the log shows
+  - [x] 12.6 Reload: the chosen modifier is still selected.
+  - [x] 12.7 Add a broken pack folder under src/packs (a scratch copy): the log shows
     INVALID_PACK and the app still works. Remove it afterwards.
   - _Requirements: R3, R4, R7, R8, R9_
 
@@ -239,3 +239,7 @@ LineState. {minutes} comes from snapshot.continuousMinutes (R7.4).
   it yet. Task 9 sub-steps 9a-9j in the plan map to (a), (b), (c) here.
 - Known limit: no webkitAudioContext fallback. Without AudioContext the
   player warns once and stays silent.
+- Task 12 recorded (local, Nov 26): 12.1 to 12.7 passed. Muted keeps toasts
+  and silences sound. Mild caps the toast at scary. INVALID_PACK is logged
+  for a scratch modifier and the app keeps working.
+- Tag note: Task 11 is cut ([-]), so the tag needs Tasks 1 to 10 and 12 ticked.
