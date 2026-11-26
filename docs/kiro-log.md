@@ -719,3 +719,31 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
 - Task 14.2 to 14.10, Tasks 15 and 16, tag shell-v1.
 - Spec 3 doc cleanup, then build. Spec 4 draft needs the character answers.
 - Assets: two sounds, 20 lines, the ghost SVG. Repo goes public after the Dec 2 freeze.
+## 2026-11-27 [Kiro IDE] — ghost-ui-and-glass
+- Committed today: 7eb0fc8 (pin HEAD_BOX and transition wording in tests, tick Tasks 1-5, spec doc updates), 44b99e5 (titles renamed to Costume Companion in index.web.html, index.desktop.html, product.md; Task 1).
+- Earlier, on Nov 26 (no log entry then): dbbd84a tokens, atmosphere, contrast and css scans (Task 2); 4896e7b coven accents pass 3:1 on the toast fill; a977fd2 glass card, ghost, favicon, stage and room card (Tasks 3-5).
+- Uncommitted in the working tree: Tasks 6-9 code and tests (companionView, costumeView, runDemo, staleToasts, useTheme, six cards in src/ui/cards) and plans docs/plans/task-ghost-1-5.md and task-ghost-6-9.md. These are not reviewed or ticked.
+- Decided (recorded in ghost-ui-and-glass/tasks.md, uncommitted): Q1-Q14 for Tasks 6-9, for example the stale-toast effect is wired in Task 8, the manual parts of Tasks 6-9 move to Task 13, and Task 11 must test that ToastHost applies no second cap.
+- Verify now: typecheck exit=0, lint exit=0, tests exit=0. 896 passed, 5 todo, in 64 files (5 files skipped).
+- Surprise: .kiro/skills/kirolog/scripts/log-stub.sh does not exist, so the commit and test counts come from git log and scripts/verify.sh instead.
+- Not tested: a real browser run of the new cards. No mutation results are recorded for Tasks 6-9 yet.
+- Next: review and commit Tasks 6-9, then the following ghost-ui-and-glass tasks.
+
+## Nov 26 (Web: planning and review)
+- theme-engine finished and tagged theme-v1 (Tasks 1-13, Task 11 cut).
+  Coven pack: 10+10 lines, two CC0 sounds. Live site checked, same behaviour.
+- ghost-ui-and-glass: Tasks 1-5 built and audited. Tests 852 -> 896.
+- Decision (option C): one static palette per pack. Only glow, ghost scale,
+  the ghost and the toast change with the tier. Vignette, pattern and scrim
+  are fixed tokens. Reason: users see the toast, not the app page.
+- Contrast check found the shipped coven accents too dark on the toast fill.
+  Accents changed to #8a63d2, #e0902e, #ff5c7a.
+- Vitest blanks .css files, even with ?raw. Fixed with test.css.include in
+  vite.config.ts (the builder found it by stopping on a conflict).
+- Audit gaps: HEAD_BOX test now pins the literal; two licence rows corrected.
+- Tasks 6-9 planned and finalized (28 sub-steps, +34 tests, target 930).
+- Where Web was wrong: wrote the author name as Tsarouche (it is Tsarouchi);
+  the first css include pattern missed the ?raw query; a spec note said the
+  #b565a7 accent failed 3:1 (it passes at 4.44).
+- Not tested: Tasks 6-9 not started. Manual checks (layout at 1366, 390,
+  360 px, keyboard, reduced motion) wait for Task 13.
