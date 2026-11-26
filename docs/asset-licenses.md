@@ -6,8 +6,8 @@ No third-party trademarks, no copyrighted music, no Kiro artwork.
 ## Sounds
 | File | Origin | Author | Licence | Changes | Date |
 |---|---|---|---|---|---|
-| src/packs/character/coven/snd/tier1.mp3 | generated silence, own work | Maria Tsarouchi | original, MIT with the repo | none | 2026-11-26 |
-| src/packs/character/coven/snd/tier2.mp3 | generated silence, own work | Maria Tsarouchi | original, MIT with the repo | none | 2026-11-26 |
+| src/packs/character/coven/snd/tier1.mp3 | "Ghost", https://opengameart.org/content/ghost | Ogrebane | CC0 1.0 | converted from WAV to MP3, mono, volume lowered to 70% | 2026-11-26 |
+| src/packs/character/coven/snd/tier2.mp3 | "Ghostly Cackle Laugh 1", https://opengameart.org/content/ghostly-cackle-laugh-1 | Nocturnal_Vanguard (AuraVoice) | CC0 1.0 | converted from OGG to MP3, mono | 2026-11-26 |
 
 ## Images
 | File | Origin | Author | Licence | Changes | Date |

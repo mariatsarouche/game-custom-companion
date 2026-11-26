@@ -122,7 +122,7 @@ after that spec is tagged shell-v1.
     [characterId, modifierId], built from the other select's current resolved value.
   - _Requirements: R2.5, R3.3_
 
-- [ ] 10. Shipped packs
+- [x] 10. Shipped packs
   - src/packs/character/coven/pack.json (Moonlit Coven, setting witchy): replaces the placeholder
     lines and sounds and adds the accessory. The two modifier files (mild.json, intense.json)
     are already final from Task 9. Also the two sound files, docs/asset-licenses.md entries. All-packs test

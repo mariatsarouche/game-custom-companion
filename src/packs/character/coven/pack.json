@@ -18,18 +18,28 @@
   },
   "lines": {
     "tier1": [
-      "PLACEHOLDER tier1 line 1 for {game} at {minutes} min",
-      "PLACEHOLDER tier1 line 2 for {game} at {minutes} min",
-      "PLACEHOLDER tier1 line 3 for {game} at {minutes} min",
-      "PLACEHOLDER tier1 line 4 for {game} at {minutes} min",
-      "PLACEHOLDER tier1 line 5 for {game} at {minutes} min"
+      "The candles flicker. {game} has had you for {minutes} minutes, darling.",
+      "A cold breeze whispers that it may be time to rest your weary hands.",
+      "Psst. The coven noticed you've been at {game} for {minutes} minutes.",
+      "Even ghosts take breaks, you know. Stretch those spectral fingers.",
+      "Your potion has stopped bubbling, and so has your blinking. Shall we pause?",
+      "Somewhere an owl hoots politely about {minutes} minutes of {game}.",
+      "Moonrise is waiting, and your chair is starting to haunt you back.",
+      "Tiny cauldron bubbles say a sip of water would suit you well.",
+      "Whisper from the mist: {game} will still be here after a short rest.",
+      "Our crystal ball shows {minutes} minutes gone. Mysterious, isn't it?"
     ],
     "tier2": [
-      "PLACEHOLDER tier2 line 1 for {game}",
-      "PLACEHOLDER tier2 line 2 for {game}",
-      "PLACEHOLDER tier2 line 3 for {game}",
-      "PLACEHOLDER tier2 line 4 for {game}",
-      "PLACEHOLDER tier2 line 5 for {game}"
+      "Behold! {minutes} minutes of {game}, and the coven gasps in horror!",
+      "Thunder cracks, ravens scream, and your posture weeps. Stand up, mortal!",
+      "Beware, beware! {minutes} minutes have passed and your eyes grow ghastly.",
+      "I shall wail through the walls until you leave {game} behind!",
+      "Doom descends upon the sleepless, and it wears a very smug grin.",
+      "Cackle, cackle! {minutes} minutes have vanished like a cursed sock.",
+      "Hear me, mortal: the spirits demand a break, and they brought snacks.",
+      "By cauldron and candle, step away from {game} before I get dramatic.",
+      "Alas! Your spine has filed a formal complaint with the netherworld.",
+      "Bats faint, the veil trembles, and you still haven't blinked. Rest!"
     ]
   }
 }
