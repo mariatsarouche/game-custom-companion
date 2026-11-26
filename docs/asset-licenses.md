@@ -17,10 +17,13 @@ No third-party trademarks, no copyrighted music, no Kiro artwork.
 | File | Origin | Author | Licence | Changes | Date |
 |---|---|---|---|---|---|
 | docs/art/ghost.svg | drawn by me in Inkscape | Maria Tsarouchi | original, MIT with the repo | none | 2026-11-25 |
+| src/ui/ghost/ghost.svg | Own drawing, Inkscape | Maria Tsarouchi | original, MIT with the repo | Saved as plain SVG | 2026-11-26 |
+| public/favicon.svg | Simplified from the ghost drawing, drafted with Kiro | Maria Tsarouchi | original, MIT with the repo | Draft by Kiro, copied unchanged | 2026-11-26 |
 
 ## Lines (notification text)
 | Pool | Origin | Written by | Review | Date |
 |---|---|---|---|---|
+| coven tier1 and tier2 (20 lines) | Drafted with Kiro in Kiro Web | Kiro, chosen and edited by Maria Tsarouchi | Read by the author | 2026-11-26 |
 
 ## Code and libraries
 Third-party packages keep their own licences (see package.json and the lock file).

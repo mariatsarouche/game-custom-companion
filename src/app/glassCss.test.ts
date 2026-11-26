@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+
+const files = import.meta.glob<string>('../ui/glass.css', { query: '?raw', import: 'default', eager: true });
+
+function glassCss(): string {
+  const css = Object.values(files)[0];
+  expect(css, 'glass.css is read').toBeTypeOf('string');
+  return css ?? '';
+}
+
+/** The text between the braces of the first block whose header matches, by brace matching. */
+function blockBody(css: string, header: RegExp): string | null {
+  const match = header.exec(css);
+  if (match === null) return null;
+  const start = match.index + match[0].length;
+  let depth = 1;
+  for (let i = start; i < css.length; i += 1) {
+    if (css[i] === '{') depth += 1;
+    else if (css[i] === '}') {
+      depth -= 1;
+      if (depth === 0) return css.slice(start, i);
+    }
+  }
+  return null;
+}
+
+/** Every blur( that is not blur(var(--blur)), plus any transition or keyframes that names a filter. */
+function blurProblems(css: string): string[] {
+  const problems: string[] = [];
+  const all = css.match(/blur\(/g) ?? [];
+  const tokenOnly = css.match(/blur\(var\(--blur\)\)/g) ?? [];
+  if (all.length !== tokenOnly.length) problems.push('blur radius is not var(--blur)');
+  if (/transition[^;{}]*filter/i.test(css)) problems.push('transition names a filter');
+  for (const keyframes of css.match(/@keyframes[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g) ?? []) {
+    if (/filter/i.test(keyframes)) problems.push('keyframes name a filter');
+  }
+  return problems;
+}
+
+describe('glass.css card', () => {
+  it('card class blurs with var(--blur) only and nothing animates a blur', () => {
+    const css = glassCss();
+    expect((css.match(/blur\(var\(--blur\)\)/g) ?? []).length, 'blur(var(--blur)) count').toBeGreaterThanOrEqual(1);
+    expect(blurProblems(css)).toStrictEqual([]);
+    // The checker itself must flag the bad forms.
+    expect(blurProblems('.a { backdrop-filter: blur(12px); }'), 'literal radius').not.toStrictEqual([]);
+    expect(blurProblems('.a { transition: backdrop-filter 0.4s; }'), 'transition on backdrop-filter').not.toStrictEqual([]);
+    expect(blurProblems('.a { transition: filter 1s; }'), 'transition on filter').not.toStrictEqual([]);
+    expect(blurProblems('@keyframes k { from { filter: blur(var(--blur)); } to { filter: none; } }'), 'keyframes on filter').not.toStrictEqual([]);
+  });
+
+  it('card class takes border, radius, shadow and fill from tokens', () => {
+    const body = blockBody(glassCss(), /\.glass-card\s*\{/);
+    expect(body, '.glass-card rule exists').not.toBeNull();
+    const rule = body ?? '';
+    expect(rule).toMatch(/border:\s*1px solid var\(--card-border\);/);
+    expect(rule).toMatch(/border-radius:\s*var\(--radius\);/);
+    expect(rule).toMatch(/box-shadow:\s*var\(--shadow\);/);
+    expect(rule).toMatch(/background:\s*var\(--card-fill\);/);
+  });
+
+  it('card falls back to var(--card-fill-solid) with no blur under @supports not backdrop-filter', () => {
+    const supports = blockBody(glassCss(), /@supports\s+not\s*\(\(backdrop-filter:\s*none\)\s*or\s*\(-webkit-backdrop-filter:\s*none\)\)\s*\{/);
+    expect(supports, '@supports not block exists').not.toBeNull();
+    const card = blockBody(supports ?? '', /\.glass-card\s*\{/) ?? '';
+    expect(card, 'card rule inside @supports').not.toBe('');
+    expect(card).toMatch(/background:\s*var\(--card-fill-solid\);/);
+    expect(card).toMatch(/backdrop-filter:\s*none;/);
+    expect(card).toMatch(/-webkit-backdrop-filter:\s*none;/);
+    expect(card, 'no blur in the fallback').not.toMatch(/blur\(/);
+    expect(card, 'no raw colour in the fallback').not.toMatch(/#[0-9a-fA-F]{3,8}|rgba?\(|hsl\(/);
+  });
+});
+
+/** The value of one property in a rule body, whitespace collapsed, or null when it is absent. */
+function declared(body: string, property: string): string | null {
+  const match = new RegExp(`(?:^|[;\\s])${property}\\s*:\\s*([^;]+);`).exec(body);
+  return match === null ? null : (match[1] ?? '').trim().replace(/\s+/g, ' ');
+}
+
+/** The bodies of every rule whose selector list ends with `selector` (inside `within` when given), joined. */
+function rule(css: string, selector: string, within?: string): string {
+  const scope = within === undefined ? css : (blockBody(css, new RegExp(within)) ?? '');
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const header = new RegExp(`(?:^|\\n)\\s*${escaped}\\s*\\{`, 'g');
+  const bodies: string[] = [];
+  for (const match of scope.matchAll(header)) {
+    const body = blockBody(scope.slice(match.index), new RegExp(`^(?:\\n)?\\s*${escaped}\\s*\\{`));
+    if (body !== null) bodies.push(body);
+  }
+  return bodies.join('\n');
+}
+
+describe('glass.css stage, grid and ghost', () => {
+  it('stage layers stack base, blobs, pattern, scrim, vignette, content and use the atmosphere variables', () => {
+    const css = glassCss();
+    const blob = rule(css, '.stage-blob');
+    expect(declared(blob, 'opacity'), 'blob opacity').toBe('var(--glow)');
+    expect(declared(blob, 'background'), 'blob gradient').toMatch(/^radial-gradient\(.*var\(--accent\)/);
+    expect(blob, 'no filter on a blob').not.toMatch(/filter|blur\(/);
+    for (const n of [1, 2, 3]) expect(rule(css, `.stage-blob-${n}`), `.stage-blob-${n} exists`).not.toBe('');
+    expect(rule(css, '.stage-blob-4'), 'exactly three blobs').toBe('');
+    expect(declared(rule(css, '.stage-pattern'), 'opacity'), 'pattern opacity').toBe('var(--pattern)');
+    expect(declared(rule(css, '.stage-scrim'), 'opacity'), 'scrim opacity').toBe('var(--scrim)');
+    expect(declared(rule(css, '.stage-vignette'), 'opacity'), 'vignette opacity').toBe('var(--vignette)');
+    expect(declared(rule(css, '.stage'), 'background'), 'base colour').toBe('var(--bg-base)');
+    const z = (selector: string): number => Number(declared(rule(css, selector), 'z-index'));
+    const order = [z('.stage-blob'), z('.stage-pattern'), z('.stage-scrim'), z('.stage-vignette'), z('.stage-content')];
+    for (const n of order) expect(Number.isFinite(n), `z-index ${n} is a number`).toBe(true);
+    expect(order, 'z-index strictly increases bottom to top').toStrictEqual([...order].sort((a, b) => a - b));
+    expect(new Set(order).size, 'z-indexes are distinct').toBe(5);
+  });
+
+  it('grid is one column below 900px in the card order and has the four design rows from 900px, with shrinkable children', () => {
+    const css = glassCss();
+    const base = rule(css, '.page-grid');
+    expect(declared(base, 'grid-template-columns'), 'narrow columns').toBe('minmax(0, 1fr)');
+    const areas = (declared(base, 'grid-template-areas') ?? '').match(/'([a-z]+)'/g) ?? [];
+    expect(areas, 'narrow order').toStrictEqual(["'room'", "'companion'", "'costume'", "'library'", "'goals'", "'notifications'", "'demo'"]);
+    const wide = rule(css, '.page-grid', '@media\\s*\\(min-width:\\s*900px\\)\\s*\\{');
+    expect(declared(wide, 'grid-template-columns'), 'wide columns').toBe('repeat(4, minmax(0, 1fr))');
+    expect(declared(wide, 'grid-template-areas')).toBe(
+      "'room room companion companion' 'room room costume costume' 'library library goals notifications' 'demo demo demo demo'",
+    );
+    expect(declared(rule(css, '.page-grid > *'), 'min-width'), 'children can shrink').toBe('0');
+    for (const area of ['room', 'companion', 'costume', 'library', 'goals', 'notifications', 'demo']) {
+      expect(declared(rule(css, `.area-${area}`), 'grid-area'), `.area-${area}`).toBe(area);
+    }
+  });
+
+  it('ghost is 160px wide, 240px from 900px, eyes scale from the centre, fills use important, buttons use tokens', () => {
+    const css = glassCss();
+    expect(declared(rule(css, '.ghost'), 'width'), 'narrow ghost').toBe('160px');
+    expect(declared(rule(css, '.ghost', '@media\\s*\\(min-width:\\s*900px\\)\\s*\\{'), 'width'), 'wide ghost').toBe('240px');
+    const eyes = rule(css, '.eye-left,\n.eye-right');
+    expect(declared(eyes, 'transform'), 'eye transform').toBe('scale(var(--eye-sx), var(--eye-sy))');
+    expect(declared(eyes, 'transform-box'), 'transform-box').toBe('fill-box');
+    expect(declared(eyes, 'transform-origin'), 'transform-origin').toBe('center');
+    expect(declared(eyes, 'fill'), 'eye fill').toBe('var(--bg-base) !important');
+    expect(declared(rule(css, '.ghost-body,\n.ghost-body path'), 'fill'), 'body fill').toBe('var(--bg-base) !important');
+    expect(declared(rule(css, '.ghost'), 'transform'), 'ghost scale').toBe('scale(var(--ghost-scale))');
+    const button = rule(css, '.glass-button');
+    expect(declared(button, 'background'), 'button fill').toBe('var(--card-fill)');
+    expect(declared(button, 'border'), 'button border').toBe('1px solid var(--card-border)');
+    expect(declared(button, 'border-radius'), 'button radius').toBe('var(--radius)');
+    expect(declared(button, 'color'), 'button text').toBe('var(--text)');
+  });
+});
+

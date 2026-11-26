@@ -1,0 +1,239 @@
+.glass-card {
+  color: var(--text);
+  background: var(--card-fill);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(var(--blur));
+  -webkit-backdrop-filter: blur(var(--blur));
+}
+
+.glass-card > summary {
+  cursor: pointer;
+  padding: var(--pad);
+  font-weight: 600;
+}
+
+.glass-card-body {
+  padding: 0 var(--pad) var(--pad);
+}
+
+/* Stage: the lit room behind the page. Order, bottom to top: base colour, blobs, pattern, scrim, vignette, content. */
+.stage {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  background: var(--bg-base);
+  color: var(--text);
+}
+
+.stage-blob {
+  position: fixed;
+  z-index: 0;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, var(--accent), transparent 70%);
+  opacity: var(--glow);
+  pointer-events: none;
+}
+
+.stage-blob-1 {
+  top: -20vmax;
+  left: -15vmax;
+}
+
+.stage-blob-2 {
+  top: 10vmax;
+  right: -25vmax;
+}
+
+.stage-blob-3 {
+  bottom: -30vmax;
+  left: 20vmax;
+}
+
+.stage-pattern,
+.stage-scrim,
+.stage-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.stage-pattern {
+  z-index: 1;
+  background-image: var(--pattern-url, none);
+  background-size: 256px;
+  opacity: var(--pattern);
+}
+
+.stage-scrim {
+  z-index: 2;
+  background: var(--bg-base);
+  opacity: var(--scrim);
+}
+
+.stage-vignette {
+  z-index: 3;
+  background: radial-gradient(ellipse at center, transparent 40%, var(--bg-base) 100%);
+  opacity: var(--vignette);
+}
+
+.stage-content {
+  position: relative;
+  z-index: 4;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--pad);
+}
+
+/* Grid: one column below 900 px, the design areas from 900 px. Children may shrink, so nothing scrolls sideways. */
+.page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'room'
+    'companion'
+    'costume'
+    'library'
+    'goals'
+    'notifications'
+    'demo';
+  gap: var(--gap);
+}
+
+.page-grid > * {
+  min-width: 0;
+}
+
+.area-room {
+  grid-area: room;
+}
+
+.area-companion {
+  grid-area: companion;
+}
+
+.area-costume {
+  grid-area: costume;
+}
+
+.area-library {
+  grid-area: library;
+}
+
+.area-goals {
+  grid-area: goals;
+}
+
+.area-notifications {
+  grid-area: notifications;
+}
+
+.area-demo {
+  grid-area: demo;
+}
+
+/* Room card: the picture or a gradient of the accents, the ghost standing at the top left. */
+.room {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-height: 220px;
+  padding: var(--pad);
+  border-radius: var(--radius);
+  background-color: var(--card-fill-solid);
+  background-image: linear-gradient(135deg, var(--accent), var(--bg-base));
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+}
+
+.room::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--bg-base);
+  opacity: var(--scrim);
+  pointer-events: none;
+}
+
+.room > * {
+  position: relative;
+}
+
+/* Ghost: two stacked svgs in one grid cell. 160 px wide, 240 px from 900 px. */
+.ghost {
+  display: grid;
+  width: 160px;
+  transform: scale(var(--ghost-scale));
+  transform-origin: bottom left;
+}
+
+.ghost-layer {
+  grid-area: 1 / 1;
+}
+
+.ghost-layer > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.eye-left,
+.eye-right {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(var(--eye-sx), var(--eye-sy));
+  fill: var(--bg-base) !important;
+}
+
+.ghost-body,
+.ghost-body path {
+  fill: var(--bg-base) !important;
+}
+
+/* Buttons */
+.glass-button {
+  color: var(--text);
+  background: var(--card-fill);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 0.5rem var(--pad);
+  font: inherit;
+  cursor: pointer;
+}
+
+.glass-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.glass-button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+
+@media (min-width: 900px) {
+  .page-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas:
+      'room room companion companion'
+      'room room costume costume'
+      'library library goals notifications'
+      'demo demo demo demo';
+  }
+
+  .ghost {
+    width: 240px;
+  }
+}
+
+@supports not ((backdrop-filter: none) or (-webkit-backdrop-filter: none)) {
+  .glass-card {
+    background: var(--card-fill-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
