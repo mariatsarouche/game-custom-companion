@@ -16,27 +16,50 @@
   - a. Page heading in src/ui/App.tsx (the h1 at line 30).
   - b. Tab titles in index.web.html and index.desktop.html (line 7).
   - c. Title line of .kiro/steering/product.md.
-  - d. Run verify. Test count must not change.
+  - d. Run grep -rn "gameCustomCompanion" index.web.html index.desktop.html
+       src/ui/App.tsx .kiro/steering/product.md: it must print 0 hits. Then run
+       verify. Test count must not change.
   - _Requirements: R1.2_
 
 - [ ] 2. Tokens and atmosphere
-  - a. Create src/ui/tokens.css with the design token values.
-  - b. Add tierAtmosphere(tier) (pure) with the design table, plus tests.
-  - c. Add contrastRatio and compositeOver, and a test in src/app: for each tier,
-       text on the card fill over (accent blob composited over --bg-base) is at
-       least 4.5:1.
+  - a. Create src/ui/tokens.css with the design token values: --bg-base,
+       --text, --text-dim (#cdd0e0), --card-fill, --card-fill-solid (#161a28), --card-border,
+       --blur, --radius, --gap, --pad, --shadow, --accent, --glow,
+       --ghost-scale, --vignette, --pattern and --scrim. --vignette 0.55,
+       --pattern 0.05 and --scrim 0.40 are fixed; --glow and --ghost-scale hold
+       the tier-0 defaults (the per-tier values live in atmosphere.ts).
+  - b. Add tierAtmosphere(tier) (pure) returning { glow, ghostScale }, two keys
+       per tier, with the design table, plus tests: each tier returns exactly
+       those two keys and the table values.
+  - c. Data step first: in src/packs/character/coven/pack.json change the tier
+       accents to tier 0 #8a63d2, tier 1 #e0902e, tier 2 #ff5c7a. The current
+       #6b5b95, #b565a7 and #9b1d3f fail the 3:1 border check against #161a28
+       (2.93, 4.44 and 2.18). The test decides the final values; if one is
+       short, raise its lightness until it passes.
+       Then add contrastRatio and compositeOver, and two tests in src/app:
+       (1) page: for every pack's tier-0 accent and for the fallback accent
+       #8a63d2 (no pack), at glow 0.25, 0.40 and 0.60, --text and --text-dim on
+       the card fill over (accent blob composited over --bg-base) are each at
+       least 4.5:1;
+       (2) toast: --text against --card-fill-solid is at least 4.5:1, and each
+       pack accent at every tier against --card-fill-solid is at least 3:1
+       (border).
   - d. Add stripMotionBlock and a test: no animation, transition or
        @keyframes outside the prefers-reduced-motion: no-preference block.
-  - e. Add a test in src/app that reads every .css file with ?raw: no hex colour
-       outside tokens.css.
-  - _Requirements: R2.1, R3.2, R5.2_
+  - e. Add a test in src/app that reads every .css file with ?raw and fails on
+       hex colours (3, 4, 6 and 8 digits), rgb(), rgba() and hsl() in any file
+       except tokens.css. Named colours and .tsx inline styles are not scanned.
+       Id selectors such as #add are accepted false positives.
+  - _Requirements: R2.1, R3.2, R5.2, R5.3_
 
 - [ ] 3. GlassCard
   - a. Create GlassCard in src/ui (details and summary, collapsible,
        open state not persisted, set once from defaultOpen).
   - b. Create src/ui/glass.css with the card class: one blur radius from
-       --blur, no animated blur, border, radius, shadow, and a solid 0.92
-       fill when backdrop-filter is unsupported. At most seven cards blur.
+       --blur, no animated blur, border, radius, shadow, and, when
+       backdrop-filter is unsupported, var(--card-fill-solid) with no blur
+       (no raw colour in glass.css; the widened Task 2e test checks it). At most
+       seven cards blur.
   - c. Manual: card opens and closes with the keyboard.
   - _Requirements: R2.2, R2.4_
 
@@ -67,8 +90,10 @@
 
 - [ ] 5. Layout, stage and room card
   - a. Create src/ui/Stage.tsx: the page root with the layers (base colour,
-       three accent blobs, pattern, dark scrim, vignette, content), the CSS
-       variables from tierAtmosphere and the accent, and data-tier.
+       three accent blobs, pattern, dark scrim, vignette, content), the three
+       CSS variables --accent, --glow and --ghost-scale, and data-tier. Only
+       the blob opacity is var(--glow); pattern, scrim and vignette use the
+       fixed tokens.
   - b. Add the stage, grid, button and ghost-state classes to
        src/ui/glass.css. Grid areas from the design (wide at 900 px or more,
        one column below, room card first). No sideways scroll.
@@ -77,7 +102,7 @@
   - d. Room card with the ghost top left: the room picture as background, or a
        gradient of the accents when the pack has none.
   - e. Manual: 1366x768, 390 px and 360 px all look right.
-  - _Requirements: R1.1, R1.3, R1.4, R2.3, R3.1, R5.1, R5.2_
+  - _Requirements: R1.1, R1.3, R1.4, R2.3, R3.1, R5.1, R5.2, R5.3_
 
 - [ ] 6. Cards (replaces DevPanel)
   - a. Companion card: today (largest number), week, continuous or "idle",
@@ -118,12 +143,16 @@
 - [ ] 8. Theme wiring
   - a. Read characters, modifiers and rawSvg from AppProps.
   - b. useTheme(snapshot, { characters, modifiers }): active packs,
-       presentation tier, accent, room, pattern and accessory.
-  - c. Stage writes the accent and atmosphere as CSS variables on the page
-       root. The pattern overlay uses the pack pattern at 3, 5 and 8 percent.
+       presentation tier, accent (the pack's tier-0 accent, or #8a63d2 with no
+       pack), room, pattern and accessory. The per-tier pack "background" is
+       not used.
+  - c. Stage writes only three CSS variables on the page root: --accent,
+       --glow and --ghost-scale. The pattern overlay uses the pack pattern at
+       the fixed --pattern (0.05).
   - d. The ghost uses the active pack accessory SVG when present, and the plain
        ghost when there is none or toInlineSvg returns null.
-  - e. Manual: switching tier changes accent and atmosphere.
+  - e. Manual: switching tier changes the glow and the ghost scale; the page
+       accent stays the same and the toast accent follows the tier.
   - _Requirements: R4.3, R5.1, R5.2, R5.3_
 
 - [ ] 9. Costume card
@@ -154,8 +183,15 @@
 
 - [ ] 11. Costume on the ghost and toast
   - a. The lantern flame group follows flameId(tier).
-  - b. Toast: glass, tier accent on the border, the ghost's head and hat as
-       avatar (HEAD_BOX), tier name, badge, the pack line when there is one,
+  - b. Toast: a solid card (opaque --card-fill-solid, rounded corners, border,
+       shadow) for the presentation tier, the pack's accent for that tier on
+       the border, glow and badge outline only, the ghost's head and hat for
+       that tier as avatar (HEAD_BOX), tier name, badge, the pack line when
+       there is one (tier name, badge text and line in --text). ToastHost sets
+       --toast-accent on the toast element from the pack accent for that tier;
+       the CSS uses var(--toast-accent) for the border and badge outline, and a
+       soft box-shadow of color-mix(in srgb, var(--toast-accent) 40%,
+       transparent) for the glow. No raw colours in any css file.
        and the buttons "I'm taking a break" and Dismiss. No character name.
        Toasts stack in issue order with role status and aria-live polite.
   - c. Manual: tiers 0, 1 and 2 each look different.
@@ -165,20 +201,24 @@
   - a. The motion block in glass.css: one
        `@media (prefers-reduced-motion: no-preference)` with the 6 s float at
        tier 0, the lantern flicker at tier 1, the toast fade-in and the 400 ms
-       atmosphere transition. Under reduced motion nothing moves and the
+       --glow and --ghost-scale transitions (the only tier-driven
+       transitions; no vignette or pattern transition). Instant under reduced
+       motion. Under reduced motion nothing moves and the
        toast is not animated. The Task 2d test passes.
   - b. The tier 2 moment: App sets data-moment for 450 ms through the injected
-       scheduler. A 4 px shake for 400 ms, the room darkens, the vignette
-       closes, the ghost grows 12 percent and the lantern goes out.
-  - c. Focus ring in the accent colour on every control (R12.3).
-  - d. Tier is never colour alone: name, badge, eyes and vignette show at
-       every tier (R12.4).
+       scheduler. One-shot 4 px ghost shake for 400 ms when the tier rises to 2
+       while the page is open (previous tier known and lower), never on load
+       or reload, inside the no-preference block, with no page effect.
+  - c. Focus ring on every control: a 2 px outline in --text with an offset,
+       not the accent (R12.3).
+  - d. Tier is never colour alone: tier name, badge text and the ghost eye
+       state show at every tier (R12.4).
   - e. Manual: OS reduced-motion on and off; tab through the page.
   - _Requirements: R3.3, R5.4, R5.5, R10.4, R12.1, R12.2, R12.3, R12.4_
 
 - [ ] 13. Manual checks and screenshots
-  - a. Full run demo at 1366x768, then 390 px. Save screenshots (each under
-       500 KB) to docs/screenshots/.
+  - a. Full run demo at 1366x768, then 390 px, then 360 px (no sideways
+       scroll). Save screenshots (each under 500 KB) to docs/screenshots/.
   - b. Keyboard only: every card opens and closes, Run demo works.
   - c. Reduced motion on: nothing moves.
   - d. Fix defects found. Note surprises in docs/writeup-notes.md.

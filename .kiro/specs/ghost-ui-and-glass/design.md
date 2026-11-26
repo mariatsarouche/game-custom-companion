@@ -7,7 +7,7 @@ lighting, the eyes and the motion. The engine, the shell and the packs are not c
 
 ## Files
 ```
-src/ui/tokens.css          every colour, blur, radius, shadow, gap and tier value
+src/ui/tokens.css          every colour, blur, radius, shadow, gap and the default atmosphere values
 src/ui/glass.css           classes: stage layers, grid, card, button, toast, ghost states
 src/ui/GlassCard.tsx       the one card (details and summary)
 src/ui/Stage.tsx           page root: layers, CSS variables, data-tier
@@ -15,7 +15,7 @@ src/ui/ghost/ghost.svg     copy of docs/art/ghost.svg (the shared base)
 src/ui/ghost/inlineSvg.ts  toInlineSvg(raw, options)
 src/ui/ghost/ghostStates.ts  eyeState(tier), flameId(tier), HEAD_BOX
 src/ui/ghost/Ghost.tsx     the ghost and its accessory, full or head crop
-src/ui/theme/atmosphere.ts tierAtmosphere(tier)
+src/ui/theme/atmosphere.ts tierAtmosphere(tier): the per-tier glow and ghostScale
 src/ui/theme/contrast.ts   contrastRatio, compositeOver
 src/ui/theme/useTheme.ts   Theme from the snapshot and the loaded packs
 src/ui/cards/              RoomCard, CompanionCard, CostumeCard, LibraryCard,
@@ -41,29 +41,34 @@ All three are done (spec theme-engine, tag theme-v1).
 ## Tokens (src/ui/tokens.css)
 ```css
 :root {
-  --bg-base: #0b0d14;      --text: #e8e8f0;       --text-dim: #b4b6c8;
+  --bg-base: #0b0d14;      --text: #e8e8f0;       --text-dim: #cdd0e0;
   --card-fill: rgba(255, 255, 255, 0.06);
+  --card-fill-solid: #161a28;   /* opaque toast fill */
   --card-border: rgba(255, 255, 255, 0.12);
   --blur: 14px;            --radius: 20px;        --gap: 16px;   --pad: 16px;
   --shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
-  --accent: #8a63d2;       /* default; the pack's accent replaces it */
-  --glow: 0.25;  --vignette: 0.35;  --pattern: 0.03;  --scrim: 0.30;
-  --ghost-scale: 1;
+  --accent: #8a63d2;       /* default; the pack's tier-0 accent replaces it */
+  --glow: 0.25;  --ghost-scale: 1;               /* tier-0 values; the tier changes these two */
+  --vignette: 0.55;  --pattern: 0.05;  --scrim: 0.40;   /* fixed, never change with the tier */
 }
 ```
-Tier values come from tierAtmosphere. All numbers can be tuned here without touching code.
+tokens.css holds the default values. Only --glow and --ghost-scale change with the tier,
+and their per-tier values live in atmosphere.ts (tierAtmosphere). --vignette, --pattern and
+--scrim are fixed. All numbers can be tuned here without touching code.
 
 ## Atmosphere (src/ui/theme/atmosphere.ts)
-tierAtmosphere(tier) returns { glow, vignette, pattern, scrim, ghostScale }:
-| Tier | glow | vignette | pattern | scrim | ghostScale |
-|---|---|---|---|---|---|
-| 0 | 0.25 | 0.35 | 0.03 | 0.30 | 1 |
-| 1 | 0.40 | 0.55 | 0.05 | 0.40 | 1 |
-| 2 | 0.60 | 0.80 | 0.08 | 0.50 | 1.12 |
-Stage.tsx writes them, with the accent, as CSS variables on the root, and sets data-tier.
-CSS changes opacity with a 400 ms transition (only under no-preference). Nothing animates
-a blur. Layers, bottom to top: base colour, three blobs (radial gradients in the accent,
-opacity from --glow), pattern image (opacity from --pattern), scrim, vignette, content.
+tierAtmosphere(tier) returns { glow, ghostScale }:
+| Tier | glow | ghostScale |
+|---|---|---|
+| 0 | 0.25 | 1 |
+| 1 | 0.40 | 1 |
+| 2 | 0.60 | 1.12 |
+One static palette per pack. The page root gets only three CSS variables: --accent (the
+pack's tier-0 accent), --glow and --ghost-scale. Stage.tsx writes them and sets data-tier.
+CSS eases --glow and --ghost-scale over 400 ms (only under no-preference; instant
+otherwise), the only tier-driven transitions. Nothing animates a blur. Layers, bottom to
+top: base colour, three blobs (radial gradients in the accent, opacity var(--glow)),
+pattern image (fixed --pattern), scrim (fixed --scrim), vignette (fixed --vignette), content.
 
 ## The ghost (src/ui/ghost)
 - toInlineSvg(raw, options): returns text or null. It works on the text with string and
@@ -104,13 +109,16 @@ opacity from --glow), pattern image (opacity from --pattern), scrim, vignette, c
 useTheme(snapshot, themes) uses spec 3: resolveActive, effectiveTier, presentationFor.
 The type of themes is { characters, modifiers } (the two pack lists of AppProps). It
 returns { tier, accent, roomUrl, patternUrl, accessorySvg, characterName, modifierName,
-lookFor(tier) }, where tier is the presentation tier. With no character it returns the
-token accent, no room, no pattern and no accessory, so the page still works.
+lookFor(tier) }, where tier is the presentation tier and accent is the pack's tier-0
+accent. With no character it returns the token accent (#8a63d2), no room, no pattern and
+no accessory, so the page still works. The page does not use lookFor(tier) for its palette;
+the toast does, for its per-tier accent. The optional per-tier pack "background" is not
+used in this spec.
 
 ## Cards
 - GlassCard: details and summary. Props { title, defaultOpen, children }. The open
   attribute is set once from defaultOpen, so React never resets the user's choice.
-  Without backdrop-filter support the card falls back to a solid fill of 0.92 opacity.
+  Without backdrop-filter support the card falls back to var(--card-fill-solid) with no blur.
 - Layout, 900 px and wider (grid-template-areas):
   "room room companion companion", "room room costume costume",
   "library library goals notifications", "demo demo demo demo".
@@ -127,6 +135,15 @@ token accent, no room, no pattern and no accessory, so the page still works.
   already exists and is tested. The chosen ones carry aria-pressed.
 - LibraryCard, GoalsCard, NotificationsCard: the existing handlers and parsers moved from
   DevPanel, with the new labels and cleared errors.
+- Toast (ToastHost): a solid card (opaque --card-fill-solid, rounded corners, border, shadow)
+  for the presentation tier (already capped by the modifier through effectiveTier). The
+  tier name, the badge text and the line use --text. The pack's accent for that tier is only
+  for the border, the glow and the badge outline. ToastHost sets --toast-accent on the toast
+  element from that accent. The CSS uses var(--toast-accent) for the border and the badge
+  outline, and the glow is a soft box-shadow built with
+  color-mix(in srgb, var(--toast-accent) 40%, transparent). No raw colours in any css file.
+  The ghost head avatar shows that tier (eye state and lantern flame). This is where the
+  tiers look different.
 - DemoCard (collapsed): fast-forward buttons, Run demo, Reset demo, the log, the engine
   tier, the ignored count, the background-tab note.
 
@@ -154,10 +171,14 @@ token accent, no room, no pattern and no accessory, so the page still works.
   by brace matching. A test reads every .css file with ?raw and checks that no animation,
   transition or @keyframes is left outside that block.
 - contrastRatio(fg, bg) and compositeOver(fg, alpha, bg): the WCAG formula. The test
-  (in src/app, where import.meta.glob is allowed) reads tokens.css and the shipped pack's
-  accents. A tier's background is compositeOver(accent, glow, --bg-base) with the tier's
-  glow from tierAtmosphere; the card fill is composited over that. The test checks text
-  on the result is >= 4.5 at each tier.
+  (in src/app, where import.meta.glob is allowed) reads tokens.css and every pack's
+  accents. Two checks:
+  - Page: for every pack's tier-0 accent, and for the fallback accent #8a63d2 (no pack), at
+    each of the three glow values from tierAtmosphere, the background is
+    compositeOver(accent, glow, --bg-base) and the card fill is composited over that;
+    --text and --text-dim must each be >= 4.5 on the result.
+  - Toast: the toast fill is --card-fill-solid. --text against it must be >= 4.5, and each
+    pack accent, at every tier, against it must be >= 3 (the accent is the border).
 - Seeding the demo game: buildWebApp gets seedDemoGame?: boolean (default false, so the
   spec 2 tests that read games[0] still pass). When true and the library is empty after
   load, it dispatches one GameAdded for "demodemo" with the executable "demodemo".
@@ -165,9 +186,13 @@ token accent, no room, no pattern and no accessory, so the page still works.
 
 ## Motion
 All keyframes and transitions sit in one `@media (prefers-reduced-motion: no-preference)`
-block: a 6 s float at tier 0, a lantern flicker at tier 1, a 4 px shake for 400 ms on
-entering tier 2 (App sets data-moment for 450 ms through the injected scheduler), toast
-fade-in, and the 400 ms atmosphere transition. Outside it nothing moves.
+block: a 6 s float at tier 0, a lantern flicker at tier 1, a 4 px ghost shake for 400 ms
+on entering tier 2, with no page effect (App sets data-moment for 450 ms through the
+injected scheduler, only when the tier rises to 2 while the page is open: App keeps the
+previous tier, and there is no shake on load or reload), toast fade-in, and the 400 ms
+--glow and --ghost-scale transitions (the only tier-driven transitions; there is no
+vignette or pattern transition). Outside it nothing moves, and --glow and --ghost-scale
+change instantly.
 
 ## Stretch design (R14, after everything else is checked)
 - Swirl: a keyed element around the ghost with 12 particles on a CSS animation of 600 ms,
@@ -184,17 +209,17 @@ fade-in, and the 400 ms atmosphere transition. Outside it nothing moves.
 | No character pack loaded | token accent, plain ghost, no room, no pattern |
 | Accessory SVG rejected by toInlineSvg | plain ghost, no accessory |
 | Room or pattern file missing | the loader already skipped the pack (spec 3) |
-| backdrop-filter unsupported | solid card fill |
+| backdrop-filter unsupported | var(--card-fill-solid), no blur |
 | Demo game removed | Run demo disabled with a hint; Reset demo restores it |
 | Run demo while running | the button cancels the remaining steps |
 
 ## Correctness checks
 Pure functions get unit tests with named mutations, as in the earlier specs: eyeState and
-flameId (the maps), tierAtmosphere (the table), toInlineSvg (every rejection and each
+flameId (the maps), tierAtmosphere (the two-key table), toInlineSvg (every rejection and each
 rewrite), staleToastIds, runDemo (order, waits, cancel, step count),
 stripMotionBlock, contrastRatio. There are no property tests here, and no component tests.
 Rendering is checked by the manual tasks on the running page, with screenshots of all three
-tiers, at 1366 by 768 and at 390 wide, with motion on and reduced.
+tiers, at 1366 by 768, at 390 and at 360 wide, with motion on and reduced.
 
 ## Performance
 At most seven cards use backdrop-filter, with one radius. The blobs and the vignette are

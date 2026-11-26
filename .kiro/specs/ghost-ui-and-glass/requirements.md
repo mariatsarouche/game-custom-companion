@@ -8,15 +8,16 @@ sound off and motion reduced. It uses what the theme-engine spec resolves (tier 
 accessory, room, pattern, line text) and adds no engine behaviour.
 
 All requirements use the pattern: WHEN <event> THE SYSTEM SHALL <behavior>.
-Each requirement ends with a Check line: auto (a Vitest test of a pure function) or
-manual (a step on the running page, listed as a task).
+Each requirement ends with a Check line: auto (a Vitest test of a pure function, or a grep
+listed in a task) or manual (a step on the running page, listed as a task).
 
 ## Glossary
 - **Presentation tier**: the engine tier lowered by the modifier's ceiling (effectiveTier).
   The page, the toast and the room use it. The Demo controls also show the engine's tier.
 - **GlassCard**: the one shared card component. It blurs what is behind it.
-- **Atmosphere**: the tier-driven lighting of the page: glow, vignette, pattern, tint.
-- **Tier 2 moment**: the page when the presentation tier becomes 2.
+- **Atmosphere**: the tier-driven part of the page lighting: the glow strength and the ghost
+  scale. The palette, vignette, pattern and scrim are fixed.
+- **Tier 2 moment**: the one-shot ghost shake when the presentation tier rises to 2.
 - **Accessory**: the pack's costume SVG (hat, lantern) drawn over the ghost.
 - **Room**: the pack's picture of the ghost's room, shown in the room card.
 
@@ -44,30 +45,39 @@ manual (a step on the running page, listed as a task).
    with the room card first, and SHALL NOT scroll sideways at 360 px or 1366 px wide.
 5. THE SYSTEM SHALL use a small version of the ghost as the favicon.
 
-**Check:** auto (grep of the title strings); manual (screenshots at 1366x768 and 390 px).
+**Check:** auto (grep in Task 1d); manual (screenshots at 1366x768, 390 px and 360 px).
 
 ### R2: Tokens and GlassCard
 **User story:** As the author, I want one place for the look, so that I can tune it fast.
 
-1. THE SYSTEM SHALL keep every colour, blur, radius, shadow, gap and tier glow value in
-   src/ui/tokens.css, and no component CSS shall repeat a raw colour.
+1. THE SYSTEM SHALL keep every colour, blur, radius, shadow and gap, and the default
+   values of the atmosphere, in src/ui/tokens.css, and the per-tier values (glow,
+   ghostScale) in src/ui/theme/atmosphere.ts. No component CSS shall repeat a raw colour.
 2. THE SYSTEM SHALL provide one GlassCard with a title, content, and an optional collapse
    state, built on details and summary so keyboard and screen readers work.
 3. WHEN the page loads THE SYSTEM SHALL open Room, Companion, Costume, Library, Goals and
    Notifications, and collapse Demo controls. The open state is not saved.
 4. THE SYSTEM SHALL use at most seven blurred cards, one blur radius, and no animated blur.
 
-**Check:** auto (grep: no hex colour outside tokens.css); manual (looks the same in all cards).
+**Check:** auto (a scan of every .css file except tokens.css: no hex colour of 3, 4, 6 or 8
+digits, no rgb(), rgba() or hsl(); named colours, .tsx inline styles and id selectors such
+as #add are not scanned or are accepted false positives); manual (looks the same in all cards).
 
 ### R3: Readability
 **User story:** As a player, I want to read every card at every tier.
 
 1. THE SYSTEM SHALL put a dark scrim between the background layers and the text.
-2. THE SYSTEM SHALL provide contrastRatio(foreground, background), and a test SHALL check
-   that body text on the card fill is at least 4.5 to 1 at each tier. A tier's background is
-   its accent blob (the tier's accent at the tier's glow opacity) composited over --bg-base,
-   and the card fill is composited over that.
-3. THE SYSTEM SHALL show the tier with its name, a badge, the ghost's eyes and the vignette,
+2. THE SYSTEM SHALL provide contrastRatio(foreground, background), and two tests SHALL check
+   contrast.
+   - Page: for every loaded pack's tier-0 accent, and for the fallback accent #8a63d2 (no
+     pack), at each of the three glow values (0.25, 0.40 and 0.60), --text and --text-dim
+     on the card fill are each at least 4.5 to 1. The background is the accent blob (the
+     accent at the glow opacity) composited over --bg-base, and the card fill is
+     composited over that.
+   - Toast (the toast fill is --card-fill-solid): --text against --card-fill-solid is at
+     least 4.5 to 1, and each loaded pack's accent, at every tier, against --card-fill-solid
+     is at least 3 to 1 (the border).
+3. THE SYSTEM SHALL show the tier with its name and badge text and the ghost's eye state,
    so that it reads with sound muted and motion reduced.
 
 **Check:** auto (contrast test over the token colours); manual (squint test at thumbnail size).
@@ -78,7 +88,7 @@ manual (a step on the running page, listed as a task).
 1. THE SYSTEM SHALL draw the shared ghost SVG inline, with the ids eye-left, eye-right and
    ghost-body, and use the same ghost for every pack.
 2. THE SYSTEM SHALL set the eyes by presentation tier with a pure map: tier 0 relaxed,
-   tier 1 narrowed, tier 2 wide.
+   tier 1 narrowed, tier 2 wide. At tier 2 the ghost is 12 percent larger (ghostScale 1.12).
 3. WHEN the active pack has an accessory THE SYSTEM SHALL draw it inline over the ghost in
    the same viewBox. WHEN it has none THE SYSTEM SHALL show the plain ghost.
 4. WHEN the accessory has the groups flame-0, flame-1 and flame-2 THE SYSTEM SHALL show only
@@ -92,14 +102,19 @@ manual (a step on the running page, listed as a task).
 
 1. WHEN the pack has a room picture THE SYSTEM SHALL show it in the room card with the ghost
    standing in it. WHEN it has none THE SYSTEM SHALL show a gradient from the pack's accents.
-2. THE SYSTEM SHALL light the page from a dark base with blurred blobs in the presentation
-   tier's accent, glow opacity 0.25, 0.40 and 0.60, and a vignette that is light, medium
-   and heavy for tiers 0, 1 and 2.
-3. WHEN the pack has a pattern THE SYSTEM SHALL overlay it at opacity 3, 5 and 8 percent.
-4. WHEN the presentation tier becomes 2 THE SYSTEM SHALL darken the room, close the
-   vignette, enlarge the ghost by about 12 percent and put the lantern out, in the same
-   moment as the toast. This is the tier 2 moment.
-5. WHEN the tier changes THE SYSTEM SHALL update the atmosphere within 400 ms.
+2. THE SYSTEM SHALL light the page from a dark base with blurred blobs in the pack's page
+   accent (its tier-0 accent, or #8a63d2 when no pack is loaded), at glow opacity 0.25, 0.40
+   and 0.60 for tiers 0, 1 and 2. The palette is static per pack. The vignette (0.55), the
+   pattern opacity (0.05) and the scrim (0.40) are fixed tokens and do not change with the tier.
+3. WHEN the pack has a pattern THE SYSTEM SHALL overlay it at the fixed opacity of 5 percent
+   at every tier.
+4. WHEN the presentation tier rises to 2 while the page is open (the previous tier is known
+   and lower) THE SYSTEM SHALL shake the ghost once, inside the no-preference motion block,
+   with no page effect. It does not shake on load or reload. This is the tier 2 moment.
+5. WHEN the tier changes THE SYSTEM SHALL ease --glow and --ghost-scale over 400 ms inside
+   the no-preference motion block, and change them instantly otherwise.
+
+The optional per-tier "background" of a pack is not used in this spec.
 
 **Check:** auto (a pure tierAtmosphere(tier) table test); manual (the tier 2 moment on video).
 
@@ -153,9 +168,17 @@ still chosen).
 ### R10: Toast
 **User story:** As a player, I want the reminder to look like it comes from the ghost.
 
-1. THE SYSTEM SHALL show each reminder in a glass toast with the tier accent on its border,
-   the ghost's head and hat as an avatar, the tier name, the badge, the pack's line when
-   there is one, and the buttons "I'm taking a break" and Dismiss.
+1. THE SYSTEM SHALL show each reminder in a solid toast card (opaque, rounded corners, border,
+   shadow) with the pack's accent for that tier on its border, the ghost's head and hat for
+   that tier as an avatar, the tier name, the badge, the pack's line when there is one,
+   and the buttons "I'm taking a break" and Dismiss. The tier name, the badge text and the
+   line use --text. The accent is only for the border, the glow and the badge outline.
+   ToastHost sets --toast-accent on the toast element from the pack's accent for that tier.
+   The CSS uses var(--toast-accent) for the border and the badge outline, and the glow is a
+   soft box-shadow built with color-mix(in srgb, var(--toast-accent) 40%, transparent). No
+   css file holds a raw colour for it. The toast shows the presentation tier (already
+   capped by the modifier through effectiveTier).
+   The toast is where the tiers look different; the page palette does not change.
 2. THE SYSTEM SHALL stack several toasts in issue order, with role status and aria-live polite.
 3. WHEN the presentation tier falls after a break THE SYSTEM SHALL remove the reminder toasts
    of a higher tier, chosen by a pure staleToastIds function.
@@ -182,12 +205,15 @@ still chosen).
 **User story:** As a player, I want it usable with a keyboard and without motion.
 
 1. THE SYSTEM SHALL use motion only outside prefers-reduced-motion: a slow float at tier 0,
-   a lantern flicker at tier 1, and a short shake of 4 px on entering tier 2.
+   a lantern flicker at tier 1, and a short ghost shake of 4 px on entering tier 2. The only
+   tier-driven transitions are --glow and --ghost-scale, 400 ms, inside the no-preference
+   block.
 2. WHEN prefers-reduced-motion is set THE SYSTEM SHALL use no animation or transition.
    Under prefers-reduced-motion the costume swaps with no animation.
-3. THE SYSTEM SHALL make every control reachable by keyboard, with a visible focus ring
-   in the accent colour.
-4. THE SYSTEM SHALL never use colour as the only cue for the tier.
+3. THE SYSTEM SHALL make every control reachable by keyboard, with a visible focus ring:
+   a 2 px outline in --text with an offset (not the accent).
+4. THE SYSTEM SHALL never use colour as the only cue for the tier. The non-colour cue is the
+   tier name and badge text plus the ghost's eye state.
 
 **Check:** manual (OS reduced-motion on and off; tab through the page).
 
