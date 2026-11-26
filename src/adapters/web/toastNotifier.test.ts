@@ -37,4 +37,25 @@ describe('createToastNotifier', () => {
     expect(add).toHaveBeenCalledWith(n);
     expect(createToastNotifier.length).toBe(1);
   });
+
+  it('a notification with a message reaches store add unchanged', () => {
+    const boom = (name: string) => () => {
+      throw new Error(`${name} must not be called`);
+    };
+    const add = vi.fn<(n: ReminderNotification) => void>();
+    const store: ToastStore = {
+      add,
+      list: boom('list'),
+      dismiss: boom('dismiss'),
+      acknowledged: boom('acknowledged'),
+      subscribe: boom('subscribe'),
+    };
+    const n: ReminderNotification = {
+      reminderId: 'r1', tier: 1, at: 1000, gameNames: ['Doom'], message: 'boo',
+    };
+    createToastNotifier(store).notify(n);
+    expect(add).toHaveBeenCalledWith({
+      reminderId: 'r1', tier: 1, at: 1000, gameNames: ['Doom'], message: 'boo',
+    });
+  });
 });

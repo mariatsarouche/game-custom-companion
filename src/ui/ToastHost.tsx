@@ -24,6 +24,7 @@ export function ToastHost({ shell, store }: ToastHostProps) {
       {toasts.map((toast) => (
         <section key={toast.id} className="toast">
           <h2>{tierName(toast.tier)}</h2>
+          {toast.message !== undefined && <p>{toast.message}</p>}
           <span className="toast-badge">Tier {toast.tier}</span>
           <p>{toast.gameNames.join(', ')}</p>
           <button type="button" onClick={() => actions.acknowledge(toast.id)}>

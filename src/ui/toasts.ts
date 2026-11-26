@@ -6,6 +6,7 @@ export interface Toast {
   tier: Tier;
   at: Ms;
   gameNames: string[];
+  message?: string;
 }
 
 export interface ToastStore {
@@ -17,7 +18,9 @@ export interface ToastStore {
 }
 
 function copy(t: Toast): Toast {
-  return { id: t.id, tier: t.tier, at: t.at, gameNames: [...t.gameNames] };
+  const c: Toast = { id: t.id, tier: t.tier, at: t.at, gameNames: [...t.gameNames] };
+  if (t.message !== undefined) c.message = t.message;
+  return c;
 }
 
 export function createToastStore(): ToastStore {
@@ -31,7 +34,9 @@ export function createToastStore(): ToastStore {
   return {
     add(n) {
       if (toasts.some((t) => t.id === n.reminderId)) return;
-      toasts.push({ id: n.reminderId, tier: n.tier, at: n.at, gameNames: [...n.gameNames] });
+      const toast: Toast = { id: n.reminderId, tier: n.tier, at: n.at, gameNames: [...n.gameNames] };
+      if (n.message !== undefined) toast.message = n.message;
+      toasts.push(toast);
       notify();
     },
     list: () => toasts.map(copy),

@@ -167,3 +167,42 @@ describe('createToastStore subscribe', () => {
     expect(calls).toBe(0);
   });
 });
+
+describe('createToastStore message', () => {
+  const a = { reminderId: 'a', tier: 1 as const, at: 1000, gameNames: ['Doom'], message: 'boo' };
+  const b = { reminderId: 'a', tier: 1 as const, at: 1000, gameNames: ['Doom'] };
+  const first = (store: ReturnType<typeof createToastStore>) => {
+    const t = store.list()[0];
+    if (t === undefined) throw new Error('missing toast');
+    return t;
+  };
+
+  it('add keeps the message', () => {
+    const store = createToastStore();
+    store.add(a);
+    expect(store.list()).toStrictEqual([
+      { id: 'a', tier: 1, at: 1000, gameNames: ['Doom'], message: 'boo' },
+    ]);
+  });
+
+  it('add without a message gives no message key', () => {
+    const store = createToastStore();
+    store.add(b);
+    expect(store.list()).toStrictEqual([{ id: 'a', tier: 1, at: 1000, gameNames: ['Doom'] }]);
+    expect('message' in first(store)).toBe(false);
+  });
+
+  it('list returns copies that keep the message', () => {
+    const store = createToastStore();
+    store.add(a);
+    first(store).message = 'x';
+    expect(first(store).message).toBe('boo');
+  });
+
+  it('an empty string message is kept', () => {
+    const store = createToastStore();
+    store.add({ ...a, message: '' });
+    expect(first(store).message).toBe('');
+    expect('message' in first(store)).toBe(true);
+  });
+});
