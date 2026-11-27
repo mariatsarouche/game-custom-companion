@@ -126,8 +126,8 @@ used in this spec.
   "library library goals notifications", "demo demo demo demo".
   Narrower: one column in the order room, companion, costume, library, goals,
   notifications, demo.
-- RoomCard: the room picture as the card background (or a gradient of the accents), with
-  the ghost standing at the left. Overlay tints come from the variables.
+- RoomCard: a transparent glass card with the ghost standing at the left. No gradient and
+  no room picture.
 - CompanionCard: today as the large number, week, continuous or "idle", tier name, badge.
   Idle means the snapshot has no open session.
 - CostumeCard: summary shows "<character> · <modifier>". Open: one button-card per
@@ -144,7 +144,7 @@ used in this spec.
   element from that accent. The CSS uses var(--toast-accent) for the border and the badge
   outline, and the glow is a soft box-shadow built with
   color-mix(in srgb, var(--toast-accent) 40%, transparent). No raw colours in any css file.
-  The ghost head avatar shows that tier (eye state and lantern flame). This is where the
+  The ghost head avatar shows that tier (eye state). This is where the
   tiers look different.
 - DemoCard (collapsed): fast-forward buttons, Run demo, Reset demo, the log, the engine
   tier, the ignored count, the background-tab note.
@@ -188,7 +188,7 @@ used in this spec.
 
 ## Motion
 All keyframes and transitions sit in one `@media (prefers-reduced-motion: no-preference)`
-block: a 6 s float at tier 0, a lantern flicker at tier 1, a 4 px ghost shake for 400 ms
+block: a 6 s float at tier 0, a 4 px ghost shake for 400 ms
 on entering tier 2, with no page effect (App sets data-moment for 450 ms through the
 injected scheduler, only when the tier rises to 2 while the page is open: App keeps the
 previous tier, and there is no shake on load or reload), toast fade-in, and the 400 ms

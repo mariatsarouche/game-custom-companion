@@ -199,22 +199,20 @@ ticks the task and commits.
   - _Requirements: R8.1, R8.2, R8.3, R8.4, R8.5_
 
 - [ ] 10. Accessory art
-  - a. The builder drafts a hat and a lantern as one SVG in /tmp (for example
-       /tmp/coven-accessory.svg), in the same viewBox as ghost.svg. The groups
-       are flame-0 (full), flame-1 (small) and flame-2 (out). Ids only on
-       those groups; no script, image, foreignObject, external href or event
-       attribute. The builder creates nothing in the repository.
-  - b. The author commits it as the pack file, adds the accessory entry to
-       src/packs/character/coven/pack.json, and adds a licence row to
-       docs/asset-licenses.md.
-  - c. Run verify (the pack must still load).
-  - _Requirements: R4.3, R4.4, R13.2_
+  - a. The builder drafts one simple hat SVG in /tmp/coven-accessory.svg, in the
+       ghost's viewBox, with no ids, script, image, foreignObject, href or event
+       attribute.
+  - b. The author looks at it.
+  - c. The author copies it in, adds the accessory entry and a licence row.
+  - d. Tests: the accessory is accepted, and HEAD_BOX holds the head and hat.
+  - _Requirements: R4.3, R13.2_
 
 - [ ] 11. Costume on the ghost and toast
-  - a. The lantern flame group follows flameId(tier).
+  - a. Room card: a transparent glass card with the ghost on it, with no
+       gradient and no room picture.
   - b. Toast: a solid card (opaque --card-fill-solid, rounded corners, border,
        shadow) for the presentation tier, the pack's accent for that tier on
-       the border, glow and badge outline only, the ghost's head, hat and lantern for
+       the border, glow and badge outline only, the ghost's head and hat for
        that tier as avatar (HEAD_BOX), tier name, badge, the pack line when
        there is one (tier name, badge text and line in --text). ToastHost sets
        --toast-accent on the toast element from the pack accent for that tier;
@@ -224,12 +222,12 @@ ticks the task and commits.
        and the buttons "I'm taking a break" and Dismiss. No character name.
        Toasts stack in issue order with role status and aria-live polite on the toast host.
   - c. Manual: toasts at tiers 1 and 2 look different.
-  - _Requirements: R4.3, R4.4, R10.1, R10.2_
+  - _Requirements: R4.3, R5.1, R10.1, R10.2_
 
 - [ ] 12. Motion and focus
   - a. The motion block in glass.css: one
        `@media (prefers-reduced-motion: no-preference)` with the 6 s float at
-       tier 0, the lantern flicker at tier 1, the 400 ms
+       tier 0 and the 400 ms
        transitions on opacity (the blob layer) and on transform (the ghost),
        the only tier-driven transitions (no vignette or pattern transition).
        --glow and --ghost-scale are not animated and not registered with
@@ -290,3 +288,5 @@ Task 11 must test: ToastHost takes toast.tier as already capped, applies no seco
   Known: demodemo is not re-seeded after removal; one dead --pattern-url line.
 
 Tasks 10-13 decisions: Q1 the toast avatar shows the head, hat and lantern; R10.1 reads "head, hat and lantern"; HEAD_BOX is '20 18 156 164' (this replaces "HEAD_BOX covers the head only" from Task 4). Q2 there is no toast fade-in and no toast-in keyframes; the toast never animates. Q3 role="status" and aria-live="polite" sit on the toast host only, never on each toast. Q4 the toast tiers compared by eye are 1 and 2 (no reminder exists at tier 0). Q5 App writes data-moment="shake" on the .stage root. Q6 float 6px over 6s at tier 0; flicker 1.4s on opacity 0.7 to 1 at tier 1; shake 400ms with a 4px peak; every animation and transition on the ghost applies to the room ghost only (data-crop='full'). Q7 the toast avatar and Costume preview ghosts (data-crop='head') use transform: none. Q8 accessory colours are fixed hex inside the svg. Q9 the accessory lives at src/packs/character/coven/accessory.svg with no docs/art copy. Q10 .costume-segment:focus-visible uses outline-offset: -2px because .costume-segments clips with overflow: hidden. Q11 a toast takes the accent of the pack active now, so open toasts change accent on a pack switch. Q12 the ACCESSORY bounds in the HEAD_BOX test are copied by hand from inkscape --query-all, like EYES. Q13 the builder may edit the Task 13 text in tasks.md but never ticks. Q14 no shake on reload at tier 2 is a manual check (A6); a shake there is a blocking defect. The user views /tmp/coven-accessory.svg before copying it in (10b).
+
+Tasks 10-13 revision (replaces Q1, the flicker part of Q6 and the lantern in Q12): R1 the costume is one simple hat, a first draft with no ids, no lantern, no arm and no flame groups; R4.4 is removed; the hat is about 75 percent of the first brief's size, on the top left of the head, tilted about 8 degrees back, with the brief's colours, and stays clear of the eyes (y at most 108, x at most 134). R2 HEAD_BOX covers the head and hat; provisional '20 30 170 170' (area 28900, under 31200). R3 the Room card is a transparent glass card with the ghost on it, with no gradient and no per-pack room picture; the page backdrop and the rim are outside spec 4. R4 Task 10 is kept to the minimum: draft, look, copy in, one acceptance test and the HEAD_BOX tests; the hat redesign belongs to the themes spec. Task 5d's gradient and room picture are superseded by R3. Flicker is dropped; float 6px over 6s and shake 400ms 4px stay, on the room ghost only. P1 the existing flame code (flameId, data-flame, LISTED_ID and their tests) stays untouched in spec 4 and goes to the themes spec. P2 .room::before is removed with the gradient. P3 useTheme.roomUrl is kept; only RoomCard and App stop using it.

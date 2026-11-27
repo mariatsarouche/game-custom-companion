@@ -18,7 +18,7 @@ listed in a task) or manual (a step on the running page, listed as a task).
 - **Atmosphere**: the tier-driven part of the page lighting: the glow strength and the ghost
   scale. The palette, vignette, pattern and scrim are fixed.
 - **Tier 2 moment**: the one-shot ghost shake when the presentation tier rises to 2.
-- **Accessory**: the pack's costume SVG (hat, lantern) drawn over the ghost.
+- **Accessory**: the pack's costume SVG (a hat) drawn over the ghost.
 - **Room**: the pack's picture of the ghost's room, shown in the room card.
 
 ## Ownership
@@ -91,17 +91,17 @@ as #add are not scanned or are accepted false positives); manual (looks the same
    tier 1 narrowed, tier 2 wide. At tier 2 the ghost is 12 percent larger (ghostScale 1.12).
 3. WHEN the active pack has an accessory THE SYSTEM SHALL draw it inline over the ghost in
    the same viewBox. WHEN it has none THE SYSTEM SHALL show the plain ghost.
-4. WHEN the accessory has the groups flame-0, flame-1 and flame-2 THE SYSTEM SHALL show only
-   the one for the presentation tier: full, small, out.
+4. (Removed: the accessory is a hat only, with no flame groups.)
 5. THE SYSTEM SHALL draw the ghost about 240 px wide on a wide screen and 160 px on a narrow one.
 
-**Check:** auto (the eye and flame maps); manual (the three tiers side by side).
+**Check:** auto (the eye map); manual (the three tiers side by side).
 
 ### R5: Room and atmosphere
 **User story:** As a player, I want the room to show how worked up the ghost is.
 
-1. WHEN the pack has a room picture THE SYSTEM SHALL show it in the room card with the ghost
-   standing in it. WHEN it has none THE SYSTEM SHALL show a gradient from the pack's accents.
+1. THE SYSTEM SHALL show the room card as a transparent glass card with the ghost standing
+   on it, with no gradient and no per-pack room picture. The page backdrop and the rim are
+   outside this spec.
 2. THE SYSTEM SHALL light the page from a dark base with blurred blobs in the pack's page
    accent (its tier-0 accent, or #8a63d2 when no pack is loaded), at glow opacity 0.25, 0.40
    and 0.60 for tiers 0, 1 and 2. The palette is static per pack. The vignette (0.55), the
@@ -173,7 +173,7 @@ still chosen).
 **User story:** As a player, I want the reminder to look like it comes from the ghost.
 
 1. THE SYSTEM SHALL show each reminder in a solid toast card (opaque, rounded corners, border,
-   shadow) with the pack's accent for that tier on its border, the ghost's head, hat and lantern for
+   shadow) with the pack's accent for that tier on its border, the ghost's head and hat for
    that tier as an avatar, the tier name, the badge, the pack's line when there is one,
    and the buttons "I'm taking a break" and Dismiss. The tier name, the badge text and the
    line use --text. The accent is only for the border, the glow and the badge outline.
@@ -208,8 +208,8 @@ still chosen).
 ### R12: Motion and accessibility
 **User story:** As a player, I want it usable with a keyboard and without motion.
 
-1. THE SYSTEM SHALL use motion only outside prefers-reduced-motion: a slow float at tier 0,
-   a lantern flicker at tier 1, and a short ghost shake of 4 px on entering tier 2. The only
+1. THE SYSTEM SHALL use motion only outside prefers-reduced-motion: a slow float at tier 0
+   and a short ghost shake of 4 px on entering tier 2. The only
    tier-driven transitions are 400 ms, on opacity (the blob layer) and on transform (the
    ghost), inside the no-preference block. --glow and --ghost-scale are not animated and are
    not registered with @property.
