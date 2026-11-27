@@ -104,7 +104,7 @@
   - e. Manual: 1366x768, 390 px and 360 px all look right.
   - _Requirements: R1.1, R1.3, R1.4, R2.3, R3.1, R5.1, R5.2, R5.3_
 
-- [ ] 6. Cards (replaces DevPanel)
+- [x] 6. Cards (replaces DevPanel)
   - a. Companion card: today (largest number), week, continuous or "idle",
        tier name and badge, all minutes through floorMinutes. Add a pure idle
        and tier-label helper with tests.
@@ -122,7 +122,7 @@
 
   Sub-step 6f of the earlier plan (delete DevPanel) moved to Task 9c, see why there.
 
-- [ ] 7. Run demo
+- [x] 7. Run demo
   - a. buildWebApp option seedDemoGame (default false). Seeds
        "demodemo" with executable demodemo. main.web.tsx passes true.
   - b. runDemo(steps, scheduler, actions, { onStep, onDone }) (pure, injected
@@ -140,7 +140,7 @@
        press walks tier 0, 1, 2 with no console errors. With Mild it stops at 1.
   - _Requirements: R10.3, R11.2, R11.3, R11.4_
 
-- [ ] 8. Theme wiring
+- [x] 8. Theme wiring
   - a. Read characters, modifiers and rawSvg from AppProps.
   - b. useTheme(snapshot, { characters, modifiers }): active packs,
        presentation tier, accent (the pack's tier-0 accent, or #8a63d2 with no
@@ -155,7 +155,7 @@
        accent stays the same and the toast accent follows the tier.
   - _Requirements: R4.3, R5.1, R5.2, R5.3_
 
-- [ ] 9. Costume card
+- [x] 9. Costume card
   - a. Costume card: one card per character (head crop with its accessory) and
        a two-segment control for the modifiers. A click dispatches
        ActivePacksChanged through shell.dispatch with nextActiveIds from
@@ -257,3 +257,5 @@ vite.config.ts: test.css.include enables CSS in Vitest, because Vitest blanks .c
 
 Tasks 6-9 decisions: Q1 "null-tier path" means no modifier (ceiling 2) and no character (token accent #8a63d2). Q2 the stale-toast effect is wired in Task 8 (8d); Task 7 builds only the pure staleToastIds. Q3 resolveTheme and useTheme return accessoryUrl; App looks up rawSvg.get(theme.accessoryUrl). Q4 lookFor(tier) never caps again (raw tier lookup) and falls back to #8a63d2 with no character. Q5 runDemo runs its first actions synchronously, calls onStep(n, total) before the action, does not call onDone on cancel, and does not catch action errors. Q6 the Run demo hint reads "Press Reset demo before running again." Q7 DevPanel stays whole until 9d; Tasks 6-8 do not edit it. Q8 the chosen costume state is a border/box-shadow ring, never an outline. Q9 the preview ghost shows tier 0 and each character button's border is that pack's tier-0 accent. Q10 stale toasts are removed on any fall of the presentation tier, including a switch to Mild. Q11 the manual parts of Tasks 6-9 are deferred to Task 13, which gains: Run demo button states, Mild stops at tier 1, the add/error/remove card flows, the goals flow, each notification switch, the costume change and reload. The toast-accent check waits for Task 11. Q12 Library per-game minutes are labelled "today". Q13 demoGameId matches the exact name "demodemo", case-sensitive, active games only. Q14 the 6a class list comes from glass.css after Task 5, pasted before the test is written.
 Task 11 must test: ToastHost takes toast.tier as already capped, applies no second cap, and takes its accent from theme.lookFor(toast.tier).
+- Tasks 6-9 ticked after the audit; manual parts are verified in Task 13.
+  Known: demodemo is not re-seeded after removal; one dead --pattern-url line.
