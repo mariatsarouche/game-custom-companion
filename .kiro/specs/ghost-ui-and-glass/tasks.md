@@ -207,7 +207,7 @@ ticks the task and commits.
   - d. Tests: the accessory is accepted, and HEAD_BOX holds the head and hat.
   - _Requirements: R4.3, R13.2_
 
-- [ ] 11. Costume on the ghost and toast
+- [x] 11. Costume on the ghost and toast
   - a. Room card: a transparent glass card with the ghost on it, with no
        gradient and no room picture.
   - b. Toast: a solid card (opaque --card-fill-solid, rounded corners, border,
