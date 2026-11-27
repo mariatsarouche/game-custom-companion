@@ -728,6 +728,13 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
 - Surprise: .kiro/skills/kirolog/scripts/log-stub.sh does not exist, so the commit and test counts come from git log and scripts/verify.sh instead.
 - Not tested: a real browser run of the new cards. No mutation results are recorded for Tasks 6-9 yet.
 - Next: review and commit Tasks 6-9, then the following ghost-ui-and-glass tasks.
+- Update (evening, from git log): Tasks 6-9 committed (139f1cc cards, 57ec1fa demo game and stale toast, 7b7b365 theme wiring and costume card; ticked in 5dd0cf6). Task 10 (8159f6c, ticked d7b1840), Task 11 (d4ab84b, ticked b4b4d05), Task 12 (a4ca488, ticked c327c11). Tasks 10-13 decisions and plan: c3863e8, 731d8d6, 7c7c843 (hat-only costume, transparent room).
+- b58de87 fix(ui): wider gaps, smaller centred room, text-only costume chips (D-2).
+- pack-worlds spec written: b4d75f9 requirements, 60d55be design, 2e4eabe tasks.
+- Verify at 18:50: typecheck exit=0, lint exit=0, tests exit=0. 951 passed in 71 files (896 this morning).
+- Uncommitted: Task 13 manual checklist (A1-A12, B, C) added to ghost-ui-and-glass/tasks.md, 51 lines. Not ticked; the author ticks it by hand.
+- Not tested: Task 13 manual checks (1366, 390, 360 px, keyboard, reduced motion) are not done. No mutation results are recorded here for Tasks 10-12.
+- Next: run the Task 13 checklist, then start pack-worlds.
 
 ## Nov 26 (Web: planning and review)
 - theme-engine finished and tagged theme-v1 (Tasks 1-13, Task 11 cut).
@@ -747,3 +754,24 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
   #b565a7 accent failed 3:1 (it passes at 4.44).
 - Not tested: Tasks 6-9 not started. Manual checks (layout at 1366, 390,
   360 px, keyboard, reduced motion) wait for Task 13.
+
+## Nov 27 (Web: planning and review)
+- ghost-ui-and-glass: Tasks 6-9 audited and ticked; Tasks 10-12 built and accepted.
+  Tests 930 -> 951 in 71 files. Task 13 checklist written (manual).
+- Costume: one simple hat only (the lantern and arm were dropped after the first
+  look). The Room card is now transparent glass. Hat art is a placeholder.
+- collectPacks test fixed: Vite turns assets under 4 KB into data: URIs, so
+  rawSvg keys are checked for membership in the assets map, not for ".svg".
+- Defects from the first browser look: D-1 desktop layout became CSS multi-column
+  masonry (no gaps when cards collapse); D-2 gap 24px, smaller centred room,
+  text-only costume chips. Open: purple under narrowed eyes, clipped Intense edge.
+- Decisions: packs differ by rim colour, backdrop and tier words, not by card CSS.
+  Prism is the calm study pack. An eighth card, Wardrobe, holds the pack tiles
+  (name and a rim-coloured dot, no preview). Coven loads first.
+- New spec pack-worlds drafted: requirements (12), design, tasks (10).
+- Where Web was wrong: said "Electron is dropped" (it is still open); a command
+  with 
+ broke when pasted; I guessed the purple-eyes cause (cream face holes)
+  and have not confirmed it in the SVG.
+- Not tested: Task 13 manual checks (A to E), Brave and Chrome, the live site
+  (still the old dev panel until main is pushed). pack-worlds not yet reviewed.
