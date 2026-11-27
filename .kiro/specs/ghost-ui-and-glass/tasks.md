@@ -214,7 +214,7 @@ ticks the task and commits.
   - a. The lantern flame group follows flameId(tier).
   - b. Toast: a solid card (opaque --card-fill-solid, rounded corners, border,
        shadow) for the presentation tier, the pack's accent for that tier on
-       the border, glow and badge outline only, the ghost's head and hat for
+       the border, glow and badge outline only, the ghost's head, hat and lantern for
        that tier as avatar (HEAD_BOX), tier name, badge, the pack line when
        there is one (tier name, badge text and line in --text). ToastHost sets
        --toast-accent on the toast element from the pack accent for that tier;
@@ -222,14 +222,14 @@ ticks the task and commits.
        soft box-shadow of color-mix(in srgb, var(--toast-accent) 40%,
        transparent) for the glow. No raw colours in any css file.
        and the buttons "I'm taking a break" and Dismiss. No character name.
-       Toasts stack in issue order with role status and aria-live polite.
-  - c. Manual: tiers 0, 1 and 2 each look different.
+       Toasts stack in issue order with role status and aria-live polite on the toast host.
+  - c. Manual: toasts at tiers 1 and 2 look different.
   - _Requirements: R4.3, R4.4, R10.1, R10.2_
 
 - [ ] 12. Motion and focus
   - a. The motion block in glass.css: one
        `@media (prefers-reduced-motion: no-preference)` with the 6 s float at
-       tier 0, the lantern flicker at tier 1, the toast fade-in and the 400 ms
+       tier 0, the lantern flicker at tier 1, the 400 ms
        transitions on opacity (the blob layer) and on transform (the ghost),
        the only tier-driven transitions (no vignette or pattern transition).
        --glow and --ghost-scale are not animated and not registered with
@@ -288,3 +288,5 @@ Tasks 6-9 decisions: Q1 "null-tier path" means no modifier (ceiling 2) and no ch
 Task 11 must test: ToastHost takes toast.tier as already capped, applies no second cap, and takes its accent from theme.lookFor(toast.tier).
 - Tasks 6-9 ticked after the audit; manual parts are verified in Task 13.
   Known: demodemo is not re-seeded after removal; one dead --pattern-url line.
+
+Tasks 10-13 decisions: Q1 the toast avatar shows the head, hat and lantern; R10.1 reads "head, hat and lantern"; HEAD_BOX is '20 18 156 164' (this replaces "HEAD_BOX covers the head only" from Task 4). Q2 there is no toast fade-in and no toast-in keyframes; the toast never animates. Q3 role="status" and aria-live="polite" sit on the toast host only, never on each toast. Q4 the toast tiers compared by eye are 1 and 2 (no reminder exists at tier 0). Q5 App writes data-moment="shake" on the .stage root. Q6 float 6px over 6s at tier 0; flicker 1.4s on opacity 0.7 to 1 at tier 1; shake 400ms with a 4px peak; every animation and transition on the ghost applies to the room ghost only (data-crop='full'). Q7 the toast avatar and Costume preview ghosts (data-crop='head') use transform: none. Q8 accessory colours are fixed hex inside the svg. Q9 the accessory lives at src/packs/character/coven/accessory.svg with no docs/art copy. Q10 .costume-segment:focus-visible uses outline-offset: -2px because .costume-segments clips with overflow: hidden. Q11 a toast takes the accent of the pack active now, so open toasts change accent on a pack switch. Q12 the ACCESSORY bounds in the HEAD_BOX test are copied by hand from inkscape --query-all, like EYES. Q13 the builder may edit the Task 13 text in tasks.md but never ticks. Q14 no shake on reload at tier 2 is a manual check (A6); a shake there is a blocking defect. The user views /tmp/coven-accessory.svg before copying it in (10b).

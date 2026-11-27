@@ -173,7 +173,7 @@ still chosen).
 **User story:** As a player, I want the reminder to look like it comes from the ghost.
 
 1. THE SYSTEM SHALL show each reminder in a solid toast card (opaque, rounded corners, border,
-   shadow) with the pack's accent for that tier on its border, the ghost's head and hat for
+   shadow) with the pack's accent for that tier on its border, the ghost's head, hat and lantern for
    that tier as an avatar, the tier name, the badge, the pack's line when there is one,
    and the buttons "I'm taking a break" and Dismiss. The tier name, the badge text and the
    line use --text. The accent is only for the border, the glow and the badge outline.
@@ -183,7 +183,7 @@ still chosen).
    css file holds a raw colour for it. The toast shows the presentation tier (already
    capped by the modifier through effectiveTier).
    The toast is where the tiers look different; the page palette does not change.
-2. THE SYSTEM SHALL stack several toasts in issue order, with role status and aria-live polite.
+2. THE SYSTEM SHALL stack several toasts in issue order, with role status and aria-live polite on the toast host.
 3. WHEN the presentation tier falls after a break THE SYSTEM SHALL remove the reminder toasts
    of a higher tier, chosen by a pure staleToastIds function.
 4. THE SYSTEM SHALL NOT animate the toast under prefers-reduced-motion.
