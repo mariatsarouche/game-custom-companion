@@ -1,5 +1,12 @@
 # Implementation Plan: ghost-ui-and-glass
 
+## Overview
+
+This spec builds the Costume Companion page: the glass cards, the ghost, the theme wiring,
+Run demo, the costume and the toast, and then the manual checks and the README. It follows the
+same pipeline as the earlier specs: plan, review, finalize, step-task and audit, then the user
+ticks the task and commits.
+
 ## Notes
 
 - Spec 3 (theme-engine) is done (tag theme-v1). No task waits on it.
@@ -9,6 +16,27 @@
 - Sub-steps (a, b, c) are builder steps, not checkboxes.
 - Core stays untouched. Only src/ui, src/app, public and docs change.
 - Every task ends with a _Requirements:_ line. R1 to R14 are in requirements.md.
+
+## Task Dependency Graph
+
+```json
+{
+  "waves": [
+    { "wave": 1, "tasks": ["1", "2"], "dependsOn": [] },
+    { "wave": 2, "tasks": ["3", "4"], "dependsOn": ["2"] },
+    { "wave": 3, "tasks": ["5", "10"], "dependsOn": ["3", "4"] },
+    { "wave": 4, "tasks": ["6"], "dependsOn": ["5"] },
+    { "wave": 5, "tasks": ["7"], "dependsOn": ["6"] },
+    { "wave": 6, "tasks": ["8"], "dependsOn": ["7"] },
+    { "wave": 7, "tasks": ["9"], "dependsOn": ["8"] },
+    { "wave": 8, "tasks": ["11"], "dependsOn": ["8", "10"] },
+    { "wave": 9, "tasks": ["12"], "dependsOn": ["9", "11"] },
+    { "wave": 10, "tasks": ["13"], "dependsOn": ["12"] },
+    { "wave": 11, "tasks": ["14", "15"], "dependsOn": ["13"] },
+    { "wave": 12, "tasks": ["16"], "dependsOn": ["14", "15"] }
+  ]
+}
+```
 
 ## Tasks
 
@@ -135,7 +163,8 @@
        demo.startGame (stopGame on a game that is not running is a no-op);
        advance uses shell.advance.
   - e. staleToastIds(toasts, tier) (pure) with tests.
-  - f. Clear stale toasts when the presentation tier falls.
+  - f. No code in Task 7. The effect that clears stale toasts when the presentation tier
+       falls is wired in Task 8 (8d), as decision Q2 says.
   - g. Manual: with default goals (240/120/10) and the intense modifier, one
        press walks tier 0, 1, 2 with no console errors. With Mild it stops at 1.
   - _Requirements: R10.3, R11.2, R11.3, R11.4_
