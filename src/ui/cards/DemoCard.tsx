@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { OutgoingEvent, Snapshot } from '../../core/types';
 import type { DemoControls } from '../../ports/Platform';
+import type { Scheduler } from '../../ports/Scheduler';
 import { tierName } from '../format';
 import { FAST_FORWARD_STEPS } from '../forms';
 import { GlassCard } from '../GlassCard';
 import type { LogStore } from '../logStore';
+import { demoGameId, demoSteps, runDemo } from '../runDemo';
 import type { Shell } from '../shell';
 
 export interface DemoCardProps {
@@ -12,6 +14,7 @@ export interface DemoCardProps {
   shell: Shell;
   demo: DemoControls;
   log: LogStore;
+  scheduler: Scheduler;
 }
 
 function formatLogEntry(event: OutgoingEvent): string {
@@ -30,14 +33,67 @@ function formatLogEntry(event: OutgoingEvent): string {
 }
 
 /** The demo controls, collapsed by default. This card shows the raw engine tier; every other card shows the presentation tier. */
-export function DemoCard({ snapshot, shell, demo, log }: DemoCardProps) {
+export function DemoCard({ snapshot, shell, demo, log, scheduler }: DemoCardProps) {
   const [entries, setEntries] = useState<OutgoingEvent[]>(() => log.list());
   useEffect(() => {
     const unsubscribe = log.subscribe(() => setEntries(log.list()));
     return unsubscribe;
   }, [log]);
+  const [progress, setProgress] = useState<{ n: number; total: number } | null>(null);
+  const [ran, setRan] = useState(false);
+  const cancelRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    return () => {
+      cancelRef.current?.();
+      cancelRef.current = null;
+    };
+  }, []);
+  const gameId = demoGameId(snapshot.games);
+  const running = progress !== null;
+
+  function toggleRun(): void {
+    if (running) {
+      cancelRef.current?.();
+      cancelRef.current = null;
+      setProgress(null);
+      return;
+    }
+    if (gameId === null) return;
+    setRan(true);
+    cancelRef.current = runDemo(
+      demoSteps(),
+      scheduler,
+      {
+        stopStart: () => {
+          demo.stopGame(gameId);
+          demo.startGame(gameId);
+        },
+        advance: (ms) => shell.advance(ms),
+      },
+      {
+        onStep: (n, total) => setProgress({ n, total }),
+        onDone: () => {
+          cancelRef.current = null;
+          setProgress(null);
+        },
+      },
+    );
+  }
+
   return (
     <GlassCard title="Demo controls" defaultOpen={false}>
+      <div className="field-row">
+        <button type="button" className="glass-button" disabled={!running && gameId === null} onClick={toggleRun}>
+          {running ? 'Cancel demo' : 'Run demo'}
+        </button>
+        {progress !== null && (
+          <span className="stat-continuous">
+            Step {progress.n} of {progress.total}
+          </span>
+        )}
+      </div>
+      {gameId === null && <p className="hint">Add a game named demodemo to run the demo.</p>}
+      {ran && !running && <p className="hint">Press Reset demo before running again.</p>}
       <div className="field-row">
         {FAST_FORWARD_STEPS.map((step) => (
           <button key={step.label} type="button" className="glass-button" onClick={() => shell.advance(step.ms)}>

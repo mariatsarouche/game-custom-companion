@@ -28,6 +28,7 @@ async function main(): Promise<void> {
     randomUUID: globalThis.crypto?.randomUUID?.bind(globalThis.crypto),
     scheduler,
     reload: () => location.reload(),
+    seedDemoGame: true,
     audio: createBrowserAudio({
       // Cast: the DOM onended receives an Event and the AudioCtx type does not declare it.
       AudioContext: window.AudioContext as unknown as new () => AudioCtx,

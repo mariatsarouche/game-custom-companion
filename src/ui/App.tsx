@@ -57,7 +57,7 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
           </div>
           {demo !== undefined && (
             <div className="area-demo">
-              <DemoCard snapshot={snapshot} shell={shell} demo={demo} log={log} />
+              <DemoCard snapshot={snapshot} shell={shell} demo={demo} log={log} scheduler={scheduler} />
               <DevPanel
                 snapshot={snapshot}
                 shell={shell}

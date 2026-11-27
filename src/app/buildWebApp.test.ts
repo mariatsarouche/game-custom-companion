@@ -482,3 +482,56 @@ describe('buildWebApp pack exposure', () => {
     expect(app.rawSvg).toStrictEqual(new Map([['/a/acc.svg', '<svg/>']]));
   });
 });
+describe('buildWebApp seedDemoGame', () => {
+  async function buildSeeded(store: KeyValueStore, seedDemoGame?: boolean) {
+    return buildWebApp({
+      store,
+      realNow: () => START,
+      scheduler: makeScheduler(),
+      reload: () => {},
+      ...(seedDemoGame === undefined ? {} : { seedDemoGame }),
+    });
+  }
+
+  it('seedDemoGame defaults to false and adds no game', async () => {
+    const { store } = makeStore();
+    const app = await buildSeeded(store);
+    expect(app.engine.getSnapshot().games).toStrictEqual([]);
+    const { store: other } = makeStore();
+    const explicit = await buildSeeded(other, false);
+    expect(explicit.engine.getSnapshot().games).toStrictEqual([]);
+  });
+
+  it('seedDemoGame true seeds one demodemo game that demo controls can start', async () => {
+    const { store } = makeStore();
+    const app = await buildSeeded(store, true);
+    const games = app.engine.getSnapshot().games;
+    expect(games).toHaveLength(1);
+    const game = games[0];
+    if (game === undefined) throw new Error('game missing');
+    expect(game.name).toBe('demodemo');
+    expect(game.source).toBe('manual');
+    expect(game.executable).toBe('demodemo');
+    const demo = app.platform.demo;
+    if (demo === undefined) throw new Error('demo controls missing');
+    demo.startGame(game.id);
+    expect(app.engine.getSnapshot().openSessions).toHaveLength(1);
+  });
+
+  it('seedDemoGame does not re-add after a reboot, even when the game was removed', async () => {
+    const { store } = makeStore();
+    const first = await buildSeeded(store, true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const second = await buildSeeded(store, true);
+    expect(second.engine.getSnapshot().games).toHaveLength(1);
+    const id = second.engine.getSnapshot().games[0]?.id;
+    if (id === undefined) throw new Error('game missing');
+    second.shell.dispatch({ type: 'GameRemoved', gameId: id });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const third = await buildSeeded(store, true);
+    const games = third.engine.getSnapshot().games;
+    expect(games, 'removed game stays archived and nothing is added').toHaveLength(1);
+    expect(games[0]?.removedAt, 'the one game is the removed one').toBeDefined();
+    expect(first.engine.getSnapshot().games).toHaveLength(1);
+  });
+});

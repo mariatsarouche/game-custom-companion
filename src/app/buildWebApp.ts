@@ -34,6 +34,8 @@ export interface BuildWebAppDeps {
   packs?: CollectedPacks;
   lineRng?: Rng;
   audio?: AudioPort;
+  /** Seed one game named demodemo on a first start, for the Run demo button. Default false. */
+  seedDemoGame?: boolean;
 }
 
 export type WebApp = AppProps & { unlockAudio: () => void };
@@ -117,6 +119,11 @@ export async function buildWebApp(deps: BuildWebAppDeps): Promise<WebApp> {
     log.append(event);
   }
   const shell = createShell({ engine, platform, scheduler, log });
+  // Seed through the shell so the process watcher learns the game. Removed games count as present,
+  // so a removed demo game is not added again.
+  if (deps.seedDemoGame === true && engine.getSnapshot().games.length < 1) {
+    shell.dispatch({ type: 'GameAdded', game: { name: 'demodemo', source: 'manual', executable: 'demodemo' } });
+  }
   return {
     platform,
     shell,
