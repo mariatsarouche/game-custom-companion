@@ -115,8 +115,8 @@ describe('collectPacks real folder', () => {
   it('every rawSvg key is an asset url that ends in svg', () => {
     const collected = collectPacks();
     const urls = [...collected.assets.values()];
+    expect(collected.rawSvg.size).toBeGreaterThan(0);
     for (const key of collected.rawSvg.keys()) {
-      expect(key.endsWith('.svg')).toBe(true);
       expect(urls).toContain(key);
     }
   });

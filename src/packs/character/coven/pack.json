@@ -3,6 +3,7 @@
   "name": "Coven",
   "setting": "witchy",
   "tone": "dry",
+  "accessory": "accessory.svg",
   "tiers": {
     "0": {
       "accent": "#8a63d2"

@@ -4,6 +4,7 @@ import { toInlineSvg } from '../ui/ghost/inlineSvg';
 
 const copy = import.meta.glob<string>('../ui/ghost/ghost.svg', { query: '?raw', import: 'default', eager: true });
 const favicon = import.meta.glob<string>('../../public/favicon.svg', { query: '?raw', import: 'default', eager: true });
+const hat = import.meta.glob<string>('../packs/character/coven/accessory.svg', { query: '?raw', import: 'default', eager: true });
 const original = import.meta.glob<string>('../../docs/art/ghost.svg', { query: '?raw', import: 'default', eager: true });
 
 function only(files: Record<string, string>, label: string): string {
@@ -14,6 +15,8 @@ function only(files: Record<string, string>, label: string): string {
 
 // Bounding box of the two eye paths in ghost.svg (user units), from their path coordinates.
 const EYES = { x1: 52, y1: 125, x2: 124, y2: 167 };
+// Bounding box of the witch hat in accessory.svg (user units), from inkscape --query-all.
+const HAT = { x1: 42.1, y1: 41.5, x2: 117.9, y2: 106.8 };
 
 describe('ghost asset', () => {
   it('src/ui/ghost/ghost.svg is identical to docs/art/ghost.svg and is not empty', () => {
@@ -41,7 +44,7 @@ describe('ghost asset', () => {
 
   it('HEAD_BOX is four finite numbers, inside the ghost viewBox, smaller than it, and holds both eyes', () => {
     // Update this literal when the hat changes the crop.
-    expect(HEAD_BOX, 'HEAD_BOX literal').toBe('15 80 180 120');
+    expect(HEAD_BOX, 'HEAD_BOX literal').toBe('20 30 170 170');
     const parts = HEAD_BOX.split(' ').map(Number);
     expect(parts.length, 'four numbers').toBe(4);
     for (const n of parts) expect(Number.isFinite(n), `${n} is finite`).toBe(true);
@@ -52,11 +55,30 @@ describe('ghost asset', () => {
     expect(y, 'y').toBeGreaterThanOrEqual(0);
     expect(x + w, 'right edge').toBeLessThanOrEqual(200);
     expect(y + h, 'bottom edge').toBeLessThanOrEqual(260);
-    expect(w * h, 'head only: less than 60 percent of the whole picture').toBeLessThan(0.6 * 200 * 260);
+    expect(w * h, 'head and hat: less than 60 percent of the whole picture').toBeLessThan(0.6 * 200 * 260);
     expect(x, 'left of the left eye').toBeLessThanOrEqual(EYES.x1);
     expect(y, 'above the eyes').toBeLessThanOrEqual(EYES.y1);
     expect(x + w, 'right of the right eye').toBeGreaterThanOrEqual(EYES.x2);
     expect(y + h, 'below the eyes').toBeGreaterThanOrEqual(EYES.y2);
+  });
+
+  it('coven hat svg has no ids, url or defs and toInlineSvg accepts it', () => {
+    const raw = only(hat, 'coven accessory.svg');
+    expect(raw, 'no id attribute').not.toMatch(/\sid=/);
+    expect(raw, 'no url(').not.toContain('url(');
+    expect(raw, 'no defs').not.toContain('<defs');
+    expect(raw, 'no flame groups').not.toContain('flame-');
+    const out = toInlineSvg(raw);
+    expect(out, 'accepted').not.toBeNull();
+    expect(typeof out === 'string' && out.includes('viewBox="0 0 200 260"'), 'viewBox kept').toBe(true);
+  });
+
+  it('HEAD_BOX holds the head and the hat', () => {
+    const [x, y, w, h] = HEAD_BOX.split(' ').map(Number) as [number, number, number, number];
+    expect(x, 'left of the hat').toBeLessThanOrEqual(HAT.x1);
+    expect(y, 'above the hat').toBeLessThanOrEqual(HAT.y1);
+    expect(x + w, 'right of the hat').toBeGreaterThanOrEqual(HAT.x2);
+    expect(y + h, 'below the hat').toBeGreaterThanOrEqual(HAT.y2);
   });
 
   it('public/favicon.svg is a ghost that toInlineSvg accepts, not the old Vite logo', () => {

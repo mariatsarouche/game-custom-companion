@@ -24,9 +24,8 @@ export function flameId(tier: Tier): string {
 }
 
 /**
- * viewBox of the head only, in the user units of ghost.svg (viewBox 0 0 200 260). Estimated from the
- * path coordinates: the body starts at about y 86 and spans x 14 to 197, the eyes span x 52 to 124 and
- * y 125 to 166. The hat does not exist yet, so the box has no room above the head for it. Adjust it
- * after the hat exists (checked by eye in Task 13).
+ * viewBox of the head and the hat, in the user units of ghost.svg (viewBox 0 0 200 260). The body
+ * starts at about y 86 and spans x 14 to 197, the eyes span x 52 to 124 and y 125 to 166, and the
+ * hat (accessory.svg) spans x 42 to 118 and y 41 to 107. Checked by eye in Task 13.
  */
-export const HEAD_BOX = '15 80 180 120';
+export const HEAD_BOX = '20 30 170 170';
