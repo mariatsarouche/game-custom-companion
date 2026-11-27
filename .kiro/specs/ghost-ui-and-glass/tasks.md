@@ -224,7 +224,7 @@ ticks the task and commits.
   - c. Manual: toasts at tiers 1 and 2 look different.
   - _Requirements: R4.3, R5.1, R10.1, R10.2_
 
-- [ ] 12. Motion and focus
+- [x] 12. Motion and focus
   - a. The motion block in glass.css: one
        `@media (prefers-reduced-motion: no-preference)` with the 6 s float at
        tier 0 and the 400 ms
