@@ -252,6 +252,57 @@ ticks the task and commits.
   - b. Keyboard only: every card opens and closes, Run demo works.
   - c. Reduced motion on: nothing moves.
   - d. Fix defects found. Note surprises in docs/writeup-notes.md.
+  - Checklist (the author ticks each item by hand while checking; nothing here is ticked by the builder):
+  - A. 1366x768, Intense, default goals 240/120/10:
+    - A1 One page, open states right (Room, Companion, Costume, Library, Goals,
+         Notifications open; Demo collapsed), tab title "Costume Companion (web)",
+         favicon is the ghost.
+    - A2 The Room card is a transparent glass card with the ghost on it, no
+         gradient, no picture; the hat is visible; ghost about 240px wide; the
+         Costume preview and toast avatar crop shows the head and hat.
+    - A3 One press of Run demo walks tiers 0, 1, 2 with no console errors; "Step n
+         of 3"; a second press cancels; after a run the hint "Press Reset demo
+         before running again." shows; with demodemo removed the button is
+         disabled with a hint; after Reset demo, Run demo still works.
+    - A4 Each tier: glow and ghost scale change, page accent stays, eyes go
+         relaxed, narrowed, wide; tier name and badge show at every tier.
+    - A5 The toast accent follows the tier; tiers 1 and 2 toasts look different;
+         avatar, tier name, badge, line, both buttons present; several toasts
+         stack in issue order; a pack switch recolours open toasts (known).
+    - A6 Float at tier 0; one shake on the rise to 2; NO shake on reload at tier 2
+         (a shake there is a blocking defect); glow and scale ease over 400 ms.
+    - A7 Take a break after tier 2: toasts above the tier clear.
+    - A8 Squint test at thumbnail size at all three tiers: text readable.
+    - A9 Performance is acceptable with the seven blurred cards.
+    - A10 Mild: presentation tier stops at 1, the engine tier in Demo controls
+          reaches 2.
+    - A11 demodemo seeded once on an empty library; removed, it is not re-added.
+    - A12 Companion shows "idle" with no open session.
+  - B. 390 px and 360 px: one column, room first, no sideways scroll even with a
+       toast open at 360 px; ghost about 160px wide.
+  - C. Keyboard only: Tab reaches every control; every card opens and closes with
+       Enter or Space; the focus ring is 2px in --text with an offset and visible
+       on summary, buttons, inputs, checkboxes and the costume segments; Run demo
+       and the toast buttons work from the keyboard.
+  - D. Reduced motion on, then off: on = no float, no shake, no transitions, no
+       toast animation; glow and scale change instantly; tier still readable
+       muted; off = motion returns.
+  - E. Cards and persistence: Library bad form shows errors and adds nothing; good
+       add clears fields and errors; label "Executable or process name"; remove
+       leaves every readout; minutes labelled "today". Goals bad value keeps old
+       goals, good value clears errors. Notifications: enabled and muted are
+       independent. Costume: each character and modifier; ceiling changes at once;
+       choice survives a reload; chosen state is a ring, not an outline. The ghost
+       appears three times (room, costume preview, toast avatar) with no id clash.
+       Works offline and with no accounts; data survives a reload.
+  - Screenshots in docs/screenshots, each under 500 KB: tier0-1366x768, tier1
+    (toast), tier2 (toast), mild-cap (Demo controls open), demo-controls,
+    narrow-390-tier2, narrow-360-tier2, toast-tier1, toast-tier2, costume-card,
+    ghost-tiers-strip, focus-ring.
+  - Defect rule: log each defect as D-n (checklist id, expected, actual,
+    requirement) in docs/writeup-notes.md. A blocking defect gets its own fixed
+    sub-step (one source file plus its test, verify green). A cosmetic defect is
+    logged and the author decides. A spec change stops and goes to the author.
   - _Requirements: R1.4, R3.3, R12.2, R12.3, R13.3_
 
 - [ ] 14. README
