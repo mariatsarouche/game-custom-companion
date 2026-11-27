@@ -251,3 +251,57 @@ describe('glass.css costume card', () => {
     }
   });
 });
+describe('glass.css room', () => {
+  it('room is transparent with no gradient, picture or scrim', () => {
+    const css = glassCss();
+    const room = rule(css, '.room');
+    expect(room, '.room rule exists').not.toBe('');
+    for (const property of ['background-color', 'background-image', 'background-size', 'background-position']) {
+      expect(declared(room, property), `.room has no ${property}`).toBeNull();
+    }
+    expect(room, 'no gradient in .room').not.toContain('gradient');
+    expect(room, 'no url( in .room').not.toContain('url(');
+    expect(css, 'no .room::before rule').not.toMatch(/\.room::before/);
+    expect(declared(room, 'min-height'), 'min-height stays').toBe('220px');
+    expect(declared(room, 'padding'), 'padding stays').toBe('var(--pad)');
+    expect(declared(room, 'border-radius'), 'border-radius stays').toBe('var(--radius)');
+  });
+});
+const TOAST_CLASSES: readonly string[] = ['.toast-host', '.toast', '.toast-avatar', '.toast-title', '.toast-badge', '.toast-line', '.toast-actions'];
+describe('glass.css toast', () => {
+  it('toast is a solid card', () => {
+    const css = glassCss();
+    for (const selector of TOAST_CLASSES) {
+      expect(rule(css, selector), `${selector} rule exists`).not.toBe('');
+      expect(rule(css, selector), `${selector} never animates`).not.toMatch(/animation|transition/);
+    }
+    expect(css, 'no grouped selector ends in .ghost or .stage-blob').not.toMatch(/,\s*\.(?:ghost|stage-blob)\s*\{/);
+    const toast = rule(css, '.toast');
+    expect(declared(toast, 'background'), 'solid fill').toBe('var(--card-fill-solid)');
+    expect(declared(toast, 'border'), 'accent border').toBe('2px solid var(--toast-accent)');
+    expect(declared(toast, 'border-radius'), 'radius').toBe('var(--radius)');
+    const shadow = declared(toast, 'box-shadow') ?? '';
+    expect(shadow, 'shadow token').toContain('var(--shadow)');
+    expect(shadow, 'accent glow').toContain('color-mix(in srgb, var(--toast-accent) 40%, transparent)');
+    expect(toast, 'no backdrop-filter').not.toMatch(/backdrop-filter/);
+  });
+  it('toast text uses the text colour', () => {
+    const css = glassCss();
+    for (const selector of ['.toast-title', '.toast-badge', '.toast-line']) {
+      expect(declared(rule(css, selector), 'color'), `${selector} colour`).toBe('var(--text)');
+    }
+    expect(declared(rule(css, '.toast-badge'), 'border'), 'badge border').toContain('var(--toast-accent)');
+    for (const selector of TOAST_CLASSES) {
+      expect(rule(css, selector), `${selector} does not use the page accent`).not.toContain('var(--accent)');
+    }
+  });
+  it('toast host stacks in issue order and head-crop ghosts do not scale', () => {
+    const css = glassCss();
+    const host = rule(css, '.toast-host');
+    expect(declared(host, 'position'), 'host position').toBe('fixed');
+    expect(declared(host, 'display'), 'host display').toBe('flex');
+    expect(declared(host, 'flex-direction'), 'host direction').toBe('column');
+    expect(declared(rule(css, ".ghost[data-crop='head']"), 'transform'), 'head crop transform').toBe('none');
+    expect(declared(rule(css, '.toast-avatar'), 'width'), 'avatar width').toMatch(/^\d+px$/);
+  });
+});

@@ -49,7 +49,7 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
         <h1>Costume Companion</h1>
         <div className="page-grid">
           <div className="area-room">
-            <RoomCard tier={theme.tier} roomUrl={theme.roomUrl ?? undefined} accessorySvg={accessorySvg} />
+            <RoomCard tier={theme.tier} accessorySvg={accessorySvg} />
           </div>
           <div className="area-companion">
             <CompanionCard snapshot={snapshot} tier={theme.tier} />
@@ -72,7 +72,7 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
             </div>
           )}
         </div>
-        <ToastHost shell={shell} store={toasts} />
+        <ToastHost shell={shell} store={toasts} lookFor={theme.lookFor} accessorySvg={accessorySvg} />
       </main>
     </Stage>
   );

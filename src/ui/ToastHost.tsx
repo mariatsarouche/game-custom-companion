@@ -1,15 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
-import { tierName } from './format';
+import type { CSSProperties } from 'react';
+import type { Tier } from '../core/types';
+import { Ghost } from './ghost/Ghost';
 import type { Shell } from './shell';
 import { createToastActions } from './toastActions';
+import { toastView } from './toastView';
 import type { Toast, ToastStore } from './toasts';
 
 export interface ToastHostProps {
   shell: Pick<Shell, 'acknowledge'>;
   store: ToastStore;
+  /** The pack accent for a tier. Toasts carry the presentation tier already, so it is looked up as given. */
+  lookFor: (tier: Tier) => string;
+  accessorySvg?: string;
 }
 
-export function ToastHost({ shell, store }: ToastHostProps) {
+type ToastStyle = CSSProperties & Record<'--toast-accent', string>;
+
+export function ToastHost({ shell, store, lookFor, accessorySvg }: ToastHostProps) {
   const [toasts, setToasts] = useState<Toast[]>(() => store.list());
   useEffect(() => {
     const unsubscribe = store.subscribe(() => {
@@ -20,21 +28,32 @@ export function ToastHost({ shell, store }: ToastHostProps) {
   const actions = useMemo(() => createToastActions({ shell, store }), [shell, store]);
 
   return (
-    <div className="toast-host" aria-live="polite">
-      {toasts.map((toast) => (
-        <section key={toast.id} className="toast">
-          <h2>{tierName(toast.tier)}</h2>
-          {toast.message !== undefined && <p>{toast.message}</p>}
-          <span className="toast-badge">Tier {toast.tier}</span>
-          <p>{toast.gameNames.join(', ')}</p>
-          <button type="button" onClick={() => actions.acknowledge(toast.id)}>
-            I'm taking a break
-          </button>
-          <button type="button" onClick={() => actions.dismiss(toast.id)}>
-            Dismiss
-          </button>
-        </section>
-      ))}
+    <div className="toast-host" role="status" aria-live="polite">
+      {toasts.map((toast) => {
+        const view = toastView(toast, lookFor);
+        const style: ToastStyle = { '--toast-accent': view.accent };
+        return (
+          <section key={toast.id} className="toast" style={style}>
+            <div className="toast-avatar">
+              <Ghost tier={toast.tier} crop="head" accessorySvg={accessorySvg} />
+            </div>
+            <div>
+              <h2 className="toast-title">{view.tierName}</h2>
+              <span className="toast-badge">{view.badge}</span>
+              {view.message !== null && <p className="toast-line">{view.message}</p>}
+              <p>{view.games}</p>
+            </div>
+            <div className="toast-actions">
+              <button type="button" className="glass-button" onClick={() => actions.acknowledge(toast.id)}>
+                I'm taking a break
+              </button>
+              <button type="button" className="glass-button" onClick={() => actions.dismiss(toast.id)}>
+                Dismiss
+              </button>
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }

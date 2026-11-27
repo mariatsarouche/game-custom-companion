@@ -112,7 +112,7 @@ describe('collectPacks real folder', () => {
     expect(typeof tier2 === 'string' && tier2.endsWith('/tier2.mp3')).toBe(true);
   });
 
-  it('every rawSvg key is an asset url that ends in svg', () => {
+  it('every rawSvg key is an asset url', () => {
     const collected = collectPacks();
     const urls = [...collected.assets.values()];
     expect(collected.rawSvg.size).toBeGreaterThan(0);
