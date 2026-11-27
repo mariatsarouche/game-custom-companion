@@ -103,7 +103,7 @@ describe('tokens and page contrast', () => {
       '--card-border': 'rgba(255, 255, 255, 0.12)',
       '--blur': '14px',
       '--radius': '20px',
-      '--gap': '16px',
+      '--gap': '24px',
       '--pad': '16px',
       '--shadow': '0 8px 32px rgba(0, 0, 0, 0.45)',
       '--accent': '#8a63d2',

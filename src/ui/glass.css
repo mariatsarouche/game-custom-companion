@@ -6,6 +6,8 @@
   box-shadow: var(--shadow);
   backdrop-filter: blur(var(--blur));
   -webkit-backdrop-filter: blur(var(--blur));
+  break-inside: avoid;
+  margin-bottom: var(--gap);
 }
 
 .glass-card > summary {
@@ -83,65 +85,29 @@
 .stage-content {
   position: relative;
   z-index: 4;
-  max-width: 1200px;
+  width: 100%;
+  max-width: 1480px;
   margin: 0 auto;
   padding: var(--pad);
 }
 
-/* Grid: one column below 900 px, the design areas from 900 px. Children may shrink, so nothing scrolls sideways. */
+/* Masonry: up to 3 columns of at least 340 px, cards in DOM order, one column below 700 px. */
 .page-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    'room'
-    'companion'
-    'costume'
-    'library'
-    'goals'
-    'notifications'
-    'demo';
-  gap: var(--gap);
+  columns: 3 340px;
+  column-gap: var(--gap);
 }
-
-.page-grid > * {
-  min-width: 0;
+@media (max-width: 699px) {
+  .page-grid {
+    columns: 1;
+  }
 }
-
-.area-room {
-  grid-area: room;
-}
-
-.area-companion {
-  grid-area: companion;
-}
-
-.area-costume {
-  grid-area: costume;
-}
-
-.area-library {
-  grid-area: library;
-}
-
-.area-goals {
-  grid-area: goals;
-}
-
-.area-notifications {
-  grid-area: notifications;
-}
-
-.area-demo {
-  grid-area: demo;
-}
-
 /* Room card: a transparent glass card with the ghost standing at the top left. */
 .room {
   position: relative;
   display: flex;
-  align-items: flex-start;
-  justify-content: flex-start;
-  min-height: 220px;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
   padding: var(--pad);
   border-radius: var(--radius);
   overflow: hidden;
@@ -150,7 +116,7 @@
   position: relative;
 }
 
-/* Ghost: two stacked svgs in one grid cell. 160 px wide, 240 px from 900 px. */
+/* Ghost: two stacked svgs in one grid cell. 160 px wide, 140 px from 700 px. */
 .ghost {
   display: grid;
   width: 160px;
@@ -201,18 +167,9 @@
   border-color: var(--accent);
 }
 
-@media (min-width: 900px) {
-  .page-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-areas:
-      'room room companion companion'
-      'room room costume costume'
-      'library library goals notifications'
-      'demo demo demo demo';
-  }
-
+@media (min-width: 700px) {
   .ghost {
-    width: 240px;
+    width: 140px;
   }
 }
 
@@ -282,7 +239,7 @@
 /* Costume card: one button per character, a two-segment control for the modifiers. The chosen one gets a ring, never an outline. */
 .costume-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fill, 120px);
   gap: var(--gap);
 }
 
@@ -290,6 +247,7 @@
   display: grid;
   justify-items: center;
   gap: var(--gap);
+  width: 120px;
 }
 
 .costume-segments {
@@ -307,10 +265,6 @@
   outline-offset: -2px;
 }
 
-.costume-preview {
-  display: flex;
-  justify-content: flex-start;
-}
 
 .costume-choice[aria-pressed='true'] {
   box-shadow: 0 0 0 2px var(--accent);

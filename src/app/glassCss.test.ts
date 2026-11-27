@@ -113,27 +113,30 @@ describe('glass.css stage, grid and ghost', () => {
     expect(new Set(order).size, 'z-indexes are distinct').toBe(5);
   });
 
-  it('grid is one column below 900px in the card order and has the four design rows from 900px, with shrinkable children', () => {
+  it('page is a masonry of up to 3 columns of 340px in card order, one column below 700px, with unbreakable cards', () => {
     const css = glassCss();
     const base = rule(css, '.page-grid');
-    expect(declared(base, 'grid-template-columns'), 'narrow columns').toBe('minmax(0, 1fr)');
-    const areas = (declared(base, 'grid-template-areas') ?? '').match(/'([a-z]+)'/g) ?? [];
-    expect(areas, 'narrow order').toStrictEqual(["'room'", "'companion'", "'costume'", "'library'", "'goals'", "'notifications'", "'demo'"]);
-    const wide = rule(css, '.page-grid', '@media\\s*\\(min-width:\\s*900px\\)\\s*\\{');
-    expect(declared(wide, 'grid-template-columns'), 'wide columns').toBe('repeat(4, minmax(0, 1fr))');
-    expect(declared(wide, 'grid-template-areas')).toBe(
-      "'room room companion companion' 'room room costume costume' 'library library goals notifications' 'demo demo demo demo'",
-    );
-    expect(declared(rule(css, '.page-grid > *'), 'min-width'), 'children can shrink').toBe('0');
-    for (const area of ['room', 'companion', 'costume', 'library', 'goals', 'notifications', 'demo']) {
-      expect(declared(rule(css, `.area-${area}`), 'grid-area'), `.area-${area}`).toBe(area);
-    }
+    expect(declared(base, 'columns'), 'columns').toBe('3 340px');
+    expect(declared(base, 'column-gap'), 'column gap').toBe('var(--gap)');
+    expect(base, 'no grid areas').not.toContain('grid-template');
+    expect(css, 'no area placement rules').not.toMatch(/\.area-/);
+    expect(css, 'no grid-template-areas anywhere').not.toContain('grid-template-areas');
+    const narrow = rule(css, '.page-grid', '@media\\s*\\(max-width:\\s*699px\\)\\s*\\{');
+    expect(declared(narrow, 'columns'), 'one column below 700px').toBe('1');
+    const card = rule(css, '.glass-card');
+    expect(declared(card, 'break-inside'), 'card does not split').toBe('avoid');
+    expect(declared(card, 'margin-bottom'), 'card spacing').toBe('var(--gap)');
+    const content = rule(css, '.stage-content');
+    expect(declared(content, 'width'), 'container width').toBe('100%');
+    expect(declared(content, 'max-width'), 'container max width').toBe('1480px');
+    expect(declared(content, 'margin'), 'container centred').toBe('0 auto');
+    expect(declared(content, 'padding'), 'container padding').toBe('var(--pad)');
+    expect(declared(rule(css, '.costume-choice'), 'width'), 'costume choice width').toBe('120px');
   });
-
-  it('ghost is 160px wide, 240px from 900px, eyes scale from the centre, fills use important, buttons use tokens', () => {
+  it('ghost is 160px wide, 140px from 700px, eyes scale from the centre, fills use important, buttons use tokens', () => {
     const css = glassCss();
     expect(declared(rule(css, '.ghost'), 'width'), 'narrow ghost').toBe('160px');
-    expect(declared(rule(css, '.ghost', '@media\\s*\\(min-width:\\s*900px\\)\\s*\\{'), 'width'), 'wide ghost').toBe('240px');
+    expect(declared(rule(css, '.ghost', '@media\\s*\\(min-width:\\s*700px\\)\\s*\\{'), 'width'), 'wide ghost').toBe('140px');
     const eyes = rule(css, '.eye-left,\n.eye-right');
     expect(declared(eyes, 'transform'), 'eye transform').toBe('scale(var(--eye-sx), var(--eye-sy))');
     expect(declared(eyes, 'transform-box'), 'transform-box').toBe('fill-box');
@@ -204,7 +207,6 @@ const COSTUME_CLASSES: readonly string[] = [
   '.costume-choice',
   '.costume-segments',
   '.costume-segment',
-  '.costume-preview',
 ];
 const CHOSEN_SELECTORS: readonly string[] = [
   ".costume-choice[aria-pressed='true']",
@@ -264,7 +266,7 @@ describe('glass.css room', () => {
     expect(room, 'no gradient in .room').not.toContain('gradient');
     expect(room, 'no url( in .room').not.toContain('url(');
     expect(css, 'no .room::before rule').not.toMatch(/\.room::before/);
-    expect(declared(room, 'min-height'), 'min-height stays').toBe('220px');
+    expect(declared(room, 'min-height'), 'min-height stays').toBe('200px');
     expect(declared(room, 'padding'), 'padding stays').toBe('var(--pad)');
     expect(declared(room, 'border-radius'), 'border-radius stays').toBe('var(--radius)');
   });

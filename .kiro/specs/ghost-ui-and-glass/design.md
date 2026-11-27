@@ -121,17 +121,19 @@ used in this spec.
 - GlassCard: details and summary. Props { title, defaultOpen, children }. The open
   attribute is set once from defaultOpen, so React never resets the user's choice.
   Without backdrop-filter support the card falls back to var(--card-fill-solid) with no blur.
-- Layout, 900 px and wider (grid-template-areas):
-  "room room companion companion", "room room costume costume",
-  "library library goals notifications", "demo demo demo demo".
-  Narrower: one column in the order room, companion, costume, library, goals,
-  notifications, demo.
-- RoomCard: a transparent glass card with the ghost standing at the left. No gradient and
+- Layout: a masonry made with CSS columns (`columns: 3 340px`, `column-gap: var(--gap)`) in
+  a container of width 100%, at most 1480 px, centred. The cards keep their DOM order: room,
+  companion, costume, library, goals, notifications, demo. Each card has `break-inside: avoid`
+  and `margin-bottom: var(--gap)`. Below 700 px it is one column. The room card is about
+  200 px tall at least, with the ghost centred in it, 140 px wide from 700 px and 160 px
+  below. The gap token is 24 px. A costume choice is a fixed 120 px wide button with the pack
+  name.
+- RoomCard: a transparent glass card with the ghost centred. No gradient and
   no room picture.
 - CompanionCard: today as the large number, week, continuous or "idle", tier name, badge.
   Idle means the snapshot has no open session.
 - CostumeCard: summary shows "<character> · <modifier>". Open: one button-card per
-  character (Ghost head crop with its accessory, accent border) and two segments for the
+  character (the pack name, accent border, no ghost image) and two segments for the
   modifiers. A click dispatches ActivePacksChanged through shell.dispatch with
   nextActiveIds(current, characters, modifiers, change) from src/ui/forms.ts, which
   already exists and is tested. The chosen ones carry aria-pressed.

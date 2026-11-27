@@ -39,8 +39,11 @@ listed in a task) or manual (a step on the running page, listed as a task).
 1. THE SYSTEM SHALL show one page at / and /index.web.html, with no router and no extra URLs.
 2. THE SYSTEM SHALL call the product "Costume Companion" in the page heading, the tab title
    of index.web.html and index.desktop.html, and the README title.
-3. THE SYSTEM SHALL lay out a grid of cards: the room card with the ghost at the top left,
-   then Companion, Costume, Library, Goals, Notifications and Demo controls.
+3. THE SYSTEM SHALL lay out the cards as a masonry of up to 3 columns of at least 340 px
+   (CSS columns, in a container at most 1480 px wide), in the order: the room card with the
+   ghost at the top left, then Companion, Costume, Library, Goals, Notifications and Demo
+   controls. A card is never split across columns, and a collapsed card is only as tall as
+   its summary.
 4. WHEN the viewport is narrower than 900 px THE SYSTEM SHALL stack the cards in one column,
    with the room card first, and SHALL NOT scroll sideways at 360 px or 1366 px wide.
 5. THE SYSTEM SHALL use a small version of the ghost as the favicon.
@@ -92,7 +95,8 @@ as #add are not scanned or are accepted false positives); manual (looks the same
 3. WHEN the active pack has an accessory THE SYSTEM SHALL draw it inline over the ghost in
    the same viewBox. WHEN it has none THE SYSTEM SHALL show the plain ghost.
 4. (Removed: the accessory is a hat only, with no flame groups.)
-5. THE SYSTEM SHALL draw the ghost about 240 px wide on a wide screen and 160 px on a narrow one.
+5. THE SYSTEM SHALL draw the ghost about 140 px wide from 700 px and 160 px below it, centred
+   in the room card.
 
 **Check:** auto (the eye map); manual (the three tiers side by side).
 
@@ -147,8 +151,9 @@ The optional per-tier "background" of a pack is not used in this spec.
 **User story:** As a player, I want to change the costume and see it change.
 
 1. THE SYSTEM SHALL show the character name and the modifier name on the closed header.
-2. WHEN the card is open THE SYSTEM SHALL show one card per loaded character, with the ghost
-   and its accessory as a preview, and a two-segment control for the loaded modifiers.
+2. WHEN the card is open THE SYSTEM SHALL show one button per loaded character, with the pack
+   name and its accent as the border (no ghost preview), and a two-segment control for the
+   loaded modifiers.
 3. WHEN the user picks a character or a modifier THE SYSTEM SHALL dispatch
    ActivePacksChanged with the pair [characterId, modifierId] with no duplicates, built by the
    existing nextActiveIds in src/ui/forms.ts. There is no Save button.
