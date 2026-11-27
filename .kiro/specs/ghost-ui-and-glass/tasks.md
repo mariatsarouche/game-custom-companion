@@ -198,7 +198,7 @@ ticks the task and commits.
        DevPanel until every card exists.
   - _Requirements: R8.1, R8.2, R8.3, R8.4, R8.5_
 
-- [ ] 10. Accessory art
+- [x] 10. Accessory art
   - a. The builder drafts one simple hat SVG in /tmp/coven-accessory.svg, in the
        ghost's viewBox, with no ids, script, image, foreignObject, href or event
        attribute.
