@@ -147,3 +147,51 @@ describe('glass.css stage, grid and ghost', () => {
   });
 });
 
+
+/** The card content classes of Task 6. Later sub-steps append to this list. */
+const CARD_CONTENT_CLASSES: readonly string[] = [
+  '.stat-today',
+  '.stat-week',
+  '.stat-continuous',
+  '.tier-badge',
+  '.field-row',
+  '.form-errors',
+  '.hint',
+  '.card-list',
+];
+
+/** The value is built from var(--name) tokens and lengths only: no hex, rgb, rgba or hsl colour. */
+function usesTokens(value: string): boolean {
+  return /var\(--[a-z-]+\)/.test(value) && !/#[0-9a-fA-F]{3,8}|\b(?:rgb|rgba|hsl)\(/i.test(value);
+}
+
+describe('glass.css card content', () => {
+  it('card content classes exist in glass.css', () => {
+    const css = glassCss();
+    expect(CARD_CONTENT_CLASSES.length, 'class list length').toBeGreaterThanOrEqual(7);
+    for (const selector of CARD_CONTENT_CLASSES) {
+      expect(rule(css, selector), `${selector} rule exists`).not.toBe('');
+    }
+  });
+
+  it('card content classes take colour, gap and border from tokens', () => {
+    const css = glassCss();
+    const seen = { color: 0, gap: 0, border: 0 };
+    for (const selector of CARD_CONTENT_CLASSES) {
+      const body = rule(css, selector);
+      for (const property of ['color', 'gap', 'border'] as const) {
+        const value = declared(body, property);
+        if (value === null) continue;
+        seen[property] += 1;
+        expect(usesTokens(value), `${selector} ${property}: ${value}`).toBe(true);
+      }
+    }
+    expect(seen.color, 'some rule sets color').toBeGreaterThanOrEqual(1);
+    expect(seen.gap, 'some rule sets gap').toBeGreaterThanOrEqual(1);
+    expect(seen.border, 'some rule sets border').toBeGreaterThanOrEqual(1);
+    expect(usesTokens('#fff'), 'hex is flagged').toBe(false);
+    expect(usesTokens('rgba(1, 2, 3, 0.5)'), 'rgba is flagged').toBe(false);
+    expect(usesTokens('1px solid #abc'), 'literal border colour is flagged').toBe(false);
+    expect(usesTokens('var(--text)'), 'token is accepted').toBe(true);
+  });
+});
