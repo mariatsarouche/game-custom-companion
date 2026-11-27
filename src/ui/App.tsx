@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Engine } from '../core/engine';
 import type { CharacterPack, ModifierPack } from '../core/themes';
+import type { Tier } from '../core/types';
 import type { Platform } from '../ports/Platform';
 import type { Scheduler } from '../ports/Scheduler';
 import { CompanionCard } from './cards/CompanionCard';
@@ -16,6 +17,7 @@ import { Stage } from './Stage';
 import { staleToastIds } from './staleToasts';
 import { ToastHost } from './ToastHost';
 import type { ToastStore } from './toasts';
+import { shouldShake } from './theme/moment';
 import { useTheme } from './theme/useTheme';
 import { useSnapshot } from './useSnapshot';
 import './tokens.css';
@@ -43,8 +45,22 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
   useEffect(() => {
     for (const id of staleToastIds(toasts.list(), theme.tier)) toasts.dismiss(id);
   }, [theme.tier, toasts]);
+  // The tier 2 moment: a 450 ms flag when the tier rises to 2 while the page is open, never on load.
+  const previousTier = useRef<Tier | null>(null);
+  const [moment, setMoment] = useState(false);
+  useEffect(() => {
+    const shake = shouldShake(previousTier.current, theme.tier);
+    previousTier.current = theme.tier;
+    if (!shake) return undefined;
+    setMoment(true);
+    const handle = scheduler.setTimeout(() => setMoment(false), 450);
+    return () => {
+      scheduler.clearTimeout(handle);
+      setMoment(false);
+    };
+  }, [theme.tier, scheduler]);
   return (
-    <Stage tier={theme.tier} accent={theme.accent} patternUrl={theme.patternUrl ?? undefined}>
+    <Stage tier={theme.tier} accent={theme.accent} moment={moment} patternUrl={theme.patternUrl ?? undefined}>
       <main>
         <h1>Costume Companion</h1>
         <div className="page-grid">

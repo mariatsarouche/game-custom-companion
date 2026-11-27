@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { stripMotionBlock } from '../ui/cssMotion';
 
 const files = import.meta.glob<string>('../ui/glass.css', { query: '?raw', import: 'default', eager: true });
+const indexFiles = import.meta.glob<string>('../index.css', { query: '?raw', import: 'default', eager: true });
 
 function glassCss(): string {
   const css = Object.values(files)[0];
@@ -303,5 +305,98 @@ describe('glass.css toast', () => {
     expect(declared(host, 'flex-direction'), 'host direction').toBe('column');
     expect(declared(rule(css, ".ghost[data-crop='head']"), 'transform'), 'head crop transform').toBe('none');
     expect(declared(rule(css, '.toast-avatar'), 'width'), 'avatar width').toMatch(/^\d+px$/);
+  });
+});
+const MOTION_HEADER = '@media (prefers-reduced-motion: no-preference) {';
+const MOTION_WITHIN = '@media\\s*\\(prefers-reduced-motion:\\s*no-preference\\)\\s*\\{';
+const FLOAT_RULE = ".ghost-shell[data-crop='full'][data-tier='0']";
+const SHAKE_RULE = ".stage[data-moment='shake'] .ghost-shell[data-crop='full']";
+/** Every pixel offset a keyframes body gives to the named transform function. */
+function offsets(body: string, fn: 'translateX' | 'translateY'): number[] {
+  return [...body.matchAll(new RegExp(`${fn}\\((-?\\d+(?:\\.\\d+)?)px\\)`, 'g'))].map((m) => Number(m[1]));
+}
+describe('glass.css motion block', () => {
+  it('motion block exists once and strips to no motion', () => {
+    const css = glassCss();
+    expect(css.split(MOTION_HEADER).length - 1, 'header with no "and", once').toBe(1);
+    expect((css.match(/@media[^{]*prefers-reduced-motion/g) ?? []).length, 'one reduced-motion query in total').toBe(1);
+    const stripped = stripMotionBlock(css);
+    expect(stripped, 'stripping changes the file').not.toBe(css);
+    expect(stripped, 'no motion outside the block').not.toMatch(/@keyframes|animation|transition/);
+    expect(css.slice(css.indexOf(MOTION_HEADER)).trimEnd().endsWith('}'), 'block is last').toBe(true);
+    expect(css.startsWith(stripped.trimEnd()), 'nothing follows the block').toBe(true);
+  });
+  it('float is 6s 6px on the full tier-0 ghost only', () => {
+    const css = glassCss();
+    const float = rule(css, FLOAT_RULE, MOTION_WITHIN);
+    expect(declared(float, 'animation'), 'float animation').toMatch(/^ghost-float 6s\b/);
+    const frames = rule(css, '@keyframes ghost-float', MOTION_WITHIN);
+    const ys = offsets(frames, 'translateY');
+    expect(Math.max(...ys.map(Math.abs)), 'float peak').toBe(6);
+    expect(frames, 'float moves up and down only').not.toContain('translateX');
+    const users = [...css.matchAll(/([^{}]*)\{[^{}]*animation:\s*ghost-float/g)].map((m) => (m[1] ?? '').trim());
+    expect(users, 'only the tier-0 full ghost floats').toStrictEqual([FLOAT_RULE]);
+  });
+  it('shake is 400ms 4px on the full ghost shell only, with no page or toast effect', () => {
+    const css = glassCss();
+    const shake = rule(css, SHAKE_RULE, MOTION_WITHIN);
+    expect(declared(shake, 'animation'), 'shake animation').toMatch(/^ghost-shake 400ms\b/);
+    const frames = rule(css, '@keyframes ghost-shake', MOTION_WITHIN);
+    expect(Math.max(...offsets(frames, 'translateX').map(Math.abs)), 'shake peak').toBe(4);
+    expect(frames, 'shake moves sideways only').not.toContain('translateY');
+    const headers = [...css.matchAll(/([^{}]*data-moment[^{}]*)\{/g)].map((m) => (m[1] ?? '').trim());
+    expect(headers.length, 'at least one data-moment rule').toBeGreaterThan(0);
+    for (const header of headers) {
+      expect(header, 'targets the full ghost shell').toContain(".ghost-shell[data-crop='full']");
+      expect(header, 'no stage layer or toast').not.toMatch(/\.stage-(?:blob|pattern|scrim|vignette|content)|\.toast/);
+    }
+    const block = blockBody(css, new RegExp(MOTION_WITHIN)) ?? '';
+    expect(block, 'no toast rule in the motion block').not.toContain('.toast');
+    expect(css, 'no toast-in keyframes').not.toContain('toast-in');
+    expect(css, 'no flicker').not.toMatch(/flicker/);
+  });
+});
+describe('glass.css transitions', () => {
+  it('.stage-blob has transition: opacity 400ms inside the block', () => {
+    const css = glassCss();
+    const blob = rule(css, '.stage-blob', MOTION_WITHIN);
+    expect(declared(blob, 'transition'), 'blob transition').toMatch(/^opacity 400ms\b/);
+    expect(rule(stripMotionBlock(css), '.stage-blob'), 'outside the block the blob has no transition').not.toContain('transition');
+  });
+  it(".ghost[data-crop='full'] has transition: transform 400ms inside the block", () => {
+    const css = glassCss();
+    const ghost = rule(css, ".ghost[data-crop='full']", MOTION_WITHIN);
+    expect(declared(ghost, 'transition'), 'ghost transition').toMatch(/^transform 400ms\b/);
+    expect(rule(stripMotionBlock(css), ".ghost[data-crop='full']"), 'outside the block the ghost has no transition').toBe('');
+  });
+  it('only two transitions and nothing registers glow or scale', () => {
+    const css = glassCss();
+    const transitions = [...css.matchAll(/transition\s*:\s*([^;]+);/g)].map((m) => (m[1] ?? '').trim());
+    expect(transitions.length, 'exactly two transition declarations').toBe(2);
+    for (const value of transitions) {
+      expect(value, 'no all, filter or custom property').not.toMatch(/\ball\b|filter|--glow|--ghost-scale/);
+    }
+    expect(css, 'no @property registration').not.toContain('@property');
+  });
+});
+describe('glass.css focus ring', () => {
+  it('focus ring is 2px text with an offset, costume segment inset', () => {
+    const css = glassCss();
+    const ring = rule(css, ':focus-visible');
+    expect(declared(ring, 'outline'), 'ring outline').toBe('2px solid var(--text)');
+    expect(declared(ring, 'outline-offset'), 'ring offset').toBe('2px');
+    expect(declared(rule(css, '.costume-segment:focus-visible'), 'outline-offset'), 'costume segment offset').toBe('-2px');
+  });
+  it('no focus rule uses the accent and nothing removes the outline', () => {
+    const css = glassCss();
+    const index = Object.values(indexFiles)[0];
+    expect(index, 'index.css is read').toBeTypeOf('string');
+    for (const match of css.matchAll(/([^{}]*:focus(?:-visible|-within)?[^{}]*)\{([^{}]*)\}/g)) {
+      expect(match[2] ?? '', `${(match[1] ?? '').trim()} does not use the accent`).not.toContain('var(--accent)');
+    }
+    for (const [label, text] of [['glass.css', css], ['index.css', index ?? '']] as const) {
+      expect(text, `${label} has no outline: none or 0`).not.toMatch(/outline\s*:\s*(?:none|0)\b/);
+      expect(text, `${label} has no outline-style: none`).not.toMatch(/outline-style\s*:\s*none/);
+    }
   });
 });

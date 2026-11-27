@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterPack, ModifierPack } from '../core/themes';
 import type { Tier } from '../core/types';
+import { tierName } from './format';
+import { eyeState } from './ghost/ghostStates';
 import { resolveTheme } from './theme/useTheme';
 import { toastView } from './toastView';
 import type { Toast } from './toasts';
@@ -66,5 +68,13 @@ describe('toastView', () => {
     const snapshot = JSON.stringify(input);
     toastView(input, lookup);
     expect(JSON.stringify(input)).toBe(snapshot);
+  });
+
+  it('tier name, badge and eye state differ across all three tiers', () => {
+    const views = TIERS.map((tier) => toastView(toast(tier), lookup));
+    expect(new Set(views.map((v) => v.tierName)).size, 'tier names').toBe(3);
+    expect(new Set(views.map((v) => v.badge)).size, 'badges').toBe(3);
+    expect(views.map((v) => v.tierName), 'tier name is the shared tierName').toStrictEqual(TIERS.map((tier) => tierName(tier)));
+    expect(new Set(TIERS.map((tier) => JSON.stringify(eyeState(tier)))).size, 'eye states').toBe(3);
   });
 });

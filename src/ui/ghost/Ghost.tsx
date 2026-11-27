@@ -32,9 +32,11 @@ export function Ghost({ tier, accessorySvg, crop = 'full' }: GhostProps) {
     '--ghost-scale': String(tierAtmosphere(tier).ghostScale),
   };
   return (
-    <div className="ghost" data-tier={tier} data-flame={flameId(tier)} data-crop={crop} style={style}>
-      <span className="ghost-layer ghost-base" dangerouslySetInnerHTML={{ __html: base }} />
-      {accessory !== null && <span className="ghost-layer ghost-accessory" dangerouslySetInnerHTML={{ __html: accessory }} />}
+    <div className="ghost-shell" data-tier={tier} data-crop={crop}>
+      <div className="ghost" data-tier={tier} data-flame={flameId(tier)} data-crop={crop} style={style}>
+        <span className="ghost-layer ghost-base" dangerouslySetInnerHTML={{ __html: base }} />
+        {accessory !== null && <span className="ghost-layer ghost-accessory" dangerouslySetInnerHTML={{ __html: accessory }} />}
+      </div>
     </div>
   );
 }
