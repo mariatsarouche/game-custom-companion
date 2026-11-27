@@ -195,3 +195,59 @@ describe('glass.css card content', () => {
     expect(usesTokens('var(--text)'), 'token is accepted').toBe(true);
   });
 });
+
+/** The costume card classes of Task 9, and the two chosen-state selectors. */
+const COSTUME_CLASSES: readonly string[] = [
+  '.costume-grid',
+  '.costume-choice',
+  '.costume-segments',
+  '.costume-segment',
+  '.costume-preview',
+];
+const CHOSEN_SELECTORS: readonly string[] = [
+  ".costume-choice[aria-pressed='true']",
+  ".costume-segment[aria-pressed='true']",
+];
+
+/** What is wrong with a chosen-state rule: it must show a ring with border or box-shadow and use no outline. */
+function chosenProblems(body: string): string[] {
+  const problems: string[] = [];
+  if (declared(body, 'box-shadow') === null && declared(body, 'border') === null) problems.push('no border or box-shadow');
+  if (/outline/i.test(body)) problems.push('uses outline');
+  return problems;
+}
+
+describe('glass.css costume card', () => {
+  it('costume classes exist and the chosen state is styled', () => {
+    const css = glassCss();
+    for (const selector of COSTUME_CLASSES) {
+      expect(rule(css, selector), `${selector} rule exists`).not.toBe('');
+    }
+    expect(CHOSEN_SELECTORS.length, 'chosen selector list length').toBe(2);
+    for (const selector of CHOSEN_SELECTORS) {
+      expect(selector, 'selector uses aria-pressed').toContain("[aria-pressed='true']");
+      expect(rule(css, selector), `${selector} rule exists`).not.toBe('');
+    }
+  });
+
+  it('costume chosen state uses border or box-shadow, not outline', () => {
+    const css = glassCss();
+    for (const selector of CHOSEN_SELECTORS) {
+      const body = rule(css, selector);
+      expect(body, `${selector} rule exists`).not.toBe('');
+      expect(chosenProblems(body), selector).toStrictEqual([]);
+      const ring = declared(body, 'box-shadow') ?? declared(body, 'border') ?? '';
+      expect(usesTokens(ring), `${selector} ring uses a token: ${ring}`).toBe(true);
+    }
+    expect(chosenProblems('outline: 2px solid var(--accent);'), 'outline is flagged').not.toStrictEqual([]);
+    expect(chosenProblems('color: var(--text);'), 'no ring is flagged').not.toStrictEqual([]);
+    expect(chosenProblems('box-shadow: 0 0 0 2px var(--accent);'), 'a ring is accepted').toStrictEqual([]);
+    for (const selector of COSTUME_CLASSES) {
+      const body = rule(css, selector);
+      for (const property of ['color', 'gap', 'border'] as const) {
+        const value = declared(body, property);
+        if (value !== null) expect(usesTokens(value), `${selector} ${property}: ${value}`).toBe(true);
+      }
+    }
+  });
+});

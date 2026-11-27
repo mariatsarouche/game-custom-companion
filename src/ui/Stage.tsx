@@ -11,12 +11,12 @@ export interface StageProps {
   children: ReactNode;
 }
 
-type StageStyle = CSSProperties & Partial<Record<'--accent' | '--glow' | '--ghost-scale' | '--pattern-url', string>>;
+type StageStyle = CSSProperties & Partial<Record<'--accent' | '--glow' | '--ghost-scale', string>>;
 
 /**
  * The page root: the lit room behind the content. Layers, bottom to top: base colour (the root),
- * three blobs, pattern, scrim, vignette, content. It writes only --accent, --glow and --ghost-scale
- * (and --pattern-url); the vignette, pattern and scrim strengths are fixed tokens.
+ * three blobs, pattern, scrim, vignette, content. It writes only --accent, --glow and --ghost-scale.
+ * The pattern image goes inline on its own layer; the vignette, pattern and scrim strengths are fixed tokens.
  */
 export function Stage({ tier, accent, patternUrl, children }: StageProps) {
   const atmosphere = tierAtmosphere(tier);
@@ -25,13 +25,16 @@ export function Stage({ tier, accent, patternUrl, children }: StageProps) {
     '--ghost-scale': String(atmosphere.ghostScale),
   };
   if (accent !== undefined) style['--accent'] = accent;
-  if (patternUrl !== undefined) style['--pattern-url'] = `url(${JSON.stringify(patternUrl)})`;
   return (
     <div className="stage" data-tier={tier} style={style}>
       <div className="stage-blob stage-blob-1" aria-hidden="true" />
       <div className="stage-blob stage-blob-2" aria-hidden="true" />
       <div className="stage-blob stage-blob-3" aria-hidden="true" />
-      <div className="stage-pattern" aria-hidden="true" />
+      <div
+        className="stage-pattern"
+        aria-hidden="true"
+        style={patternUrl === undefined ? undefined : { backgroundImage: `url(${JSON.stringify(patternUrl)})` }}
+      />
       <div className="stage-scrim" aria-hidden="true" />
       <div className="stage-vignette" aria-hidden="true" />
       <div className="stage-content">{children}</div>

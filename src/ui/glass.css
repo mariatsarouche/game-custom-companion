@@ -292,3 +292,41 @@
   margin: 0;
   padding: 0;
 }
+
+/* Costume card: one button per character, a two-segment control for the modifiers. The chosen one gets a ring, never an outline. */
+.costume-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--gap);
+}
+
+.costume-choice {
+  display: grid;
+  justify-items: center;
+  gap: var(--gap);
+}
+
+.costume-segments {
+  display: inline-flex;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.costume-segment {
+  border-width: 0;
+  border-radius: 0;
+}
+
+.costume-preview {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.costume-choice[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.costume-segment[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
