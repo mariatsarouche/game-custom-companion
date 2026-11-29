@@ -32,4 +32,17 @@ with the date.
 
 ## User answers
 
-(none yet)
+Recorded 2026-11-29, newest last.
+
+- D9 (2026-11-29). The validation in the preload is inlined in desktop/preload.cjs, because a
+  sandboxed preload can only require 'electron' and cannot load local files. The sandbox stays
+  on. desktop/lib/validate.cjs stays the tested source, and a parity test compares the function
+  text in preload.cjs with it, so the two copies cannot drift.
+- D10 (2026-11-29). A mutant caught by the verifier is a REDO, not a stop. A surviving mutant in
+  the builder's own report is still a stop (an equivalent mutant with correct reasoning is not a
+  survivor).
+- D11 (2026-11-29). The custom agent electron-verifier is not in the Kiro Web registry. The
+  verifier sub-agent is general-task-execution, run with the rules of
+  .kiro/agents/electron-verifier.md.
+- D12 (2026-11-29). Never overwrite an existing verdict file. If NN-verdict.md already exists,
+  stop and tell the user.
