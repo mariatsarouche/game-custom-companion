@@ -3,6 +3,7 @@
 // Main process of the Costume Companion desktop app (spec: desktop-electron).
 // Plain CommonJS. Everything pure lives in lib/ and is tested there.
 
+const fs = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { app, BrowserWindow, ipcMain, net, protocol, session, shell } = require('electron');
@@ -62,13 +63,17 @@ function createWindow() {
     mainWindow = null;
   });
 
-  // Block navigation away from the app and deny every new window (R2.3).
-  // The target is event.url; the positional url argument is deprecated and only a fallback.
-  // A missing target is not an app URL, so the navigation is blocked.
-  mainWindow.webContents.on('will-navigate', (event, legacyUrl) => {
+  // Block navigation away from the app, in any frame and through redirects, and deny
+  // every new window (R2.3). The target is event.url; the positional url argument of
+  // will-navigate is deprecated and only a fallback. A missing target is not an app URL,
+  // so the navigation is blocked.
+  const blockForeignNavigation = (event, legacyUrl) => {
     const target = event.url ?? legacyUrl;
     if (!isAppUrl(target)) event.preventDefault();
-  });
+  };
+  mainWindow.webContents.on('will-navigate', blockForeignNavigation);
+  mainWindow.webContents.on('will-redirect', blockForeignNavigation);
+  mainWindow.webContents.on('will-frame-navigate', blockForeignNavigation);
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url).catch(() => {});
     return { action: 'deny' };
@@ -128,6 +133,9 @@ if (!app.requestSingleInstanceLock()) {
       const file = resolveAppPath(APP_DIR, request.url);
       if (file === null) return new Response('Not found', { status: 404 });
       try {
+        // Only regular files are served; a directory answers 404, not a listing.
+        const info = await fs.stat(file);
+        if (!info.isFile()) return new Response('Not found', { status: 404 });
         return await net.fetch(pathToFileURL(file).toString());
       } catch {
         return new Response('Not found', { status: 404 });

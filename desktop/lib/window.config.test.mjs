@@ -62,12 +62,17 @@ describe('main.cjs: custom protocol (design, R2.1)', () => {
     expect(main).toMatch(/resolveAppPath\(APP_DIR,\s*request\.url\)/);
     expect(main).toMatch(/if \(file === null\) return new Response\('Not found',\s*\{\s*status:\s*404\s*\}\)/);
     expect(main).toMatch(/net\.fetch\(pathToFileURL\(file\)/);
+    expect(main).toMatch(/fs\.stat\(file\)/);
+    expect(main).toMatch(/if \(!info\.isFile\(\)\) return new Response\('Not found',\s*\{\s*status:\s*404\s*\}\)/);
   });
 });
 
 describe('main.cjs: navigation, windows, permissions (R2.3, R2.4)', () => {
-  it('blocks navigation away from the app', () => {
-    expect(main).toMatch(/on\('will-navigate',\s*\(event,\s*legacyUrl\)\s*=>\s*\{[^}]*if \(!isAppUrl\(target\)\) event\.preventDefault\(\)/);
+  it('blocks navigation away from the app, in any frame and on redirects, with one handler', () => {
+    expect(main).toMatch(/blockForeignNavigation\s*=\s*\(event,\s*legacyUrl\)\s*=>\s*\{[^}]*if \(!isAppUrl\(target\)\) event\.preventDefault\(\)/);
+    for (const name of ['will-navigate', 'will-redirect', 'will-frame-navigate']) {
+      expect(main, name).toContain(`webContents.on('${name}', blockForeignNavigation)`);
+    }
   });
 
   it('denies every new window and opens only http and https links externally', () => {
@@ -145,7 +150,10 @@ describe('index.desktop.html: content security policy (R2.5)', () => {
     expect(directive('img-src')).toBe("img-src 'self' data:");
     expect(directive('media-src')).toBe("media-src 'self' data: blob:");
     expect(directive('connect-src')).toBe("connect-src 'self' data: blob:");
-    expect(csp.split(';').length).toBe(6);
+    expect(directive('base-uri')).toBe("base-uri 'none'");
+    expect(directive('form-action')).toBe("form-action 'none'");
+    expect(directive('object-src')).toBe("object-src 'none'");
+    expect(csp.split(';').length).toBe(9);
   });
 
   it('allows no unsafe-eval, no remote host and no inline script', () => {

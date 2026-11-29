@@ -13,7 +13,20 @@ const realRequire = createRequire(mainPath);
 
 const APP_PAGE = 'app://companion/index.desktop.html';
 
-function createWorld({ lock = true, names = ['a'], fetchFails = false, openFails = false, readDelay = false } = {}) {
+const appFile = (...parts) => path.join(desktopDir, 'app', ...parts);
+const DEFAULT_FILES = [appFile('index.desktop.html'), appFile('assets', 'desktop-abc.js'), appFile('missing.js')];
+const DEFAULT_DIRS = [appFile('assets'), appFile('empty')];
+
+function createWorld({
+  lock = true,
+  names = ['a'],
+  fetchFails = false,
+  openFails = false,
+  readDelay = false,
+  files = DEFAULT_FILES,
+  dirs = DEFAULT_DIRS,
+  statFails = false,
+} = {}) {
   const world = {
     windows: [],
     appHandlers: {},
@@ -27,6 +40,7 @@ function createWorld({ lock = true, names = ['a'], fetchFails = false, openFails
     opened: [],
     quitCalls: 0,
     reads: 0,
+    statted: [],
     readResolvers: [],
     order: [],
     names,
@@ -77,19 +91,28 @@ function createWorld({ lock = true, names = ['a'], fetchFails = false, openFails
       this.loaded.push(url);
     }
     hide() {
+      this.assertAlive();
       this.visible = false;
     }
     show() {
+      this.assertAlive();
       this.visible = true;
     }
     focus() {
+      this.assertAlive();
       this.focused = true;
     }
+    // Like Electron, every method of a destroyed window throws.
     isMinimized() {
+      this.assertAlive();
       return this.minimized;
     }
     restore() {
+      this.assertAlive();
       this.minimized = false;
+    }
+    assertAlive() {
+      if (this.destroyed) throw new Error('Object has been destroyed');
     }
     isDestroyed() {
       return this.destroyed;
@@ -161,8 +184,19 @@ function createWorld({ lock = true, names = ['a'], fetchFails = false, openFails
     }),
   };
 
+  const fakeFs = {
+    stat: async (file) => {
+      world.statted.push(file);
+      if (statFails) throw new Error('EIO');
+      const isFile = files.includes(file);
+      if (!isFile && !dirs.includes(file)) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+      return { isFile: () => isFile, isDirectory: () => !isFile };
+    },
+  };
+
   const fakeRequire = (id) => {
     if (id === 'electron') return electron;
+    if (id === 'node:fs/promises') return fakeFs;
     if (id === './lib/source.cjs') return fakeSource;
     return realRequire(id);
   };
@@ -214,10 +248,12 @@ describe('main.cjs behaviour: start (R2.1, R2.2)', () => {
   });
 });
 
-describe('main.cjs behaviour: navigation (R2.3)', () => {
+const NAVIGATION_EVENTS = ['will-navigate', 'will-redirect', 'will-frame-navigate'];
+
+describe.each(NAVIGATION_EVENTS)('main.cjs behaviour: %s (R2.3)', (eventName) => {
   const navigate = (world, url, legacy) => {
     const event = { url, preventDefault: vi.fn() };
-    win(world).webContents.handlers['will-navigate'](event, legacy);
+    win(world).webContents.handlers[eventName](event, legacy);
     return event.preventDefault.mock.calls.length === 1;
   };
 
@@ -261,6 +297,16 @@ describe('main.cjs behaviour: navigation (R2.3)', () => {
     expect(navigate(world, undefined, 'https://example.com/')).toBe(true);
     expect(navigate(world, 'https://example.com/', APP_PAGE)).toBe(true);
     expect(navigate(world, '', APP_PAGE)).toBe(true);
+  });
+});
+
+describe('main.cjs behaviour: navigation handlers exist (R2.3)', () => {
+  it('will-navigate, will-redirect and will-frame-navigate share one blocking handler', async () => {
+    const world = await boot();
+    const { handlers } = win(world).webContents;
+    expect(Object.keys(handlers).sort()).toEqual(['will-frame-navigate', 'will-navigate', 'will-redirect']);
+    expect(handlers['will-redirect']).toBe(handlers['will-navigate']);
+    expect(handlers['will-frame-navigate']).toBe(handlers['will-navigate']);
   });
 });
 
@@ -358,6 +404,12 @@ describe('main.cjs behaviour: close, quit, second launch (R2.7)', () => {
     old.webContents.sent.length = 0;
     await vi.advanceTimersByTimeAsync(5000);
     expect(old.webContents.sent).toEqual([]);
+  });
+
+  it('a second launch does not touch a destroyed window that is still referenced', async () => {
+    const world = await boot();
+    win(world).destroyed = true;
+    expect(() => world.appHandlers['second-instance']()).not.toThrow();
   });
 
   it('a failed single instance lock quits and creates nothing', async () => {
@@ -473,7 +525,7 @@ describe('main.cjs behaviour: polling and the processes channel (R4.1, R3.2)', (
 
 describe('main.cjs behaviour: the app protocol (design)', () => {
   const handle = async (world, url) => world.protocolHandlers.app({ url });
-  const fileUrl = (...parts) => pathToFileURL(path.join(desktopDir, 'app', ...parts)).toString();
+  const fileUrl = (...parts) => pathToFileURL(appFile(...parts)).toString();
 
   it('serves files inside desktop/app through net.fetch', async () => {
     const world = await boot();
@@ -502,6 +554,32 @@ describe('main.cjs behaviour: the app protocol (design)', () => {
       const response = await handle(world, url);
       expect(response.status, url).toBe(404);
     }
+    expect(world.fetched).toEqual([]);
+    expect(world.statted).toEqual([]);
+  });
+
+  it('answers 404 for a directory, with and without a trailing slash, and never fetches it', async () => {
+    const world = await boot();
+    for (const url of ['app://companion/assets', 'app://companion/assets/', 'app://companion/empty', 'app://companion/empty/']) {
+      const response = await handle(world, url);
+      expect(response.status, url).toBe(404);
+    }
+    expect(world.statted.length).toBe(4);
+    expect(world.fetched).toEqual([]);
+  });
+
+  it('answers 404 for a file that does not exist, and never fetches it', async () => {
+    const world = await boot();
+    const response = await handle(world, 'app://companion/nope.js');
+    expect(response.status).toBe(404);
+    expect(world.statted).toEqual([appFile('nope.js')]);
+    expect(world.fetched).toEqual([]);
+  });
+
+  it('answers 404 when the file cannot be inspected', async () => {
+    const world = await boot({ statFails: true });
+    const response = await handle(world, 'app://companion/assets/desktop-abc.js');
+    expect(response.status).toBe(404);
     expect(world.fetched).toEqual([]);
   });
 
