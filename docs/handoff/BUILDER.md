@@ -17,7 +17,7 @@ docs/handoff/decisions.md. You work only on branch electron.
    output (exit lines, test count, git diff --stat, git status).
 6. Commit on electron, push electron, then write docs/handoff/NN-report.md. The
    report has: what changed (files), the raw evidence, requirement-to-test table for
-   the task, decisions you made, open questions, credits used so far, and for a STOP
+   the task, decisions you made, open questions, and for a STOP
    step the exact commands for the user. Commit and push the report. Then stop.
 7. You may commit and push electron. You never push, tag, merge or rebase main.
    You never tick tasks.

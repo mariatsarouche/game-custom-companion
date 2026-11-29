@@ -12,23 +12,14 @@ with the date.
 - D2. The verdict is a file written by the verifier agent (.kiro/agents/electron-verifier.md).
 - D3. showWindow() is pre-approved as a fallback (see the design table).
 - D4. All scripts live in desktop/package.json; the root package.json is not changed.
-- D5. Credit stop at 400 credits used on this branch. Two REDOs on one task also stop.
+- D5. Two REDOs on one task stop. (The credit stop at 400 credits was withdrawn on 2026-11-29: credits are
+  not tracked any more.)
 - D6. Folder names: desktop/ and src/adapters/desktop/ (structure.md said electron/;
   a note was added there).
 - D7. Scope exception: an unpacked app first, then an optional .deb (scope.md said
   installable .deb is out of scope; the .deb stays optional, one hour).
 - D8. Schedule: scope.md says freeze Dec 2 and the .deb gate Dec 1. The Electron
   work freezes Tuesday night, Dec 1; later fixes are bug fixes only.
-
-## Credits log
-
-| Point | Credits used (total) |
-|---|---|
-| Before Task 1 | |
-| After Task 1 | |
-| After Task 2 | |
-| After Task 3 | |
-| After Task 4 | |
 
 ## User answers
 
@@ -54,3 +45,12 @@ Recorded 2026-11-29, newest last.
 - D14 (2026-11-29). Pre-approved by the user: if step 3d check 5 fails (Ctrl+Q does not quit), the
   builder adds a minimal application menu with a quit item, accelerator CommandOrControl+Q, without
   asking.
+- D15 (2026-11-29). Answers after verdict 03c: the "audit items" are the independent audit in
+  docs/handoff/audit-01.md (written at aa3373a, committed unchanged). The original verdict 01
+  (8afe5bf) is kept as docs/handoff/01-verdict-original.md next to the current file. design.md
+  is updated to the nine CSP directives (D13), with the navigation and directory-404 changes of
+  D13. Credit tracking is withdrawn: no credits line in reports or verdicts, the credit stop
+  is deleted from electron-branch.md, design.md, VERIFIER.md (rule 10 now covers raw verify
+  output) and BUILDER.md, and the credits log is deleted (D5 keeps the two-REDO stop). The
+  verifier prompt requires the rules 10 to 16 of docs/handoff/VERIFIER.md. preload.cjs does not
+  expose showWindow (confirmed by grep); it may exist only after manual step C fails.

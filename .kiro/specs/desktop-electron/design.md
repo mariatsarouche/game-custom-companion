@@ -55,7 +55,8 @@ Root additions:
 - Register a privileged scheme app (standard, secure, supportFetchAPI) before the
   app is ready. After ready, protocol.handle('app', ...) maps app://companion/<path>
   to a file inside desktop/app/ with net.fetch(pathToFileURL(...)). Any path that
-  resolves outside desktop/app/ gets a 404.
+  resolves outside desktop/app/, and any path that is not a regular file (a directory,
+  a missing file), gets a 404 (D13).
 - Create one BrowserWindow, 1280 by 800, loading app://companion/index.desktop.html.
   Options: contextIsolation true, nodeIntegration false, sandbox true, the preload
   script, backgroundThrottling false. The dev script adds --no-sandbox; nothing else does.
@@ -63,14 +64,15 @@ Root additions:
   the window is hidden instead of destroyed. The default application menu's Quit
   item and Ctrl+Q set the quitting flag (before-quit). A second launch (single
   instance lock, second-instance event) shows and focuses the hidden window.
-- will-navigate is blocked unless the target is the app origin. The window-open
+- will-navigate, will-redirect and will-frame-navigate are blocked unless the target is
+  the app origin (D13). The window-open
   handler denies every new window and opens http and https links in the default
   browser.
 - The permission handler grants only notifications and denies everything else.
-- A content security policy is set on the page (meta tag in index.desktop.html):
-  default-src self; script-src self; style-src self and inline (React inline
-  styles); img-src self and data; media-src self, data and blob; connect-src self,
-  data and blob.
+- A content security policy is set on the page (meta tag in index.desktop.html), nine
+  directives (D13): default-src self; script-src self; style-src self and inline
+  (React inline styles); img-src self and data; media-src self, data and blob;
+  connect-src self, data and blob; base-uri none; form-action none; object-src none.
 - Polling: every 5 seconds call source.read() and send the names to the window on
   the channel processes. Send the latest list once when the page subscribes.
 
@@ -205,4 +207,4 @@ The builder and verifier may rely on these without asking.
 The full list is in .kiro/steering/electron-branch.md. In short: every manual step,
 a decision not in the table above, a change to a security setting, a dependency or a
 file outside the allowed list, a spec conflict, a failing verify, a mutation that
-passes, two failed REDOs on one task, and the credit limit.
+passes, and two failed REDOs on one task.

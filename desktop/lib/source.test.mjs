@@ -82,6 +82,26 @@ describe('source: /proc', () => {
     expect(names).toEqual(['init', 'wine64-preload', 'wine', 'Foo.exe']);
   });
 
+  it('reads only folders whose whole name is digits, even when other names have comm and cmdline files', async () => {
+    const fs = fakeFs(
+      {
+        '/proc/42/comm': 'real\n',
+        '/proc/7x/comm': 'tail-letter\n',
+        '/proc/7x/cmdline': '/bin/tail-letter\0',
+        '/proc/x7/comm': 'head-letter\n',
+        '/proc/x7/cmdline': '/bin/head-letter\0',
+        '/proc/a1b/comm': 'middle-digit\n',
+        '/proc/1.5/comm': 'dot\n',
+        '/proc/-1/comm': 'minus\n',
+        '/proc/ 3/comm': 'space\n',
+        '/proc/self/comm': 'self\n',
+        '/proc//comm': 'empty-name\n',
+      },
+      { '/proc': ['7x', 'x7', 'a1b', '1.5', '-1', ' 3', 'self', '', '42'] },
+    );
+    expect(await createSource({ env: {}, fs }).read()).toEqual(['real']);
+  });
+
   it('skips a process that vanished (both files fail)', async () => {
     const fs = fakeFs({ '/proc/1/comm': 'a\n', '/proc/1/cmdline': '' }, { '/proc': ['1', '2'] });
     expect(await createSource({ env: {}, fs }).read()).toEqual(['a']);

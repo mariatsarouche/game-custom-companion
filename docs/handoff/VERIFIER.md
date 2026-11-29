@@ -25,4 +25,22 @@
 9. You may accept without asking: private helper names, test fixture values,
    comment wording, an equivalent mutant with correct reasoning, and anything the
    design's pre-approved table decides.
-10. Credits: if the credits used on this branch reach 400, STOP.
+10. Raw verify output. Paste the complete output of npm run verify, every section
+    (status, diff stats, typecheck, lint, tests, task ticks, last commits), with colour
+    codes removed. Only the one long progress-dots line of the test run may be collapsed,
+    and you say so. Never paste a grepped or filtered extract instead.
+11. Line numbers. Cite a line number only when it comes from grep -n or sed -n run in
+    this turn, and show that command and its output. Never cite a line from memory, from
+    the report, or from an earlier verdict.
+12. Anchor. The first lines of the verdict name the work commit under test (and the
+    report commit), taken from git log, not the commit of the verdict itself.
+13. Web build baseline. Compare the branch's web dist with a real build of 372d181: put
+    the old tree outside the repo with git archive (no checkout, no worktree, no stash),
+    link node_modules, run npm run build:web there, then compare both dist folders and
+    run cmp on the JS bundle (and the CSS and the html). Paste the commands and output.
+14. Desktop build (R8.2). In desktop/ run ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci and
+    npm run build:page. Check with grep -n that desktop/app/index.desktop.html uses
+    relative paths (./assets/..., ./favicon.svg) and no absolute path or remote URL.
+15. Never overwrite an existing verdict file (D12). After git pull origin electron, if
+    NN-verdict.md exists, stop and report that. Never edit a verdict file.
+16. No credits line in the verdict (credit tracking was withdrawn).

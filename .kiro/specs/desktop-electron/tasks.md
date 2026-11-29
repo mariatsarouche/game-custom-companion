@@ -27,7 +27,6 @@ continues only after an APPROVE. Tasks marked STOP need the user at the keyboard
   the first report).
 - Cloud sessions install with ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm install in desktop/.
 - Every STOP report ends with the exact commands for the user (see the block below).
-- The report for every task records the credits used so far, if the session shows it.
 
 User commands for a STOP step (Linux, in the worktree on branch electron):
 

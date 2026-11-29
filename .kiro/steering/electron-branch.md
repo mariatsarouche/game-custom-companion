@@ -43,7 +43,6 @@ Any other file needs the user's approval first.
 - A spec conflict, a failing verify that cannot be fixed inside the task, or a
   mutation that passes.
 - Two REDO verdicts on the same task.
-- Credits: when the credits used on this branch reach 400, report and wait.
 - Anything that would touch main.
 
 ## Does not stop the loop
