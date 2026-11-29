@@ -9,7 +9,7 @@ I did not edit 03b-verdict.md, the report or any source. Nothing ran in a real E
 The three approved CSP directives, the two extra navigation events and the directory 404 are in the code, and they are the
 only security-relevant changes. Nothing else was weakened. D14 (Ctrl+Q menu) is not built (no `Menu` use in main.cjs).
 verify and build:web pass (1110 tests). Of 31 mutants run by me, 26 are killed and 5 survive; all 5 are the equivalent
-ones I accepted in 03b. N20, the gap I named in 03b, is now killed. 25 of the 31 mutants are new code or reruns around it; 19 are new mutants of mine.
+ones I accepted in 03b. N20, the gap I named in 03b, is now killed. 6 are reruns from 03b (N20, N22, N23, N31, N32, N33) and 25 are new mutants of mine (V1 to V25) around the new code.
 
 ## 1. Files, root files, untouched files
 
