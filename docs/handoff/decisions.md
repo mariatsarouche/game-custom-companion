@@ -46,3 +46,11 @@ Recorded 2026-11-29, newest last.
   .kiro/agents/electron-verifier.md.
 - D12 (2026-11-29). Never overwrite an existing verdict file. If NN-verdict.md already exists,
   stop and tell the user.
+- D13 (2026-11-29). Approved by the user after verdict 03b: keep desktop/lib/appPath.cjs as its own
+  helper; D10 keeps its wording. Hardening, a security change approved by the user: the CSP gets
+  base-uri 'none', form-action 'none' and object-src 'none' (nine directives; the design listed six);
+  will-redirect and will-frame-navigate are blocked the same way as will-navigate; the app://
+  handler answers 404 for directories.
+- D14 (2026-11-29). Pre-approved by the user: if step 3d check 5 fails (Ctrl+Q does not quit), the
+  builder adds a minimal application menu with a quit item, accelerator CommandOrControl+Q, without
+  asking.
