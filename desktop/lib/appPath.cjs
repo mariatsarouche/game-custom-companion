@@ -17,7 +17,8 @@ function resolveAppPath(appDir, urlString) {
     return null;
   }
   if (url.protocol !== 'app:' || url.host !== 'companion') return null;
-  if (url.username !== '' || url.password !== '' || url.port !== '') return null;
+  // url.host includes a port, so the host check above already rejects one.
+  if (url.username !== '' || url.password !== '') return null;
   let pathname;
   try {
     pathname = decodeURIComponent(url.pathname);

@@ -67,7 +67,7 @@ describe('main.cjs: custom protocol (design, R2.1)', () => {
 
 describe('main.cjs: navigation, windows, permissions (R2.3, R2.4)', () => {
   it('blocks navigation away from the app', () => {
-    expect(main).toMatch(/on\('will-navigate',\s*\(event,\s*url\)\s*=>\s*\{\s*if \(!isAppUrl\(url\)\) event\.preventDefault\(\)/);
+    expect(main).toMatch(/on\('will-navigate',\s*\(event,\s*legacyUrl\)\s*=>\s*\{[^}]*if \(!isAppUrl\(target\)\) event\.preventDefault\(\)/);
   });
 
   it('denies every new window and opens only http and https links externally', () => {
@@ -75,7 +75,7 @@ describe('main.cjs: navigation, windows, permissions (R2.3, R2.4)', () => {
     expect(main).toMatch(/return \{ action: 'deny' \}/);
     expect(main).not.toMatch(/action:\s*'allow'/);
     expect(main).toMatch(/\^https\?:\\\/\\\//);
-    expect(main).toMatch(/shell\.openExternal\(url\)/);
+    expect(main).toMatch(/shell\.openExternal\(url\)\.catch\(\(\) => \{\}\)/);
   });
 
   it('grants only the notifications permission, for both the request and the check handler', () => {

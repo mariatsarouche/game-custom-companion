@@ -49,6 +49,10 @@ describe('resolveAppPath', () => {
     }
     expect(resolveAppPath(ROOT, 'app://companion/%2e%2e%2fsecret')).toBeNull();
     expect(resolveAppPath(ROOT, 'app://companion/assets/..%2f..%2fsecret')).toBeNull();
+    // Encoded slashes survive URL parsing and resolve to the parent folder or to the app folder itself.
+    expect(resolveAppPath(ROOT, 'app://companion/x%2f..%2f..')).toBeNull();
+    expect(resolveAppPath(ROOT, 'app://companion/x%2f..')).toBeNull();
+    expect(resolveAppPath(ROOT, 'app://companion/x%2f..%2f..%2f..')).toBeNull();
     expect(resolveAppPath(ROOT, 'app://companion/%2fetc%2fpasswd')).toBe(inside('etc', 'passwd'));
     expect(resolveAppPath(ROOT, 'app://companion/../../etc/passwd')).toBe(inside('etc', 'passwd'));
   });
@@ -60,6 +64,8 @@ describe('resolveAppPath', () => {
     expect(resolveAppPath(ROOT, 'app://companion.evil/index.desktop.html')).toBeNull();
     expect(resolveAppPath(ROOT, 'app://user@companion/index.desktop.html')).toBeNull();
     expect(resolveAppPath(ROOT, 'app://companion:8080/index.desktop.html')).toBeNull();
+    expect(resolveAppPath(ROOT, 'app://:secret@companion/index.desktop.html')).toBeNull();
+    expect(resolveAppPath(ROOT, 'app://user:secret@companion/index.desktop.html')).toBeNull();
   });
 
   it('rejects invalid input, bad encoding and NUL', () => {

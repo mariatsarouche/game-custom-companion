@@ -63,11 +63,14 @@ function createWindow() {
   });
 
   // Block navigation away from the app and deny every new window (R2.3).
-  mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (!isAppUrl(url)) event.preventDefault();
+  // The target is event.url; the positional url argument is deprecated and only a fallback.
+  // A missing target is not an app URL, so the navigation is blocked.
+  mainWindow.webContents.on('will-navigate', (event, legacyUrl) => {
+    const target = event.url ?? legacyUrl;
+    if (!isAppUrl(target)) event.preventDefault();
   });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url).catch(() => {});
     return { action: 'deny' };
   });
 
