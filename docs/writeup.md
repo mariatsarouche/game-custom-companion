@@ -174,11 +174,7 @@ existed, and it traced the fast-forward bug to one line
 
 ### MCP
 
-I did not use MCP. The app runs entirely in the browser and makes no network
-calls, so there was no outside service for an agent to connect to. What I
-needed from the agent was reading files, editing code and running `git`,
-`npm run verify` and Vitest, which the built-in tools already cover. With a
-month to build, I spent the setup time on skills and a verifier agent instead.
+**Left out on purpose.** Costume Companion runs entirely in the browser with no network calls at runtime. That's a privacy decision, and it also meant there was no outside service for an agent to connect to. Everything I needed from Kiro (reading files, editing code, running `git`, `npm run verify` and Vitest) was covered by its built-in tools. With a month to build, I put the setup time into skills and a verifier agent, which fixed problems I actually hit.
 
 
 ### Property-based testing
