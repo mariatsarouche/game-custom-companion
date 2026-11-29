@@ -10,6 +10,8 @@ export interface StageProps {
   patternUrl?: string;
   /** True during the tier 2 moment. Written as data-moment="shake" on the root. */
   moment?: boolean;
+  /** True when the toasts sit beside the page (the demo). Written as data-inpage-toasts on the root. */
+  inpageToasts?: boolean;
   children: ReactNode;
 }
 
@@ -20,7 +22,7 @@ type StageStyle = CSSProperties & Partial<Record<'--accent' | '--glow' | '--ghos
  * three blobs, pattern, scrim, vignette, content. It writes only --accent, --glow and --ghost-scale.
  * The pattern image goes inline on its own layer; the vignette, pattern and scrim strengths are fixed tokens.
  */
-export function Stage({ tier, accent, patternUrl, moment, children }: StageProps) {
+export function Stage({ tier, accent, patternUrl, moment, inpageToasts, children }: StageProps) {
   const atmosphere = tierAtmosphere(tier);
   const style: StageStyle = {
     '--glow': String(atmosphere.glow),
@@ -28,7 +30,7 @@ export function Stage({ tier, accent, patternUrl, moment, children }: StageProps
   };
   if (accent !== undefined) style['--accent'] = accent;
   return (
-    <div className="stage" data-tier={tier} data-moment={moment === true ? 'shake' : undefined} style={style}>
+    <div className="stage" data-tier={tier} data-moment={moment === true ? 'shake' : undefined} data-inpage-toasts={inpageToasts === true ? '' : undefined} style={style}>
       <div className="stage-blob stage-blob-1" aria-hidden="true" />
       <div className="stage-blob stage-blob-2" aria-hidden="true" />
       <div className="stage-blob stage-blob-3" aria-hidden="true" />

@@ -121,14 +121,22 @@ used in this spec.
 - GlassCard: details and summary. Props { title, defaultOpen, children }. The open
   attribute is set once from defaultOpen, so React never resets the user's choice.
   Without backdrop-filter support the card falls back to var(--card-fill-solid) with no blur.
-- Layout: a masonry made with CSS columns (`columns: 3 340px`, `column-gap: var(--gap)`) in
-  a container of width 100%, at most 1480 px, centred. The cards keep their DOM order: room,
-  companion, costume, library, goals, notifications, demo. Each card has `break-inside: avoid`
-  and `margin-bottom: var(--gap)`. Below 700 px it is one column. The room card is about
-  200 px tall at least, with the ghost centred in it, 140 px wide from 700 px and 160 px
-  below. The gap token is 24 px. A costume choice is a fixed 120 px wide button with the pack
-  name.
-- RoomCard: a transparent glass card with the ghost centred. No gradient and
+- Layout: `.page-grid` is a flex row (gap var(--gap), align-items flex-start) of three
+  `.page-col` columns (flex 1 1 0, a flex column with the same gap), in a container of width
+  100%, at most 1480 px, centred. Column 1: room, companion, costume. Column 2: library,
+  goals. Column 3: notifications, demo. The cards keep their DOM order. Below 900 px
+  `.page-grid` is a block and `.page-col` is `display: contents`, so it is one column in the
+  same order (the cards keep a bottom margin there). The room card is at least 400 px tall,
+  with the ghost centred in it, 180 px wide from 700 px and 160 px below. The gap token is
+  24 px. A costume choice is a fixed 120 px wide button with the pack name.
+- Toasts: below 900 px the host is fixed at the bottom right. From 900 px it is fixed at the
+  top right (top and right var(--gap), 340 px wide, column-reverse, justify flex-end), so the
+  newest toast is on top; ToastHost still renders in store order. Stage takes `inpageToasts`
+  and writes data-inpage-toasts on the root; App sets it when demoControls is true. From
+  1100 px and only then, `.stage-content` is left aligned (margin-left var(--gap),
+  margin-right var(--toast-space), max-width none, width auto). --toast-space is 360 px in
+  tokens.css.
+- RoomCard: a transparent glass card, at least 400 px tall, with the ghost centred. No gradient and
   no room picture.
 - CompanionCard: today as the large number, week, continuous or "idle", tier name, badge.
   Idle means the snapshot has no open session.

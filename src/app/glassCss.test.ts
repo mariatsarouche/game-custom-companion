@@ -113,19 +113,26 @@ describe('glass.css stage, grid and ghost', () => {
     expect(new Set(order).size, 'z-indexes are distinct').toBe(5);
   });
 
-  it('page is a masonry of up to 3 columns of 340px in card order, one column below 700px, with unbreakable cards', () => {
+  it('page is three flex columns from 900px in card order, one column below, with the container and costume choice sizes', () => {
     const css = glassCss();
-    const base = rule(css, '.page-grid');
-    expect(declared(base, 'columns'), 'columns').toBe('3 340px');
-    expect(declared(base, 'column-gap'), 'column gap').toBe('var(--gap)');
-    expect(base, 'no grid areas').not.toContain('grid-template');
-    expect(css, 'no area placement rules').not.toMatch(/\.area-/);
-    expect(css, 'no grid-template-areas anywhere').not.toContain('grid-template-areas');
-    const narrow = rule(css, '.page-grid', '@media\\s*\\(max-width:\\s*699px\\)\\s*\\{');
-    expect(declared(narrow, 'columns'), 'one column below 700px').toBe('1');
-    const card = rule(css, '.glass-card');
-    expect(declared(card, 'break-inside'), 'card does not split').toBe('avoid');
-    expect(declared(card, 'margin-bottom'), 'card spacing').toBe('var(--gap)');
+    const grid = rule(css, '.page-grid');
+    expect(declared(grid, 'display'), 'grid display').toBe('flex');
+    expect(declared(grid, 'gap'), 'grid gap').toBe('var(--gap)');
+    expect(declared(grid, 'align-items'), 'grid align').toBe('flex-start');
+    const col = rule(css, '.page-col');
+    expect(declared(col, 'flex'), 'column flex').toBe('1 1 0');
+    expect(declared(col, 'min-width'), 'column can shrink').toBe('0');
+    expect(declared(col, 'display'), 'column display').toBe('flex');
+    expect(declared(col, 'flex-direction'), 'column direction').toBe('column');
+    expect(declared(col, 'gap'), 'column gap').toBe('var(--gap)');
+    expect(css, 'no CSS columns').not.toMatch(/(?:^|[\s;{])columns\s*:/);
+    expect(css, 'no break-inside').not.toContain('break-inside');
+    expect(css, 'no grid areas').not.toContain('grid-template-areas');
+    expect(declared(blockBody(css, /\.glass-card\s*\{/) ?? '', 'margin-bottom'), 'no card margin on desktop').toBeNull();
+    const below = '@media\\s*\\(max-width:\\s*899px\\)\\s*\\{';
+    expect(declared(rule(css, '.page-grid', below), 'display'), 'block below 900px').toBe('block');
+    expect(declared(rule(css, '.page-col', below), 'display'), 'contents below 900px').toBe('contents');
+    expect(declared(rule(css, '.glass-card', below), 'margin-bottom'), 'card spacing below 900px').toBe('var(--gap)');
     const content = rule(css, '.stage-content');
     expect(declared(content, 'width'), 'container width').toBe('100%');
     expect(declared(content, 'max-width'), 'container max width').toBe('1480px');
@@ -133,10 +140,10 @@ describe('glass.css stage, grid and ghost', () => {
     expect(declared(content, 'padding'), 'container padding').toBe('var(--pad)');
     expect(declared(rule(css, '.costume-choice'), 'width'), 'costume choice width').toBe('120px');
   });
-  it('ghost is 160px wide, 140px from 700px, eyes scale from the centre, fills use important, buttons use tokens', () => {
+  it('ghost is 160px wide, 180px from 700px, eyes scale from the centre, fills use important, buttons use tokens', () => {
     const css = glassCss();
     expect(declared(rule(css, '.ghost'), 'width'), 'narrow ghost').toBe('160px');
-    expect(declared(rule(css, '.ghost', '@media\\s*\\(min-width:\\s*700px\\)\\s*\\{'), 'width'), 'wide ghost').toBe('140px');
+    expect(declared(rule(css, '.ghost', '@media\\s*\\(min-width:\\s*700px\\)\\s*\\{'), 'width'), 'wide ghost').toBe('180px');
     const eyes = rule(css, '.eye-left,\n.eye-right');
     expect(declared(eyes, 'transform'), 'eye transform').toBe('scale(var(--eye-sx), var(--eye-sy))');
     expect(declared(eyes, 'transform-box'), 'transform-box').toBe('fill-box');
@@ -266,7 +273,7 @@ describe('glass.css room', () => {
     expect(room, 'no gradient in .room').not.toContain('gradient');
     expect(room, 'no url( in .room').not.toContain('url(');
     expect(css, 'no .room::before rule').not.toMatch(/\.room::before/);
-    expect(declared(room, 'min-height'), 'min-height stays').toBe('200px');
+    expect(declared(room, 'min-height'), 'min-height stays').toBe('400px');
     expect(declared(room, 'padding'), 'padding stays').toBe('var(--pad)');
     expect(declared(room, 'border-radius'), 'border-radius stays').toBe('var(--radius)');
   });
@@ -299,12 +306,26 @@ describe('glass.css toast', () => {
       expect(rule(css, selector), `${selector} does not use the page accent`).not.toContain('var(--accent)');
     }
   });
-  it('toast host stacks in issue order and head-crop ghosts do not scale', () => {
+  it('toast host stacks bottom to top below 900px, newest on top from 900px, and leaves room beside the demo page; head-crop ghosts do not scale', () => {
     const css = glassCss();
     const host = rule(css, '.toast-host');
     expect(declared(host, 'position'), 'host position').toBe('fixed');
     expect(declared(host, 'display'), 'host display').toBe('flex');
-    expect(declared(host, 'flex-direction'), 'host direction').toBe('column');
+    expect(declared(host, 'flex-direction'), 'host direction below 900px').toBe('column');
+    expect(declared(host, 'bottom'), 'host bottom below 900px').toBe('var(--pad)');
+    const wide = rule(css, '.toast-host', '@media\\s*\\(min-width:\\s*900px\\)\\s*\\{');
+    expect(declared(wide, 'top'), 'host top from 900px').toBe('var(--gap)');
+    expect(declared(wide, 'right'), 'host right from 900px').toBe('var(--gap)');
+    expect(declared(wide, 'bottom'), 'host bottom from 900px').toBe('auto');
+    expect(declared(wide, 'width'), 'host width from 900px').toBe('340px');
+    expect(declared(wide, 'flex-direction'), 'newest on top from 900px').toBe('column-reverse');
+    expect(declared(wide, 'justify-content'), 'host justify from 900px').toBe('flex-end');
+    expect(declared(wide, 'gap'), 'host gap from 900px').toBe('var(--gap)');
+    const inpage = rule(css, '.stage[data-inpage-toasts] .stage-content', '@media\\s*\\(min-width:\\s*1100px\\)\\s*\\{');
+    expect(declared(inpage, 'margin-left'), 'left margin').toBe('var(--gap)');
+    expect(declared(inpage, 'margin-right'), 'room for toasts').toBe('var(--toast-space)');
+    expect(declared(inpage, 'max-width'), 'no max width').toBe('none');
+    expect(declared(inpage, 'width'), 'width follows the margins').toBe('auto');
     expect(declared(rule(css, ".ghost[data-crop='head']"), 'transform'), 'head crop transform').toBe('none');
     expect(declared(rule(css, '.toast-avatar'), 'width'), 'avatar width').toMatch(/^\d+px$/);
   });

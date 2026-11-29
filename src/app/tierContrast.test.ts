@@ -112,6 +112,7 @@ describe('tokens and page contrast', () => {
       '--vignette': '0.55',
       '--pattern': '0.05',
       '--scrim': '0.40',
+      '--toast-space': '360px',
     };
     const actual = tokens();
     expect(actual.size, 'token count').toBe(Object.keys(expected).length);

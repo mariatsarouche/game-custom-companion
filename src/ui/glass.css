@@ -6,8 +6,6 @@
   box-shadow: var(--shadow);
   backdrop-filter: blur(var(--blur));
   -webkit-backdrop-filter: blur(var(--blur));
-  break-inside: avoid;
-  margin-bottom: var(--gap);
 }
 
 .glass-card > summary {
@@ -91,14 +89,28 @@
   padding: var(--pad);
 }
 
-/* Masonry: up to 3 columns of at least 340 px, cards in DOM order, one column below 700 px. */
+/* Three fixed columns from 900 px (room, companion, costume | library, goals | notifications, demo). One column below. */
 .page-grid {
-  columns: 3 340px;
-  column-gap: var(--gap);
+  display: flex;
+  gap: var(--gap);
+  align-items: flex-start;
 }
-@media (max-width: 699px) {
+.page-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+@media (max-width: 899px) {
   .page-grid {
-    columns: 1;
+    display: block;
+  }
+  .page-col {
+    display: contents;
+  }
+  .glass-card {
+    margin-bottom: var(--gap);
   }
 }
 /* Room card: a transparent glass card with the ghost standing at the top left. */
@@ -107,7 +119,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 200px;
+  min-height: 400px;
   padding: var(--pad);
   border-radius: var(--radius);
   overflow: hidden;
@@ -116,7 +128,7 @@
   position: relative;
 }
 
-/* Ghost: two stacked svgs in one grid cell. 160 px wide, 140 px from 700 px. */
+/* Ghost: two stacked svgs in one grid cell. 160 px wide, 180 px from 700 px. */
 .ghost {
   display: grid;
   width: 160px;
@@ -169,7 +181,7 @@
 
 @media (min-width: 700px) {
   .ghost {
-    width: 140px;
+    width: 180px;
   }
 }
 
@@ -326,6 +338,27 @@
 }
 .ghost[data-crop='head'] {
   transform: none;
+}
+/* Toasts from 900 px: a column at the top right, newest on top. Below 900 px they stay at the bottom right. */
+@media (min-width: 900px) {
+  .toast-host {
+    top: var(--gap);
+    right: var(--gap);
+    bottom: auto;
+    width: 340px;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: var(--gap);
+  }
+}
+/* With the toasts beside the page (the demo), leave room for them on the right. */
+@media (min-width: 1100px) {
+  .stage[data-inpage-toasts] .stage-content {
+    width: auto;
+    max-width: none;
+    margin-left: var(--gap);
+    margin-right: var(--toast-space);
+  }
 }
 /* Motion: only for visitors who have not asked for less. Without it nothing moves. This block stays last in the file. */
 @media (prefers-reduced-motion: no-preference) {

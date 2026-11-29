@@ -39,11 +39,10 @@ listed in a task) or manual (a step on the running page, listed as a task).
 1. THE SYSTEM SHALL show one page at / and /index.web.html, with no router and no extra URLs.
 2. THE SYSTEM SHALL call the product "Costume Companion" in the page heading, the tab title
    of index.web.html and index.desktop.html, and the README title.
-3. THE SYSTEM SHALL lay out the cards as a masonry of up to 3 columns of at least 340 px
-   (CSS columns, in a container at most 1480 px wide), in the order: the room card with the
-   ghost at the top left, then Companion, Costume, Library, Goals, Notifications and Demo
-   controls. A card is never split across columns, and a collapsed card is only as tall as
-   its summary.
+3. THE SYSTEM SHALL lay out the cards, from 900 px, in three fixed columns of equal width
+   (flex, in a container at most 1480 px wide): the room card with the ghost, Companion and
+   Costume; then Library and Goals; then Notifications and Demo controls. A collapsed card
+   is only as tall as its summary.
 4. WHEN the viewport is narrower than 900 px THE SYSTEM SHALL stack the cards in one column,
    with the room card first, and SHALL NOT scroll sideways at 360 px or 1366 px wide.
 5. THE SYSTEM SHALL use a small version of the ghost as the favicon.
@@ -95,8 +94,8 @@ as #add are not scanned or are accepted false positives); manual (looks the same
 3. WHEN the active pack has an accessory THE SYSTEM SHALL draw it inline over the ghost in
    the same viewBox. WHEN it has none THE SYSTEM SHALL show the plain ghost.
 4. (Removed: the accessory is a hat only, with no flame groups.)
-5. THE SYSTEM SHALL draw the ghost about 140 px wide from 700 px and 160 px below it, centred
-   in the room card.
+5. THE SYSTEM SHALL draw the ghost about 180 px wide from 700 px and 160 px below it, centred
+   in the room card. The room card is at least 400 px tall.
 
 **Check:** auto (the eye map); manual (the three tiers side by side).
 
@@ -188,7 +187,11 @@ still chosen).
    css file holds a raw colour for it. The toast shows the presentation tier (already
    capped by the modifier through effectiveTier).
    The toast is where the tiers look different; the page palette does not change.
-2. THE SYSTEM SHALL stack several toasts in issue order, with role status and aria-live polite on the toast host.
+2. THE SYSTEM SHALL stack several toasts in issue order, with role status and aria-live
+   polite on the toast host. From 900 px the host is fixed at the top right, 340 px wide,
+   with the newest toast on top (column-reverse); below 900 px it stays at the bottom right.
+   On the web demo, from 1100 px, the page content leaves --toast-space (360 px) free on the
+   right so the toasts do not cover the cards.
 3. WHEN the presentation tier falls after a break THE SYSTEM SHALL remove the reminder toasts
    of a higher tier, chosen by a pure staleToastIds function.
 4. THE SYSTEM SHALL NOT animate the toast under prefers-reduced-motion.
