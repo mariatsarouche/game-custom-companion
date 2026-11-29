@@ -66,6 +66,11 @@ describe('parseProcesses', () => {
     expect(names).toEqual(['x']);
   });
 
+  it('ignores arguments that end in exe without a dot', () => {
+    const names = parseProcesses([{ comm: 'x', cmdline: nul('/bin/x', '/opt/game/runexe', 'foo-exe', 'EXE', 'a_exe') }]);
+    expect(names).toEqual(['x']);
+  });
+
   it('keeps a long game name that comm cut to 15 characters', () => {
     const full = '/games/LongGameNameThatIsCut/LongGameNameThatIsCut.exe';
     const names = parseProcesses([{ comm: 'LongGameNameTha', cmdline: nul('wine', full) }]);
