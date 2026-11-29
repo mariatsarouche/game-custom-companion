@@ -1,0 +1,18 @@
+{
+  "name": "costume-companion-desktop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Costume Companion desktop app (Electron)",
+  "author": "Costume Companion",
+  "main": "main.cjs",
+  "scripts": {
+    "build:page": "cd .. && vite build --mode desktop",
+    "start": "electron .",
+    "dev": "electron . --no-sandbox",
+    "dist": "electron-builder --linux deb"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  }
+}
