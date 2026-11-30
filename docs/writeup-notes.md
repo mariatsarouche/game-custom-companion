@@ -71,3 +71,13 @@
   of the card and the web demo leaves 360 px free for toasts, so the columns are about 300 px.
   Labels are now "Process name" and "(min)", and the label column is max-content, so a label
   can never wrap. The "Add game" and goals forms keep full-width fields. Requirement: R7.2, R9.1.
+- D-20 (Scare level card). Expected: the Mild/Intense control is its own small glass card
+  "Scare level" in column 3 under Notifications (single column: after Notifications, before
+  Demo controls); the Wardrobe keeps only the character packs. Actual: the control sat inside
+  the Wardrobe and moved below the pack list when the card was narrow. Cards that blur: 7 to 8
+  (R2.4). The card is exported from CostumeCard.tsx (no new file) so both cards share one
+  applyChange. Requirement: R8.2, R8.6, R2.4.
+- D-21 (footer). Expected: the web demo ends with one plain centred line, "Made with Kiro for
+  Kiroween 2026 · Source on GitHub · MIT licence", linking to the repository; no footer on the
+  desktop app. Actual: the page ended after the last card. Gated on
+  platform.capabilities.demoControls, like the other web-only features. Requirement: R1.6.

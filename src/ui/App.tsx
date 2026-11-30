@@ -5,7 +5,7 @@ import type { Tier } from '../core/types';
 import type { Platform } from '../ports/Platform';
 import type { Scheduler } from '../ports/Scheduler';
 import { CompanionCard } from './cards/CompanionCard';
-import { CostumeCard } from './cards/CostumeCard';
+import { CostumeCard, ScareLevelCard } from './cards/CostumeCard';
 import { DemoCard } from './cards/DemoCard';
 import { GoalsCard } from './cards/GoalsCard';
 import { LibraryCard } from './cards/LibraryCard';
@@ -87,6 +87,9 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
             <div className="area-notifications">
               <NotificationsCard snapshot={snapshot} shell={shell} />
             </div>
+            <div className="area-scare">
+              <ScareLevelCard snapshot={snapshot} shell={shell} characters={characters} modifiers={modifiers} />
+            </div>
             {demo !== undefined && (
               <div className="area-demo">
                 <DemoCard snapshot={snapshot} shell={shell} demo={demo} log={log} scheduler={scheduler} />
@@ -96,6 +99,15 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
         </div>
         <ToastHost shell={shell} store={toasts} lookFor={theme.lookFor} accessorySvg={accessorySvg} />
       </main>
+      {platform.capabilities.demoControls && (
+        <footer className="page-footer">
+          Made with Kiro for Kiroween 2026 ·{' '}
+          <a href="https://github.com/mariatsarouche/game-custom-companion" target="_blank" rel="noopener noreferrer">
+            Source on GitHub
+          </a>{' '}
+          · MIT licence
+        </footer>
+      )}
     </Stage>
   );
 }

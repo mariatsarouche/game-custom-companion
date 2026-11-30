@@ -308,19 +308,70 @@ describe('glass.css game rows and forms', () => {
     expect(declared(action, 'justify-self'), 'button on the right').toBe('end');
   });
 });
-describe('glass.css wardrobe layout', () => {
-  it('wardrobe lists packs vertically on the left and puts the modifier control top right or below, right-aligned', () => {
+const appSource = Object.values(import.meta.glob<string>('../ui/App.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+const costumeSource = Object.values(import.meta.glob<string>('../ui/cards/CostumeCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+describe('wardrobe and scare level cards', () => {
+  it('wardrobe lists the packs as a vertical list and the segment control is no longer pushed to a side', () => {
     const css = glassCss();
-    const layout = rule(css, '.costume-layout');
-    expect(declared(layout, 'display'), 'layout display').toBe('flex');
-    expect(declared(layout, 'flex-wrap'), 'control drops below when narrow').toBe('wrap');
-    expect(declared(layout, 'justify-content'), 'packs left, control right').toBe('space-between');
-    expect(declared(layout, 'align-items'), 'top aligned').toBe('flex-start');
     const packs = rule(css, '.costume-grid');
     expect(declared(packs, 'display'), 'packs display').toBe('flex');
     expect(declared(packs, 'flex-direction'), 'packs are a vertical list').toBe('column');
-    expect(declared(rule(css, '.costume-segments'), 'margin-left'), 'control stays on the right').toBe('auto');
+    expect(css, 'no wardrobe side-by-side layout left').not.toContain('.costume-layout');
+    expect(declared(rule(css, '.costume-segments'), 'margin-left'), 'control sits at the start of its own card').toBeNull();
     expect(rule(css, ".costume-choice[aria-pressed='true']"), 'chosen ring, not an outline').not.toMatch(/outline/);
+  });
+  it('the Mild and Intense control lives in its own Scare level card, not in the Wardrobe', () => {
+    const [wardrobe = '', scare = ''] = costumeSource.split('export function ScareLevelCard');
+    expect(wardrobe, 'wardrobe title').toContain('title="Wardrobe"');
+    expect(wardrobe, 'no segment control in the wardrobe').not.toContain('costume-segment');
+    expect(scare, 'scare level title').toContain('title="Scare level"');
+    expect(scare, 'segment control in the scare card').toContain('className="costume-segments"');
+    expect(scare, 'the segments apply a modifier change').toContain("applyChange(props, 'modifier', choice.id)");
+    expect(wardrobe, 'the packs apply a character change').toContain("applyChange(props, 'character', choice.id)");
+  });
+  it('cards are in the layout order, the scare level sits under Notifications, and there are eight glass cards', () => {
+    const areas = [...appSource.matchAll(/className="area-([a-z]+)"/g)].map((m) => m[1]);
+    expect(areas, 'DOM order is the single-column order').toStrictEqual([
+      'room',
+      'companion',
+      'library',
+      'goals',
+      'costume',
+      'notifications',
+      'scare',
+      'demo',
+    ]);
+    const columns = appSource.split('className="page-col"').slice(1).map((chunk) => [...chunk.matchAll(/className="area-([a-z]+)"/g)].map((m) => m[1]));
+    expect(columns.length, 'three columns').toBe(3);
+    expect(columns[2], 'column 3: Notifications, Scare level, Demo controls').toStrictEqual(['notifications', 'scare', 'demo']);
+    const cardFiles = Object.values(import.meta.glob<string>('../ui/**/*.tsx', { query: '?raw', import: 'default', eager: true }));
+    const cards = cardFiles.reduce((sum, source) => sum + (source.match(/<GlassCard\b/g) ?? []).length, 0);
+    expect(cards, 'the blurred cards: at most eight').toBe(8);
+  });
+});
+describe('page footer', () => {
+  it('the footer is plain, centred and dim, with a link in the same colour', () => {
+    const css = glassCss();
+    const footer = rule(css, '.page-footer');
+    expect(declared(footer, 'text-align'), 'centred').toBe('center');
+    expect(declared(footer, 'color'), 'dim text').toBe('var(--text-dim)');
+    for (const property of ['position', 'background', 'background-color', 'background-image', 'backdrop-filter', 'border', 'box-shadow']) {
+      expect(declared(footer, property), `footer has no ${property}`).toBeNull();
+    }
+    const link = rule(css, '.page-footer a');
+    expect(declared(link, 'color'), 'link colour').toBe('var(--text-dim)');
+    expect(declared(link, 'text-decoration'), 'link is underlined').toBe('underline');
+    expect(css, 'no focus rule for the footer: the global ring applies').not.toMatch(/page-footer[^{]*:focus/);
+  });
+  it('the footer renders only when platform.capabilities.demoControls is true, with the text and the GitHub link', () => {
+    const footers = appSource.match(/<footer\b/g) ?? [];
+    expect(footers.length, 'one footer').toBe(1);
+    expect(appSource, 'guarded by demoControls').toMatch(/platform\.capabilities\.demoControls\s*&&\s*\(\s*<footer className="page-footer">/);
+    expect(appSource, 'link target').toContain('href="https://github.com/mariatsarouche/game-custom-companion"');
+    expect(appSource, 'link text').toMatch(/>\s*Source on GitHub\s*<\/a>/);
+    expect(appSource, 'text before the link').toContain('Made with Kiro for Kiroween 2026 ·');
+    expect(appSource, 'text after the link').toMatch(/<\/a>\{' '\}\s*· MIT licence/);
+    expect(appSource, 'footer is after main, not inside a card').not.toMatch(/<GlassCard[^>]*>[^]*<footer/);
   });
 });
 describe('glass.css controls', () => {

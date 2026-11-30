@@ -145,7 +145,7 @@ ticks the task and commits.
        stop and start, engine tier, ignored count, log, background-tab note.
   - f. Carry over the Task 14 notes from spec 2: errors clear after a
        successful add, removed games leave the readout, the executable
-       label is "Executable or process name", toasts clear after a break.
+       label is "Process name", toasts clear after a break.
   - _Requirements: R3.3, R6.1, R6.2, R6.3, R7.1, R7.2, R7.3, R7.4, R9.1, R9.2, R9.3, R11.1_
 
   Sub-step 6f of the earlier plan (delete DevPanel) moved to Task 9c, see why there.
@@ -288,7 +288,7 @@ ticks the task and commits.
        toast animation; glow and scale change instantly; tier still readable
        muted; off = motion returns.
   - E. Cards and persistence: Library bad form shows errors and adds nothing; good
-       add clears fields and errors; label "Executable or process name"; remove
+       add clears fields and errors; label "Process name"; remove
        leaves every readout; minutes labelled "today". Goals bad value keeps old
        goals, good value clears errors. Notifications: enabled and muted are
        independent. Costume: each character and modifier; ceiling changes at once;

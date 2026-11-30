@@ -41,12 +41,21 @@ listed in a task) or manual (a step on the running page, listed as a task).
    of index.web.html and index.desktop.html, and the README title.
 3. THE SYSTEM SHALL lay out the cards, from 900 px, in three fixed columns of equal width
    (flex, in a container at most 1480 px wide): the room card with the ghost and Companion;
-   then Library, Goals and Costume; then Notifications and Demo controls. A collapsed card
+   then Library, Goals and Costume (the Wardrobe); then Notifications, Scare level and Demo
+   controls. A collapsed card
    is only as tall as its summary.
 4. WHEN the viewport is narrower than 900 px THE SYSTEM SHALL stack the cards in one column,
-   in the order Room, Companion, Library, Goals, Costume, Notifications, Demo controls, and
+   in the order Room, Companion, Library, Goals, Costume, Notifications, Scare level, Demo
+   controls, and
    SHALL NOT scroll sideways at 360 px or 1366 px wide.
 5. THE SYSTEM SHALL use a small version of the ghost as the favicon.
+6. WHEN platform.capabilities.demoControls is true (the web demo only; not the desktop app or
+   any later target) THE SYSTEM SHALL show a plain footer at the end of the page: one
+   centred line in --text-dim, "Made with Kiro for Kiroween 2026 · Source on GitHub · MIT
+   licence", where "Source on GitHub" links to
+   https://github.com/mariatsarouche/game-custom-companion. The footer is not fixed and not a
+   glass card, uses the normal focus ring, and --text-dim on the page background (the base
+   colour, and the accent blob at each glow) is at least 4.5 to 1.
 
 **Check:** auto (grep in Task 1d); manual (screenshots at 1366x768, 390 px and 360 px).
 
@@ -58,9 +67,9 @@ listed in a task) or manual (a step on the running page, listed as a task).
    ghostScale) in src/ui/theme/atmosphere.ts. No component CSS shall repeat a raw colour.
 2. THE SYSTEM SHALL provide one GlassCard with a title, content, and an optional collapse
    state, built on details and summary so keyboard and screen readers work.
-3. WHEN the page loads THE SYSTEM SHALL open Room, Companion, Costume, Library, Goals and
+3. WHEN the page loads THE SYSTEM SHALL open Room, Companion, Costume, Scare level, Library, Goals and
    Notifications, and collapse Demo controls. The open state is not saved.
-4. THE SYSTEM SHALL use at most seven blurred cards, one blur radius, and no animated blur.
+4. THE SYSTEM SHALL use at most eight blurred cards, one blur radius, and no animated blur.
 5. THE SYSTEM SHALL give buttons, text fields, switches and the Mild/Intense segments a dark
    translucent fill (--control-fill), a thin light rim (--control-rim) and a pill radius
    (--radius-pill), with no backdrop-filter and no white browser-default field. Every one of
@@ -176,12 +185,14 @@ The optional per-tier "background" of a pack is not used in this spec.
 **User story:** As a player, I want to change the costume and see it change.
 
 1. THE SYSTEM SHALL title the card "Wardrobe".
-2. WHEN the card is open THE SYSTEM SHALL show the loaded characters as a vertical list on
-   the left, one button per pack with its name and its accent as the border (no ghost
-   preview), and a two-segment control for the loaded modifiers on the right, top-aligned,
-   ordered gentle to strong (lowest ceiling first: Mild, then Intense).
-   WHEN the card is too narrow for both THE SYSTEM SHALL put the control below the list,
-   right-aligned.
+2. WHEN the card is open THE SYSTEM SHALL show only the loaded characters, as a vertical
+   list, one button per pack with its name and its accent as the border (no ghost preview).
+6. THE SYSTEM SHALL show the two-segment Mild / Intense control for the loaded modifiers in
+   its own small glass card titled "Scare level", in column 3 under Notifications (and after
+   Notifications, before Demo controls, in the single column), ordered gentle to strong
+   (lowest ceiling first: Mild, then Intense). A click applies at once through the same
+   nextActiveIds path as a character change. The focus and chosen-ring rules are the
+   same as before.
 3. WHEN the user picks a character or a modifier THE SYSTEM SHALL dispatch
    ActivePacksChanged with the pair [characterId, modifierId] with no duplicates, built by the
    existing nextActiveIds in src/ui/forms.ts. There is no Save button.

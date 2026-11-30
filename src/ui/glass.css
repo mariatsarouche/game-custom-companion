@@ -381,15 +381,7 @@ input[type='checkbox']:checked {
   padding: 0;
 }
 
-/* Costume card: one button per character, a two-segment control for the modifiers. The chosen one gets a ring, never an outline. */
-/* Packs as a vertical list on the left, the modifier control top right; below the list, right-aligned, when too narrow. */
-.costume-layout {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--gap);
-}
+/* Wardrobe: the character packs as a vertical list. Scare level: the two-segment control. The chosen one gets a ring, never an outline. */
 .costume-grid {
   display: flex;
   flex-direction: column;
@@ -406,7 +398,6 @@ input[type='checkbox']:checked {
 
 .costume-segments {
   display: inline-flex;
-  margin-left: auto;
   border-width: 1px;
   border-style: solid;
   border-color: color-mix(in srgb, var(--rim) var(--control-rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent);
@@ -485,6 +476,17 @@ input[type='checkbox']:checked {
 }
 .ghost[data-crop='head'] {
   transform: none;
+}
+/* Page footer (web demo only): one plain centred line in the dim text colour. Not fixed, not a glass card. */
+.page-footer {
+  margin-top: var(--gap);
+  padding: var(--pad) 0;
+  text-align: center;
+  color: var(--text-dim);
+}
+.page-footer a {
+  color: var(--text-dim);
+  text-decoration: underline;
 }
 /* Toasts from 900 px: a column at the top right, newest on top. Below 900 px they stay at the bottom right. */
 @media (min-width: 900px) {

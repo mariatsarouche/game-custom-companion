@@ -224,6 +224,21 @@ describe('tokens and page contrast', () => {
     expect(checked, 'checks ran').toBeGreaterThanOrEqual(2);
     expect(contrastRatio('#2a2a3a', surface), 'a dark accent is rejected').toBeLessThan(MIN_BORDER);
   });
+  it('the dim text of the page footer is at least 4.5 to 1 on the page background at every glow', () => {
+    const base = tokenValue('--bg-base');
+    expect(contrastRatio(tokenValue('--text-dim'), base), 'on the bare base colour').toBeGreaterThanOrEqual(MIN_TEXT);
+    let checked = 0;
+    for (const source of accentSources()) {
+      for (const tier of TIERS) {
+        const glow = tierAtmosphere(tier).glow;
+        const page = compositeOver(source.accent, glow, base);
+        expect(contrastRatio(tokenValue('--text-dim'), page), `${source.label} glow ${glow}`).toBeGreaterThanOrEqual(MIN_TEXT);
+        checked += 1;
+      }
+    }
+    expect(checked, 'checks ran').toBeGreaterThanOrEqual(6);
+    expect(contrastRatio('#555a6e', base), 'a dark grey footer is rejected').toBeLessThan(MIN_TEXT);
+  });
   it('toast text is at least 4.5 to 1 on the solid fill', () => {
     expect(contrastRatio(tokenValue('--text'), tokenValue('--card-fill-solid'))).toBeGreaterThanOrEqual(MIN_TEXT);
   });
