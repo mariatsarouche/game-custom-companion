@@ -1,0 +1,127 @@
+[
+ {
+  "name": "capabilities: demoControls true",
+  "from": "capabilities: { realProcessDetection: true, demoControls: false }",
+  "to": "capabilities: { realProcessDetection: true, demoControls: true }"
+ },
+ {
+  "name": "capabilities: realProcessDetection false",
+  "from": "capabilities: { realProcessDetection: true, demoControls: false }",
+  "to": "capabilities: { realProcessDetection: false, demoControls: false }"
+ },
+ {
+  "name": "a demo object is added",
+  "from": "    sound,\n    capabilities:",
+  "to": "    sound,\n    demo: undefined,\n    capabilities:"
+ },
+ {
+  "name": "a demo game is seeded",
+  "from": "  const shell = createShell({ engine, platform, scheduler, log });\n",
+  "to": "  const shell = createShell({ engine, platform, scheduler, log });\n  if (engine.getSnapshot().games.length < 1) shell.dispatch({ type: 'GameAdded', game: { name: 'demodemo', source: 'manual', executable: 'demodemo' } });\n"
+ },
+ {
+  "name": "watcher gets no bridge",
+  "from": "createDesktopProcessWatcher({ clock, bridge: deps.bridge })",
+  "to": "createDesktopProcessWatcher({ clock, bridge: undefined })"
+ },
+ {
+  "name": "watcher gets another clock",
+  "from": "createDesktopProcessWatcher({ clock, bridge: deps.bridge })",
+  "to": "createDesktopProcessWatcher({ clock: { now: () => 0 }, bridge: deps.bridge })"
+ },
+ {
+  "name": "clock is not real time",
+  "from": "const clock: Clock = { now: () => realNow() };",
+  "to": "const clock: Clock = { now: () => 0 };"
+ },
+ {
+  "name": "clock adds a stored offset",
+  "from": "const clock: Clock = { now: () => realNow() };",
+  "to": "const clock: Clock = { now: () => realNow() + Number(store.getItem('gcc.offset') ?? 0) };"
+ },
+ {
+  "name": "OS notifier removed from the chain",
+  "from": "    inner: createOsNotifier({\n      inner: createToastNotifier(toasts),\n      notification: deps.notification,\n      hasFocus: deps.hasFocus,\n      focusWindow: deps.focusWindow,\n    }),",
+  "to": "    inner: createToastNotifier(toasts),"
+ },
+ {
+  "name": "OS notifier gets no Notification",
+  "from": "notification: deps.notification,",
+  "to": "notification: undefined,"
+ },
+ {
+  "name": "OS notifier always thinks the window is focused",
+  "from": "hasFocus: deps.hasFocus,",
+  "to": "hasFocus: () => true,"
+ },
+ {
+  "name": "OS notifier never thinks the window is focused",
+  "from": "hasFocus: deps.hasFocus,",
+  "to": "hasFocus: () => false,"
+ },
+ {
+  "name": "OS notifier focus does nothing",
+  "from": "focusWindow: deps.focusWindow,",
+  "to": "focusWindow: () => {},"
+ },
+ {
+  "name": "toast notifier removed (OS only)",
+  "from": "inner: createToastNotifier(toasts),",
+  "to": "inner: { notify() {} },"
+ },
+ {
+  "name": "OS notifier outside the theme runtime",
+  "from": "    notifier: themeRuntime.notifier,",
+  "to": "    notifier: createOsNotifier({ inner: themeRuntime.notifier, notification: deps.notification, hasFocus: deps.hasFocus, focusWindow: deps.focusWindow }),"
+ },
+ {
+  "name": "theme runtime without the toast store",
+  "from": "inner: createToastNotifier(toasts),",
+  "to": "inner: createToastNotifier(createToastStore()),"
+ },
+ {
+  "name": "storage is not the injected store",
+  "from": "  const storage = createWebStorage({\n    store,",
+  "to": "  const storage = createWebStorage({\n    store: { getItem: () => null, setItem: () => {}, removeItem: () => {} },"
+ },
+ {
+  "name": "audio port ignored",
+  "from": "audio: deps.audio ?? SILENT_AUDIO,",
+  "to": "audio: SILENT_AUDIO,"
+ },
+ {
+  "name": "unlockAudio does nothing",
+  "from": "    unlockAudio: () => {\n      sound.unlock();\n    },",
+  "to": "    unlockAudio: () => {},"
+ },
+ {
+  "name": "ids not from randomUUID",
+  "from": "createWebIds({ randomUUID })",
+  "to": "createWebIds({})"
+ },
+ {
+  "name": "startup events not logged",
+  "from": "  for (const event of engine.startupEvents) {\n    log.append(event);\n  }\n",
+  "to": ""
+ },
+ {
+  "name": "pack warnings not logged",
+  "from": "  for (const warning of loaded.warnings) {\n    log.append(warning);\n  }\n",
+  "to": ""
+ },
+ {
+  "name": "knownPackIds without modifiers",
+  "from": "knownPackIds: [...loaded.characters.map((c) => c.id), ...loaded.modifiers.map((m) => m.id)],",
+  "to": "knownPackIds: [...loaded.characters.map((c) => c.id)],"
+ },
+ {
+  "name": "returned app lacks toasts",
+  "from": "    toasts,\n    log,",
+  "to": "    toasts: createToastStore(),\n    log,"
+ },
+ {
+  "name": "line rng ignored",
+  "from": "rng: deps.lineRng ?? new SeededRng(realNow()),",
+  "to": "rng: new SeededRng(1),"
+ }
+]

@@ -11,7 +11,8 @@ node docs/handoff/mut/mutate.cjs <file> <vitest filter> <spec.json>   # one spec
 
 ## How a run works
 
-`mutate.cjs` reads a spec (a JSON array of `{ name, from, to }`). For every entry it replaces `from` with `to` once in the
+`mutate.cjs` first runs the tests once on the unmutated file and stops with `BASELINE FAILS` (exit 3) if they do not pass, because a failing
+suite would make every mutant look killed. Then it reads a spec (a JSON array of `{ name, from, to }`). For every entry it replaces `from` with `to` once in the
 target file (`from` must occur exactly once, otherwise the entry is reported as `PATTERN NOT UNIQUE OR MISSING` and counted
 as a survivor), runs `npx vitest run <filter>`, and prints `KILLED` (the tests failed) or `SURVIVED` (they passed), the
 Tests line and `skipped 0` (no "N skipped" in the vitest output). At the end it restores the file with `cp` and compares it
@@ -30,6 +31,7 @@ If you change a source file, a pattern may stop matching. The runner then says s
 | presence.json | src/adapters/desktop/presence.ts | src/adapters/desktop/presence.test.ts | 37 |
 | desktopProcessWatcher.json | src/adapters/desktop/desktopProcessWatcher.ts | src/adapters/desktop/desktopProcessWatcher.test.ts | 27 |
 | osNotifier.json | src/adapters/desktop/osNotifier.ts | src/adapters/desktop/osNotifier.test.ts | 26 |
+| buildDesktopApp.json | src/app/buildDesktopApp.ts | src/app/buildDesktopApp.test.ts | 25 |
 | source.json | desktop/lib/source.cjs | desktop/lib/source.test.mjs | 22 |
 | appPath.json | desktop/lib/appPath.cjs | all of desktop/lib | 17 |
 | preload.json | desktop/preload.cjs | desktop/lib/preload.test.mjs | 19 |

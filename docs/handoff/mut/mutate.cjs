@@ -8,6 +8,7 @@
 //   node docs/handoff/mut/mutate.cjs desktop/lib/validate.cjs desktop/lib/validate.test.mjs docs/handoff/mut/specs/validate.json
 //
 // A spec is a JSON array of { "name", "from", "to" }. For each entry the runner
+//   0. first runs the tests once on the unmutated file and aborts if they fail (exit 3),
 //   1. restores the file from its backup,
 //   2. replaces `from` with `to` once (`from` must occur exactly once, else the entry is reported
 //      as PATTERN NOT UNIQUE OR MISSING and counted as a survivor),
@@ -50,6 +51,15 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
     process.exit(130);
   });
 }
+
+// The unmutated file must pass first. Otherwise every mutant would count as killed.
+const baseline = spawnSync('npx', ['vitest', 'run', filter], { cwd: repo, encoding: 'utf8' });
+if (baseline.status !== 0) {
+  console.log('BASELINE FAILS: the tests do not pass on the unmutated file; no mutant was run.');
+  process.exit(3);
+}
+const baselineTests = ((baseline.stdout + baseline.stderr).replace(/\x1b\[[0-9;]*m/g, '').match(/Tests\s+(.*)/) || [, '?'])[1].trim();
+console.log(`baseline (unmutated): ${baselineTests}`);
 
 let survived = 0;
 for (const [index, mutant] of mutants.entries()) {

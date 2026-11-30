@@ -9,7 +9,7 @@ export interface OsNotificationContent {
 
 /** The part of a Notification object this adapter uses. */
 export interface OsNotificationHandle {
-  onclick: (() => void) | null;
+  onclick: ((...args: never[]) => unknown) | null;
 }
 
 /** The part of the browser Notification constructor this adapter uses. Injected so tests need no browser. */
