@@ -12,11 +12,21 @@ bash docs/handoff/mut/run-all.sh validate   # only specs whose file name contain
 bash docs/handoff/mut/in-copy.sh node docs/handoff/mut/mutate.cjs <file> <vitest filter> <spec.json>   # one spec by hand
 ```
 
-`in-copy.sh` builds the copy from `git ls-files --cached --others --exclude-standard` (tracked files and untracked files
-that are not ignored, so uncommitted work is tested too, without `.git`), links `node_modules` from the real repository,
-runs the command in the copy, and removes the copy at the end. It prints a fingerprint of the real tree (a hash of
-`git status` and `git diff`) before and after, and fails if they differ. `run-all.sh` calls it for you.
-`mutate.cjs` itself refuses to run in a folder that has a `.git` entry (exit 4), so it cannot be pointed at the real tree by mistake.
+`in-copy.sh` finds the real repository from its own location (so it works from any folder), builds the copy from
+`git ls-files --cached --others --exclude-standard` (tracked files and untracked files that are not ignored, so uncommitted work
+is tested too; ignored files such as `dist` and `desktop/app` are not copied; no `.git`), writes a marker file `.mutation-copy`
+in the copy, links `node_modules` from the real repository (it stops with a message if `node_modules` is missing), runs the
+command at the root of the copy, and removes the copy at the end. It prints a fingerprint of the real tree (a hash of `git status`,
+`git diff` and `git diff --cached`) before and after, and fails if they differ. `run-all.sh` calls it for you.
+
+`mutate.cjs` cannot be pointed at a real tree by mistake: it refuses (exit 4) unless the current folder holds the `.mutation-copy`
+marker, and also refuses if the current folder or any parent folder has a `.git` entry. Starting it from a subfolder such as
+`desktop/` is refused too, and so is a file path that leaves the copy. Setting `MUT_IN_COPY=1` by hand does not help: `mutate.cjs`
+checks the marker, not the variable.
+
+Interrupted runs: `mutate.cjs` restores the mutated file at a normal end, after an uncaught error and on SIGINT between two mutants.
+A hard kill (SIGKILL, SIGHUP) cannot be handled and leaves the copy mutated; that is harmless, because the copy is a throw-away folder
+and the real tree was never touched.
 
 ## How a run works
 

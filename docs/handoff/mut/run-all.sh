@@ -6,21 +6,25 @@
 # Output goes to stdout. The runner restores each mutated file in the copy and compares it with cmp.
 # Expected survivors are listed in docs/handoff/mut/README.md (equivalent mutants).
 set -u
-cd "$(git rev-parse --show-toplevel)" || exit 2
+# Found from this script's own location, so it works from any folder (and inside the copy, which has no .git).
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || exit 2
+ROOT="$(cd "$HERE/../../.." && pwd)" || exit 2
 
 if [ "${MUT_IN_COPY:-}" != "1" ]; then
   # Re-run this script inside a copy.
-  exec env MUT_IN_COPY=1 bash docs/handoff/mut/in-copy.sh bash docs/handoff/mut/run-all.sh "$@"
+  exec env MUT_IN_COPY=1 bash "$HERE/in-copy.sh" bash docs/handoff/mut/run-all.sh "$@"
 fi
+cd "$ROOT" || exit 2
 
 RUN="node docs/handoff/mut/mutate.cjs"
 S=docs/handoff/mut/specs
 only="${1:-}"
 
+failed=0
 run() { # file, vitest filter, spec name
   if [ -n "$only" ] && [[ "$3" != *"$only"* ]]; then return; fi
   echo "=== $1  <-  $3 (tests: $2)"
-  $RUN "$1" "$2" "$S/$3"
+  $RUN "$1" "$2" "$S/$3" || failed=$?   # exit 3: baseline fails; 4: refused; 1: restore check failed
 }
 
 run desktop/lib/parseProcesses.cjs desktop/lib/parseProcesses.test.mjs parseProcesses.json
@@ -37,3 +41,4 @@ run desktop/main.cjs               desktop/lib/window.config.test.mjs  main-conf
 run desktop/main.cjs               desktop/lib                         main-behaviour.json
 run index.desktop.html             desktop/lib                         csp.json
 run desktop/package.json           desktop/lib/window.config.test.mjs  package-scripts.json
+exit $failed

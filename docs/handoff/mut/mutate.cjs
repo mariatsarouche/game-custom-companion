@@ -2,7 +2,8 @@
 
 // Whole-file mutation runner for the desktop-electron loop.
 //
-// It refuses to run in a git working tree (a folder with .git): it edits files, so it runs in a copy.
+// It edits files, so it only runs at the root of a throw-away copy (a folder with a .mutation-copy marker, made by
+// in-copy.sh) that has no .git entry in it or in any parent folder. Anything else is refused (exit 4).
 // Usage, from the repository root:
 //   bash docs/handoff/mut/run-all.sh [name filter]        (copies the repo, runs every spec in the copy)
 //   bash docs/handoff/mut/in-copy.sh node docs/handoff/mut/mutate.cjs <file> <vitest filter> <spec.json>
@@ -17,8 +18,9 @@
 //   3. runs `npx vitest run <filter>` and reads the exit code and the summary,
 //   4. prints KILLED (tests failed) or SURVIVED (tests passed), the Tests line, and "skipped 0"
 //      when vitest printed no "N skipped" summary.
-// At the end it restores the file with cp and compares it with cmp. The file is also restored if
-// the process is interrupted. Backups live in a fresh directory under the OS temp folder.
+// At the end it restores the file with cp and compares it with cmp. A normal end, an uncaught error and a
+// SIGINT between two mutants restore the file; a hard kill (SIGKILL, SIGHUP) cannot, and that does not matter
+// because the file is in a copy that is deleted. Backups live in a fresh directory under the OS temp folder.
 // It never touches git. It only writes the mutated file inside the copy it runs in.
 
 const fs = require('node:fs');
@@ -33,15 +35,29 @@ if (!file || !filter || !specFile) {
 }
 
 const repo = process.cwd();
-// Never edit a real working tree. run-all.sh and in-copy.sh run this script inside a copy that has no .git.
-if (fs.existsSync(path.join(repo, '.git'))) {
+const MARKER = '.mutation-copy';
+
+function refuse(reason) {
   console.error(
-    'REFUSED: this folder is a git working tree. mutate.cjs edits files, so it only runs in a copy.\n' +
+    `REFUSED: ${reason}\n` +
+      'mutate.cjs edits files, so it only runs at the root of a throw-away copy made by in-copy.sh.\n' +
       'Use: bash docs/handoff/mut/run-all.sh [filter]   or   bash docs/handoff/mut/in-copy.sh node docs/handoff/mut/mutate.cjs <file> <filter> <spec>',
   );
   process.exit(4);
 }
+
+// Never edit a real working tree. Two independent checks, both must pass:
+// 1. the current folder is the root of a copy: in-copy.sh puts a marker file there (a real tree has none);
+// 2. neither this folder nor any parent folder has a .git entry (so a subfolder of a real tree is refused too).
+if (!fs.existsSync(path.join(repo, MARKER))) {
+  refuse(`${repo} has no ${MARKER} marker file (it is not the root of a copy made by in-copy.sh).`);
+}
+for (let dir = repo; ; dir = path.dirname(dir)) {
+  if (fs.existsSync(path.join(dir, '.git'))) refuse(`${dir} has a .git entry (a git working tree).`);
+  if (path.dirname(dir) === dir) break;
+}
 const target = path.resolve(repo, file);
+if (path.relative(repo, target).startsWith('..')) refuse(`${file} is outside the copy.`);
 const backupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-'));
 const backup = path.join(backupDir, path.basename(file) + '.orig');
 fs.copyFileSync(target, backup);
