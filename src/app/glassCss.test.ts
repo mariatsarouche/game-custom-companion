@@ -51,14 +51,20 @@ describe('glass.css card', () => {
     expect(blurProblems('@keyframes k { from { filter: blur(var(--blur)); } to { filter: none; } }'), 'keyframes on filter').not.toStrictEqual([]);
   });
 
-  it('card class takes border, radius, shadow and fill from tokens', () => {
+  it('card class takes rim, radius, shadows, fill, sheen and highlights from tokens', () => {
     const body = blockBody(glassCss(), /\.glass-card\s*\{/);
     expect(body, '.glass-card rule exists').not.toBeNull();
     const rule = body ?? '';
-    expect(rule).toMatch(/border:\s*1px solid var\(--card-border\);/);
+    expect(rule, 'rim from --rim').toContain('border: 1px solid color-mix(in srgb, var(--rim) var(--rim-mix), transparent);');
     expect(rule).toMatch(/border-radius:\s*var\(--radius\);/);
-    expect(rule).toMatch(/box-shadow:\s*var\(--shadow\);/);
-    expect(rule).toMatch(/background:\s*var\(--card-fill\);/);
+    expect(rule, 'translucent fill').toMatch(/background-color:\s*var\(--card-fill\);/);
+    expect(rule, 'specular highlight at the top left').toMatch(/radial-gradient\(ellipse [^)]*at 12% 0%, var\(--specular\), transparent\)/);
+    expect(rule, 'gloss over the top half').toMatch(/linear-gradient\(to bottom, var\(--sheen\), transparent 50%\)/);
+    expect(rule, 'outer shadow').toMatch(/var\(--shadow\),/);
+    expect(rule, 'top inner edge line').toContain('inset 0 1px 0 var(--highlight)');
+    expect(rule, 'inner light at the top').toMatch(/inset 0 10px 14px -10px var\(--inner-light\)/);
+    expect(rule, 'inner shadow at the bottom').toMatch(/inset 0 -10px 14px -10px var\(--inner-dark\)/);
+    expect(rule, 'cards keep the blur').toContain('backdrop-filter: blur(var(--blur));');
   });
 
   it('card falls back to var(--card-fill-solid) with no blur under @supports not backdrop-filter', () => {
@@ -152,8 +158,8 @@ describe('glass.css stage, grid and ghost', () => {
     expect(declared(rule(css, '.ghost-body,\n.ghost-body path'), 'fill'), 'body fill').toBe('var(--bg-base) !important');
     expect(declared(rule(css, '.ghost'), 'transform'), 'ghost scale').toBe('scale(var(--ghost-scale))');
     const button = rule(css, '.glass-button');
-    expect(declared(button, 'background'), 'button fill').toBe('var(--control-fill)');
-    expect(declared(button, 'border'), 'button border').toBe('1px solid var(--control-rim)');
+    expect(declared(button, 'background-color'), 'button fill').toBe('var(--control-fill)');
+    expect(declared(button, 'border'), 'button border').toBe('1px solid color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent)');
     expect(declared(button, 'border-radius'), 'button radius').toBe('var(--radius-pill)');
     expect(declared(button, 'color'), 'button text').toBe('var(--text)');
   });
@@ -320,16 +326,25 @@ describe('glass.css controls', () => {
     const box = rule(css, "input[type='checkbox']");
     const segments = rule(css, '.costume-segments');
     for (const [label, body] of [['button', rule(css, '.glass-button')], ['field', field], ['switch', box]] as const) {
-      expect(declared(body, 'background'), `${label} fill`).toBe('var(--control-fill)');
-      expect(declared(body, 'border'), `${label} rim`).toBe('1px solid var(--control-rim)');
+      expect(declared(body, 'background-color'), `${label} fill`).toBe('var(--control-fill)');
+      expect(declared(body, 'border'), `${label} rim`).toBe('1px solid color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent)');
+      expect(declared(body, 'background-image'), `${label} gloss`).toMatch(/linear-gradient\(to bottom, var\(--sheen\), transparent 50%\)/);
       expect(declared(body, 'border-radius'), `${label} pill`).toBe('var(--radius-pill)');
       expect(body, `${label} has no backdrop-filter`).not.toMatch(/backdrop-filter/);
     }
     expect(declared(field, 'color'), 'field text').toBe('var(--text)');
-    expect(declared(segments, 'border'), 'segment rim').toBe('1px solid var(--control-rim)');
+    expect(declared(segments, 'border'), 'segment rim').toBe('1px solid color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent)');
+    const buttonBody = rule(css, '.glass-button');
+    expect(buttonBody, 'button outer shadow is the small one').toContain('var(--shadow-small),');
+    expect(buttonBody, 'button top edge line').toContain('inset 0 1px 0 var(--highlight)');
+    expect(buttonBody, 'button inner shadow at the bottom').toContain('inset 0 -6px 8px -6px var(--inner-dark)');
+    expect(buttonBody, 'button specular highlight').toMatch(/radial-gradient\(ellipse [^)]*at 15% 0%, var\(--specular\), transparent\)/);
+    expect(declared(rule(css, "input:not([type='checkbox'])"), 'box-shadow'), 'field is sunken').toContain('inset 0 2px 4px var(--inner-dark)');
     expect(declared(segments, 'border-radius'), 'segment pill').toBe('var(--radius-pill)');
     expect(declared(box, 'appearance'), 'no browser switch').toBe('none');
-    expect(declared(rule(css, "input[type='checkbox']:checked"), 'background'), 'on state').toBe('var(--accent)');
+    const on = rule(css, "input[type='checkbox']:checked");
+    expect(declared(on, 'background-color'), 'on state').toBe('var(--accent)');
+    expect(declared(on, 'box-shadow'), 'the dot is ringed by --bg-base').toBe('inset 0 0 0 3px var(--bg-base)');
   });
 });
 describe('glass.css room', () => {

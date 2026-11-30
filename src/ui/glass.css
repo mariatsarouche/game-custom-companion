@@ -1,9 +1,18 @@
+/* Glass card: translucent blurred fill, a faint gloss over the top half, a soft highlight at the top left,
+   a 1px light line on the top inner edge, inset light above and dark below, a soft outer shadow, a thin rim. */
 .glass-card {
   color: var(--text);
-  background: var(--card-fill);
-  border: 1px solid var(--card-border);
+  background-color: var(--card-fill);
+  background-image:
+    radial-gradient(ellipse 55% 35% at 12% 0%, var(--specular), transparent),
+    linear-gradient(to bottom, var(--sheen), transparent 50%);
+  border: 1px solid color-mix(in srgb, var(--rim) var(--rim-mix), transparent);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 var(--highlight),
+    inset 0 10px 14px -10px var(--inner-light),
+    inset 0 -10px 14px -10px var(--inner-dark);
   backdrop-filter: blur(var(--blur));
   -webkit-backdrop-filter: blur(var(--blur));
 }
@@ -160,11 +169,19 @@
 }
 
 /* Buttons */
+/* Controls use the same glass finish, smaller, and no backdrop-filter. */
 .glass-button {
   color: var(--text);
-  background: var(--control-fill);
-  border: 1px solid var(--control-rim);
+  background-color: var(--control-fill);
+  background-image:
+    radial-gradient(ellipse 45% 60% at 15% 0%, var(--specular), transparent),
+    linear-gradient(to bottom, var(--sheen), transparent 50%);
+  border: 1px solid color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent);
   border-radius: var(--radius-pill);
+  box-shadow:
+    var(--shadow-small),
+    inset 0 1px 0 var(--highlight),
+    inset 0 -6px 8px -6px var(--inner-dark);
   padding: 0.5rem var(--pad);
   font: inherit;
   cursor: pointer;
@@ -173,9 +190,13 @@
 /* Fields: the same dark fill, rim and pill as the buttons. No backdrop-filter, no white default field. */
 input:not([type='checkbox']) {
   color: var(--text);
-  background: var(--control-fill);
-  border: 1px solid var(--control-rim);
+  background-color: var(--control-fill);
+  background-image: linear-gradient(to bottom, var(--sheen), transparent 50%);
+  border: 1px solid color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent);
   border-radius: var(--radius-pill);
+  box-shadow:
+    inset 0 2px 4px var(--inner-dark),
+    inset 0 -1px 0 var(--inner-light);
   padding: 0.5rem var(--pad);
   font: inherit;
 }
@@ -188,13 +209,18 @@ input[type='checkbox'] {
   height: 1.25rem;
   margin: 0;
   vertical-align: middle;
-  background: var(--control-fill);
-  border: 1px solid var(--control-rim);
+  background-color: var(--control-fill);
+  background-image: linear-gradient(to bottom, var(--sheen), transparent 50%);
+  border: 1px solid color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent);
   border-radius: var(--radius-pill);
+  box-shadow:
+    inset 0 2px 3px var(--inner-dark),
+    inset 0 -1px 0 var(--inner-light);
   cursor: pointer;
 }
 input[type='checkbox']:checked {
-  background: var(--accent);
+  background-color: var(--accent);
+  background-image: none;
   box-shadow: inset 0 0 0 3px var(--bg-base);
 }
 
@@ -361,14 +387,16 @@ input[type='checkbox']:checked {
 .costume-segments {
   display: inline-flex;
   margin-left: auto;
-  border: 1px solid var(--control-rim);
+  border: 1px solid color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent);
   border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-small);
   overflow: hidden;
 }
 
 .costume-segment {
   border-width: 0;
   border-radius: 0;
+  box-shadow: none;
 }
 .costume-segment:focus-visible {
   outline-offset: -2px;

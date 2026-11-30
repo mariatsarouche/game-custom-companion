@@ -49,6 +49,35 @@ function pageRatio(textColour: string, accent: string, glow: number): number {
   return contrastRatio(textColour, compositeOver(fill.colour, fill.alpha, blob));
 }
 
+/** An rgba(r, g, b, a) token as a #rrggbb colour and an alpha fraction. */
+function rgbaToken(name: string): { colour: string; alpha: number } {
+  const m = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(tokenValue(name));
+  if (m === null) throw new Error(`${name} is not rgba(r, g, b, a)`);
+  const hex = [m[1], m[2], m[3]].map((c) => Number(c).toString(16).padStart(2, '0')).join('');
+  return { colour: `#${hex}`, alpha: Number(m[4]) };
+}
+/**
+ * The lightest a card can get under text: the fill, the sheen and the specular highlight, each at its
+ * maximum alpha and all stacked, over the accent blob. The edge effects are left out because the 16px card
+ * padding keeps text away from them: the 1px top line (--highlight) and the inner light (about 4px deep).
+ * --inner-dark only darkens.
+ */
+function worstCard(accent: string, glow: number, extra = 0): string {
+  let colour = compositeOver(accent, glow, tokenValue('--bg-base'));
+  for (const name of ['--card-fill', '--sheen', '--specular']) {
+    const layer = rgbaToken(name);
+    colour = compositeOver(layer.colour, Math.min(1, layer.alpha + (name === '--sheen' ? extra : 0)), colour);
+  }
+  return colour;
+}
+/** A control sits on the worst card: its dark fill is composited over it. */
+function controlOn(card: string): string {
+  const fill = rgbaToken('--control-fill');
+  return compositeOver(fill.colour, fill.alpha, card);
+}
+function accentSources(): { label: string; accent: string }[] {
+  return [{ label: 'fallback', accent: tokenValue('--accent') }, ...characters().map((c) => ({ label: c.id, accent: c.tiers[0].accent }))];
+}
 function characters() {
   const collected = collectPacks();
   return loadPacks(collected.raw, collected.assets).characters;
@@ -98,7 +127,7 @@ describe('tokens and page contrast', () => {
       '--bg-base': '#0b0d14',
       '--text': '#e8e8f0',
       '--text-dim': '#cdd0e0',
-      '--card-fill': 'rgba(255, 255, 255, 0.06)',
+      '--card-fill': 'rgba(255, 255, 255, 0.03)',
       '--card-fill-solid': '#161a28',
       '--card-border': 'rgba(255, 255, 255, 0.12)',
       '--blur': '14px',
@@ -116,7 +145,15 @@ describe('tokens and page contrast', () => {
       '--log-max-height': '220px',
       '--list-max-height': '220px',
       '--control-fill': 'rgba(0, 0, 0, 0.35)',
-      '--control-rim': 'rgba(255, 255, 255, 0.28)',
+      '--control-rim-mix': '30%',
+      '--rim': '#cfd8ee',
+      '--rim-mix': '22%',
+      '--highlight': 'rgba(255, 255, 255, 0.30)',
+      '--specular': 'rgba(255, 255, 255, 0.02)',
+      '--sheen': 'rgba(255, 255, 255, 0.02)',
+      '--inner-light': 'rgba(255, 255, 255, 0.08)',
+      '--inner-dark': 'rgba(0, 0, 0, 0.30)',
+      '--shadow-small': '0 2px 8px rgba(0, 0, 0, 0.35)',
       '--radius-pill': '999px',
     };
     const actual = tokens();
@@ -141,6 +178,45 @@ describe('tokens and page contrast', () => {
     expect(pageChecks().some((c) => !c.fromPack), 'fallback checks').toBe(true);
   });
 
+  it('text on the card with sheen and highlights at maximum alpha is at least 4.5 to 1 at every glow', () => {
+    let checked = 0;
+    for (const source of accentSources()) {
+      for (const tier of TIERS) {
+        const glow = tierAtmosphere(tier).glow;
+        for (const text of ['--text', '--text-dim']) {
+          const ratio = contrastRatio(tokenValue(text), worstCard(source.accent, glow));
+          expect(ratio, `${source.label} ${source.accent} glow ${glow} ${text}`).toBeGreaterThanOrEqual(MIN_TEXT);
+          checked += 1;
+        }
+      }
+    }
+    expect(checked, 'checks ran').toBeGreaterThanOrEqual(12);
+    expect(contrastRatio(tokenValue('--text-dim'), worstCard('#ffffff', 0.6, 0.6)), 'a heavy sheen is rejected').toBeLessThan(MIN_TEXT);
+  });
+  it('text on the control fill over the worst card is at least 4.5 to 1', () => {
+    for (const source of accentSources()) {
+      for (const tier of TIERS) {
+        const glow = tierAtmosphere(tier).glow;
+        for (const text of ['--text', '--text-dim']) {
+          const ratio = contrastRatio(tokenValue(text), controlOn(worstCard(source.accent, glow)));
+          expect(ratio, `${source.label} glow ${glow} ${text} on a control`).toBeGreaterThanOrEqual(MIN_TEXT);
+        }
+      }
+    }
+    expect(contrastRatio(tokenValue('--text'), controlOn('#ffffff')), 'a white card under a clear fill').toBeLessThan(MIN_TEXT);
+  });
+  it('the checked switch dot (the accent) is at least 3 to 1 against the control fill', () => {
+    // The dot is ringed by an inset --bg-base border (pinned in glassCss.test.ts), so the surface it sits on
+    // is the control fill over --bg-base, not the lit page behind the card.
+    const surface = controlOn(tokenValue('--bg-base'));
+    let checked = 0;
+    for (const source of accentSources()) {
+      expect(contrastRatio(source.accent, surface), `${source.label} ${source.accent}`).toBeGreaterThanOrEqual(MIN_BORDER);
+      checked += 1;
+    }
+    expect(checked, 'checks ran').toBeGreaterThanOrEqual(2);
+    expect(contrastRatio('#2a2a3a', surface), 'a dark accent is rejected').toBeLessThan(MIN_BORDER);
+  });
   it('toast text is at least 4.5 to 1 on the solid fill', () => {
     expect(contrastRatio(tokenValue('--text'), tokenValue('--card-fill-solid'))).toBeGreaterThanOrEqual(MIN_TEXT);
   });

@@ -2,7 +2,7 @@
   --bg-base: #0b0d14;
   --text: #e8e8f0;
   --text-dim: #cdd0e0;
-  --card-fill: rgba(255, 255, 255, 0.06);
+  --card-fill: rgba(255, 255, 255, 0.03);
   --card-fill-solid: #161a28;
   --card-border: rgba(255, 255, 255, 0.12);
   --blur: 14px;
@@ -20,6 +20,14 @@
   --log-max-height: 220px;
   --list-max-height: 220px;
   --control-fill: rgba(0, 0, 0, 0.35);
-  --control-rim: rgba(255, 255, 255, 0.28);
+  --control-rim-mix: 30%;
+  --rim: #cfd8ee;
+  --rim-mix: 22%;
+  --highlight: rgba(255, 255, 255, 0.30);
+  --specular: rgba(255, 255, 255, 0.02);
+  --sheen: rgba(255, 255, 255, 0.02);
+  --inner-light: rgba(255, 255, 255, 0.08);
+  --inner-dark: rgba(0, 0, 0, 0.30);
+  --shadow-small: 0 2px 8px rgba(0, 0, 0, 0.35);
   --radius-pill: 999px;
 }

@@ -65,7 +65,14 @@ listed in a task) or manual (a step on the running page, listed as a task).
    translucent fill (--control-fill), a thin light rim (--control-rim) and a pill radius
    (--radius-pill), with no backdrop-filter and no white browser-default field. Every one of
    these colours is a token. The focus ring rules do not change.
-
+6. THE SYSTEM SHALL give every card and control one glass finish: a translucent fill, a faint
+   gloss (--sheen) over the top half, a soft highlight (--specular) near the top left, a 1px
+   light line (--highlight) on the top inner edge, inset light (--inner-light) at the top and
+   inset dark (--inner-dark) at the bottom, a soft outer shadow (--shadow on cards,
+   --shadow-small on controls) and a 1px rim mixed from --rim (--rim-mix on cards,
+   --control-rim-mix on controls). Cards keep backdrop-filter blur; controls have none.
+   --rim has one neutral cool-white default (#cfd8ee); each pack sets its own in a later spec.
+   Every value is a token.
 **Check:** auto (a scan of every .css file except tokens.css: no hex colour of 3, 4, 6 or 8
 digits, no rgb(), rgba() or hsl(); named colours, .tsx inline styles and id selectors such
 as #add are not scanned or are accepted false positives); manual (looks the same in all cards).
@@ -81,6 +88,12 @@ as #add are not scanned or are accepted false positives); manual (looks the same
      on the card fill are each at least 4.5 to 1. The background is the accent blob (the
      accent at the glow opacity) composited over --bg-base, and the card fill is
      composited over that.
+   - Glass: the same check with the sheen and the specular highlight added to the card at
+     their maximum alpha (stacked over the fill), text on --control-fill over that card is at
+     least 4.5 to 1, and the checked switch dot (the accent) is at least 3 to 1 against
+     --control-fill over --bg-base (the dot is ringed by an inset --bg-base border). The 1px
+     top line and the inner light are edge effects and are not counted, because the card
+     padding keeps text away from them.
    - Toast (the toast fill is --card-fill-solid): --text against --card-fill-solid is at
      least 4.5 to 1, and each loaded pack's accent, at every tier, against --card-fill-solid
      is at least 3 to 1 (the border).

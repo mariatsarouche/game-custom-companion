@@ -42,7 +42,7 @@ All three are done (spec theme-engine, tag theme-v1).
 ```css
 :root {
   --bg-base: #0b0d14;      --text: #e8e8f0;       --text-dim: #cdd0e0;
-  --card-fill: rgba(255, 255, 255, 0.06);
+  --card-fill: rgba(255, 255, 255, 0.03);
   --card-fill-solid: #161a28;   /* opaque toast fill */
   --card-border: rgba(255, 255, 255, 0.12);
   --blur: 14px;            --radius: 20px;        --gap: 16px;   --pad: 16px;
@@ -50,8 +50,11 @@ All three are done (spec theme-engine, tag theme-v1).
   --accent: #8a63d2;       /* default; the pack's tier-0 accent replaces it */
   --glow: 0.25;  --ghost-scale: 1;               /* tier-0 values; the tier changes these two */
   --vignette: 0.55;  --pattern: 0.05;  --scrim: 0.40;   /* fixed, never change with the tier */
-  --control-fill: rgba(0, 0, 0, 0.35);  --control-rim: rgba(255, 255, 255, 0.28);
-  --radius-pill: 999px;    /* buttons, fields, switches, the segment control */
+  --control-fill: rgba(0, 0, 0, 0.35);  --radius-pill: 999px;   /* buttons, fields, switches, segments */
+  --rim: #cfd8ee;  --rim-mix: 22%;  --control-rim-mix: 30%;      /* rim = color-mix(--rim, transparent) */
+  --highlight: rgba(255, 255, 255, 0.30);  --specular: rgba(255, 255, 255, 0.02);
+  --sheen: rgba(255, 255, 255, 0.02);  --inner-light: rgba(255, 255, 255, 0.08);
+  --inner-dark: rgba(0, 0, 0, 0.30);  --shadow-small: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 ```
 tokens.css holds the default values. Only --glow and --ghost-scale change with the tier,
