@@ -183,5 +183,25 @@
   "name": "B17 modifiers empty",
   "from": "    modifiers: loaded.modifiers,\n    rawSvg: packs.rawSvg,",
   "to": "    modifiers: [],\n    rawSvg: packs.rawSvg,"
+ },
+ {
+  "name": "N9 the snapshot is frozen once the engine exists",
+  "from": "  getSnapshot = () => engine.getSnapshot();\n",
+  "to": "  const frozen = engine.getSnapshot();\n  getSnapshot = () => frozen;\n"
+ },
+ {
+  "name": "N9b theme runtime snapshot is always empty",
+  "from": "getSnapshot: () => getSnapshot(),",
+  "to": "getSnapshot: () => ({ continuousMinutes: 0, activePackIds: ['coven'] }),"
+ },
+ {
+  "name": "N9c theme runtime ignores the active packs",
+  "from": "getSnapshot: () => getSnapshot(),",
+  "to": "getSnapshot: () => ({ ...getSnapshot(), activePackIds: [] }),"
+ },
+ {
+  "name": "N9d getSnapshot never wired to the engine",
+  "from": "  getSnapshot = () => engine.getSnapshot();\n",
+  "to": ""
  }
 ]

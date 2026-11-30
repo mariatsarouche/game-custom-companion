@@ -289,6 +289,13 @@ describe.each(NAVIGATION_EVENTS)('main.cjs behaviour: %s (R2.3)', (eventName) =>
       'ws://example.com/',
       'httpx://example.com/',
       ' https://example.com/',
+      // No slashes after the scheme: not a web URL for this check, so it is blocked and never opened.
+      'http:example.com',
+      'https:example.com',
+      'HTTP:example.com',
+      'http:/example.com',
+      'http:\\\\example.com',
+      'http:',
       '',
     ]) {
       expect(navigate(world, url), url).toBe(true);
@@ -334,6 +341,9 @@ describe('main.cjs behaviour: will-navigate opens web links in the browser (R2.3
     navigate(world, 'app://companion.evil/');
     navigate(world, 'httpx://example.com/');
     navigate(world, ' https://example.com/');
+    navigate(world, 'http:example.com');
+    navigate(world, 'https:example.com');
+    navigate(world, 'http:/example.com');
     navigate(world, undefined, undefined);
     navigate(world, '');
     // A non-string target is never opened, even when its string form looks like a web URL.
@@ -414,7 +424,7 @@ describe('main.cjs behaviour: new windows (R2.3)', () => {
       expect(open({ url })).toEqual({ action: 'deny' });
     }
     expect(world.opened).toEqual(['https://example.com/a', 'http://example.com/', 'HTTPS://Example.com/']);
-    for (const url of ['file:///etc/passwd', 'javascript:alert(1)', 'app://companion/', 'ftp://example.com/', '', 'mailto:a@b.c']) {
+    for (const url of ['file:///etc/passwd', 'javascript:alert(1)', 'app://companion/', 'ftp://example.com/', '', 'mailto:a@b.c', 'http:example.com', 'https:example.com']) {
       expect(open({ url }), url).toEqual({ action: 'deny' });
     }
     expect(world.opened.length).toBe(3);

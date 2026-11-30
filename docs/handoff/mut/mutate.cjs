@@ -2,10 +2,12 @@
 
 // Whole-file mutation runner for the desktop-electron loop.
 //
-// Usage (from the repository root):
-//   node docs/handoff/mut/mutate.cjs <file> <vitest filter> <spec.json>
-// Example:
-//   node docs/handoff/mut/mutate.cjs desktop/lib/validate.cjs desktop/lib/validate.test.mjs docs/handoff/mut/specs/validate.json
+// It refuses to run in a git working tree (a folder with .git): it edits files, so it runs in a copy.
+// Usage, from the repository root:
+//   bash docs/handoff/mut/run-all.sh [name filter]        (copies the repo, runs every spec in the copy)
+//   bash docs/handoff/mut/in-copy.sh node docs/handoff/mut/mutate.cjs <file> <vitest filter> <spec.json>
+// Example for one spec:
+//   bash docs/handoff/mut/in-copy.sh node docs/handoff/mut/mutate.cjs desktop/lib/validate.cjs desktop/lib/validate.test.mjs docs/handoff/mut/specs/validate.json
 //
 // A spec is a JSON array of { "name", "from", "to" }. For each entry the runner
 //   0. first runs the tests once on the unmutated file and aborts if they fail (exit 3),
@@ -17,7 +19,7 @@
 //      when vitest printed no "N skipped" summary.
 // At the end it restores the file with cp and compares it with cmp. The file is also restored if
 // the process is interrupted. Backups live in a fresh directory under the OS temp folder.
-// It never touches git and never writes inside the repository except the mutated file itself.
+// It never touches git. It only writes the mutated file inside the copy it runs in.
 
 const fs = require('node:fs');
 const os = require('node:os');
@@ -31,6 +33,14 @@ if (!file || !filter || !specFile) {
 }
 
 const repo = process.cwd();
+// Never edit a real working tree. run-all.sh and in-copy.sh run this script inside a copy that has no .git.
+if (fs.existsSync(path.join(repo, '.git'))) {
+  console.error(
+    'REFUSED: this folder is a git working tree. mutate.cjs edits files, so it only runs in a copy.\n' +
+      'Use: bash docs/handoff/mut/run-all.sh [filter]   or   bash docs/handoff/mut/in-copy.sh node docs/handoff/mut/mutate.cjs <file> <filter> <spec>',
+  );
+  process.exit(4);
+}
 const target = path.resolve(repo, file);
 const backupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-'));
 const backup = path.join(backupDir, path.basename(file) + '.orig');

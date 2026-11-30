@@ -3,11 +3,20 @@
 These are the scripts (not the outputs) the builder uses for the mutation loops, so an audit can re-run them.
 Run everything from the repository root, on branch electron, with `node_modules` installed.
 
+**The real working tree is never edited.** Mutation edits source files, so every run happens in a throw-away copy of the
+repository in a new folder under the OS temp directory:
+
 ```
 bash docs/handoff/mut/run-all.sh            # every spec, about 10 minutes
 bash docs/handoff/mut/run-all.sh validate   # only specs whose file name contains "validate"
-node docs/handoff/mut/mutate.cjs <file> <vitest filter> <spec.json>   # one spec by hand
+bash docs/handoff/mut/in-copy.sh node docs/handoff/mut/mutate.cjs <file> <vitest filter> <spec.json>   # one spec by hand
 ```
+
+`in-copy.sh` builds the copy from `git ls-files --cached --others --exclude-standard` (tracked files and untracked files
+that are not ignored, so uncommitted work is tested too, without `.git`), links `node_modules` from the real repository,
+runs the command in the copy, and removes the copy at the end. It prints a fingerprint of the real tree (a hash of
+`git status` and `git diff`) before and after, and fails if they differ. `run-all.sh` calls it for you.
+`mutate.cjs` itself refuses to run in a folder that has a `.git` entry (exit 4), so it cannot be pointed at the real tree by mistake.
 
 ## How a run works
 
@@ -15,10 +24,9 @@ node docs/handoff/mut/mutate.cjs <file> <vitest filter> <spec.json>   # one spec
 suite would make every mutant look killed. Then it reads a spec (a JSON array of `{ name, from, to }`). For every entry it replaces `from` with `to` once in the
 target file (`from` must occur exactly once, otherwise the entry is reported as `PATTERN NOT UNIQUE OR MISSING` and counted
 as a survivor), runs `npx vitest run <filter>`, and prints `KILLED` (the tests failed) or `SURVIVED` (they passed), the
-Tests line and `skipped 0` (no "N skipped" in the vitest output). At the end it restores the file with `cp` and compares it
-with `cmp` (`restore cmp exit=0`). It also restores the file if it is interrupted. Backups go to a fresh folder under the
-OS temp directory; nothing else is written. It does not use git. After a run `git status --short` must show no change to the
-mutated file (`run-all.sh` prints it at the end).
+Tests line and `skipped 0` (no "N skipped" in the vitest output). At the end it restores the file in the copy with `cp` and compares
+it with `cmp` (`restore cmp exit=0`). It also restores the file if it is interrupted. Backups go to a fresh folder under the
+OS temp directory. It does not use git.
 
 If you change a source file, a pattern may stop matching. The runner then says so; update the spec.
 
@@ -31,13 +39,13 @@ If you change a source file, a pattern may stop matching. The runner then says s
 | presence.json | src/adapters/desktop/presence.ts | src/adapters/desktop/presence.test.ts | 37 |
 | desktopProcessWatcher.json | src/adapters/desktop/desktopProcessWatcher.ts | src/adapters/desktop/desktopProcessWatcher.test.ts | 27 |
 | osNotifier.json | src/adapters/desktop/osNotifier.ts | src/adapters/desktop/osNotifier.test.ts | 26 |
-| buildDesktopApp.json | src/app/buildDesktopApp.ts | src/app/buildDesktopApp.test.ts | 37 |
+| buildDesktopApp.json | src/app/buildDesktopApp.ts | src/app/buildDesktopApp.test.ts | 41 |
 | mainDesktopEntry.json | src/app/main.desktop.tsx | src/app/buildDesktopApp.test.ts (text assertions on the entry) | 18 |
 | source.json | desktop/lib/source.cjs | desktop/lib/source.test.mjs | 22 |
 | appPath.json | desktop/lib/appPath.cjs | all of desktop/lib | 17 |
 | preload.json | desktop/preload.cjs | desktop/lib/preload.test.mjs | 19 |
 | main-config.json | desktop/main.cjs | desktop/lib/window.config.test.mjs | 38 |
-| main-behaviour.json | desktop/main.cjs | all of desktop/lib | 75 |
+| main-behaviour.json | desktop/main.cjs | all of desktop/lib | 77 |
 | csp.json | index.desktop.html | all of desktop/lib | 17 |
 | package-scripts.json | desktop/package.json | desktop/lib/window.config.test.mjs | 6 |
 

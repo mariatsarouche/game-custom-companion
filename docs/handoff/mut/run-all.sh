@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
-# Runs every mutation spec of the desktop-electron loop. Run from the repository root:
+# Runs every mutation spec of the desktop-electron loop, in a throw-away COPY of the repository.
+# The real working tree is never edited (see in-copy.sh, which also proves it with a fingerprint).
 #   bash docs/handoff/mut/run-all.sh            # all specs
 #   bash docs/handoff/mut/run-all.sh validate   # only specs whose file name contains "validate"
-# Output goes to stdout. The runner restores each mutated file and compares it with cmp.
+# Output goes to stdout. The runner restores each mutated file in the copy and compares it with cmp.
 # Expected survivors are listed in docs/handoff/mut/README.md (equivalent mutants).
 set -u
 cd "$(git rev-parse --show-toplevel)" || exit 2
+
+if [ "${MUT_IN_COPY:-}" != "1" ]; then
+  # Re-run this script inside a copy.
+  exec env MUT_IN_COPY=1 bash docs/handoff/mut/in-copy.sh bash docs/handoff/mut/run-all.sh "$@"
+fi
+
 RUN="node docs/handoff/mut/mutate.cjs"
 S=docs/handoff/mut/specs
 only="${1:-}"
@@ -30,4 +37,3 @@ run desktop/main.cjs               desktop/lib/window.config.test.mjs  main-conf
 run desktop/main.cjs               desktop/lib                         main-behaviour.json
 run index.desktop.html             desktop/lib                         csp.json
 run desktop/package.json           desktop/lib/window.config.test.mjs  package-scripts.json
-git status --short

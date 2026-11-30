@@ -373,5 +373,15 @@
   "name": "window open: allowed",
   "from": "return { action: 'deny' };",
   "to": "return { action: 'allow' };"
+ },
+ {
+  "name": "web: isWebUrl slashes not required",
+  "from": "/^https?:\\/\\//i.test(url)",
+  "to": "/^https?:/i.test(url)"
+ },
+ {
+  "name": "web: isWebUrl one slash is enough",
+  "from": "/^https?:\\/\\//i.test(url)",
+  "to": "/^https?:\\//i.test(url)"
  }
 ]

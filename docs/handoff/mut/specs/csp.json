@@ -40,7 +40,7 @@
   "to": "media-src 'self' data:;"
  },
  {
-  "name": "connect-src remote",
+  "name": "connect-src adds a remote https host",
   "from": "connect-src 'self' data: blob:",
   "to": "connect-src 'self' data: blob: https://example.com"
  },
@@ -80,8 +80,8 @@
   "to": "object-src 'none'; frame-src 'self'\""
  },
  {
-  "name": "connect-src remote",
+  "name": "connect-src adds a remote ws host",
   "from": "connect-src 'self' data: blob:;",
-  "to": "connect-src 'self' data: blob: https://example.com;"
+  "to": "connect-src 'self' data: blob: ws://example.com;"
  }
 ]

@@ -14,7 +14,10 @@ docs/handoff/decisions.md. You work only on branch electron.
    equivalent mutants with reasoning). Other code: tests where the design says; one
    deliberate failure per grep or config test.
 5. Before every report run npm run verify and npm run build:web, and paste the raw
-   output (exit lines, test count, git diff --stat, git status).
+   output (exit lines, test count, git diff --stat, git status). The baseline is the
+   main tip the user names at each merge (D17, D18), not a tag: the web dist must be
+   byte-identical to a build of that main tip (git archive outside the repo, diff -r,
+   cmp), and the test count of the merge commit is the baseline count.
 6. Commit on electron, push electron, then write docs/handoff/NN-report.md. The
    report has: what changed (files), the raw evidence, requirement-to-test table for
    the task, decisions you made, open questions, and for a STOP

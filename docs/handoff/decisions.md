@@ -68,3 +68,9 @@ Recorded 2026-11-29, newest last.
   and `cmp`). That replaces the 372d181 comparison. It means a change to any file the web entry
   imports (src/ui, src/ports, src/core, src/app/buildWebApp.ts) is not allowed without the user's word,
   because it would change the web bundle.
+- D18 (2026-11-30). Audit-03 follow-ups (the audit text itself did not arrive and is not committed
+  yet). (1) Mutation scripts never edit the real working tree: run-all.sh and in-copy.sh run in a
+  throw-away copy, and mutate.cjs refuses to run where a .git entry exists. (2) A behaviour test
+  covers `http:example.com` (no slashes): blocked, not opened. (3) The baseline is "the main tip the
+  user names at each merge", not a tag (BUILDER.md, VERIFIER.md, electron-branch.md); the current
+  one is D17. (4) The duplicate mutant name in csp.json is fixed.

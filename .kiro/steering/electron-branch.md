@@ -52,3 +52,8 @@ correct reasoning, one REDO, anything the pre-approved table decides.
 ## Evidence
 Reports and verdicts show raw output (git diff --stat, npm run verify, the greps,
 mutation failures with skipped 0), not summaries. Never report from memory.
+
+## Baseline
+The baseline is the main tip the user names at each merge, not a tag. The web dist on
+this branch must be byte-identical to a build of that main tip, and the test count of the
+merge commit is the baseline count. The current baseline is in docs/handoff/decisions.md.

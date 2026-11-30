@@ -304,10 +304,10 @@ function characterData(id: string, tier1: string[], tier2: string[]) {
 
 const lineSet = (prefix: string) => [0, 1, 2, 3, 4].map((i) => `${prefix}${String(i)} {game}`);
 
-function themedPacks(): CollectedPacks {
+function themedPacks(tier1 = lineSet('L'), tier2 = lineSet('M')): CollectedPacks {
   return {
     raw: [
-      { dir: 'character/coven', data: characterData('coven', lineSet('L'), lineSet('M')) },
+      { dir: 'character/coven', data: characterData('coven', tier1, tier2) },
       { dir: 'modifier/mild', data: { id: 'mild', name: 'Mild', ceiling: 1 } },
       { dir: 'modifier/intense', data: { id: 'intense', name: 'Intense', ceiling: 2 } },
     ],
@@ -359,7 +359,12 @@ function fakeAudio() {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** A desktop app that plays one running game for `minutes` of real time, ticking once a minute (like the shell does every second). */
-async function playedApp(minutes: number, overrides: Partial<BuildDesktopAppDeps> = {}, unlockFirst = false) {
+async function playedApp(
+  minutes: number,
+  overrides: Partial<BuildDesktopAppDeps> = {},
+  unlockFirst = false,
+  afterBuild: (app: Awaited<ReturnType<typeof buildDesktopApp>>) => void = () => {},
+) {
   const { store } = makeStore();
   const nowRef = { value: START };
   const { recorded, tickers } = recordingScheduler();
@@ -377,6 +382,7 @@ async function playedApp(minutes: number, overrides: Partial<BuildDesktopAppDeps
     ...overrides,
   });
   if (unlockFirst) app.unlockAudio();
+  afterBuild(app);
   app.shell.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
   fake.push(['doom']);
   for (let i = 0; i < minutes; i++) {
@@ -385,6 +391,47 @@ async function playedApp(minutes: number, overrides: Partial<BuildDesktopAppDeps
   }
   return { app, os, fake, nowRef, tickers };
 }
+
+describe('buildDesktopApp: the theme runtime reads the live snapshot (same as buildWebApp)', () => {
+  const minuteLines = [0, 1, 2, 3, 4].map((i) => `T${String(i)} {game} after {minutes}`);
+
+  it('the {minutes} token shows the real continuous minutes at the moment of the reminder', async () => {
+    const { store } = makeStore();
+    const nowRef = { value: START };
+    const { recorded, tickers } = recordingScheduler();
+    const fake = fakeBridge();
+    const app = await buildDesktopApp({
+      store,
+      realNow: () => nowRef.value,
+      scheduler: recorded,
+      bridge: fake.bridge,
+      notification: undefined,
+      hasFocus: () => true,
+      focusWindow: () => {},
+      packs: themedPacks(minuteLines, minuteLines),
+    });
+    app.shell.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+    fake.push(['doom']);
+    for (let i = 0; i < 200 && app.toasts.list().length === 0; i++) {
+      nowRef.value += 60_000;
+      tickers[0]?.();
+    }
+    const toast = app.toasts.list()[0];
+    expect(toast).toBeDefined();
+    const minutes = Number(/after (\d+)$/.exec(toast.message ?? '')?.[1]);
+    expect(minutes).toBe(Math.floor(app.engine.getSnapshot().continuousMinutes));
+    expect(minutes).toBeGreaterThanOrEqual(90);
+  });
+
+  it('a modifier chosen after the app was built changes the reminders: mild shows tier 2 as tier 1', async () => {
+    const withMild = await playedApp(125, {}, false, (app) => {
+      app.shell.dispatch({ type: 'ActivePacksChanged', activePackIds: ['coven', 'mild'] });
+    });
+    expect(withMild.app.toasts.list().map((t) => t.tier)).toStrictEqual([1, 1]);
+    const plain = await playedApp(125);
+    expect(plain.app.toasts.list().map((t) => t.tier)).toStrictEqual([1, 2]);
+  });
+});
 
 describe('buildDesktopApp: the same behaviour as buildWebApp where the code is copied', () => {
   it('a failing store appends one STORAGE_FALLBACK warning', async () => {
