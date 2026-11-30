@@ -41,8 +41,8 @@ All three are done (spec theme-engine, tag theme-v1).
 ## Tokens (src/ui/tokens.css)
 ```css
 :root {
-  --bg-base: #0b0d14;      --text: #e8e8f0;       --text-dim: #cdd0e0;
-  --card-fill: rgba(255, 255, 255, 0.03);
+  --bg-base: #0b0d14;      --text: #e8e8f0;       --text-dim: #dce0ec;
+  --card-fill: rgba(255, 255, 255, 0.05);
   --card-fill-solid: #161a28;   /* opaque toast fill */
   --card-border: rgba(255, 255, 255, 0.12);
   --blur: 14px;            --radius: 20px;        --gap: 16px;   --pad: 16px;

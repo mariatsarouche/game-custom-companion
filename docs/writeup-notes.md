@@ -49,6 +49,7 @@
   browser-default fields and checkboxes. Requirement: R2.5.
 - Glass finish (pack-worlds R1). The contrast budget was tighter than expected: at tier 2 glow
   (0.60) over the purple accent, --text-dim on the card fill was 4.68 to 1 with a 0.06 fill,
-  so any visible sheen failed 4.5. Fix: --card-fill 0.06 to 0.03, sheen and specular 0.02
-  each (min 4.52 to 1). The tier 2 glow is the limit, not the sheen design.
+  so any visible sheen failed 4.5. First fix: --card-fill 0.06 to 0.03 (min 4.52 to 1). Then
+  option B: --text-dim #cdd0e0 to #dce0ec (#d8dbe8 measured 4.77, just under) and --card-fill back to
+  0.05, sheen and specular 0.02 each, worst case at least 4.8 to 1. The tier 2 glow is the limit, not the sheen.
 - A full-suite run failed once (not captured); five more runs of npx vitest run all passed.

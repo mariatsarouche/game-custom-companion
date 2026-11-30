@@ -7,6 +7,8 @@ import { collectPacks } from './collectPacks';
 
 const TIERS: readonly Tier[] = [0, 1, 2];
 const MIN_TEXT = 4.5;
+/** The target for text on the glass card with the sheen and specular counted: a margin over MIN_TEXT. */
+const MIN_GLASS_TEXT = 4.8;
 const MIN_BORDER = 3;
 
 const tokenFiles = import.meta.glob<string>('../ui/tokens.css', { query: '?raw', import: 'default', eager: true });
@@ -126,8 +128,8 @@ describe('tokens and page contrast', () => {
     const expected: Record<string, string> = {
       '--bg-base': '#0b0d14',
       '--text': '#e8e8f0',
-      '--text-dim': '#cdd0e0',
-      '--card-fill': 'rgba(255, 255, 255, 0.03)',
+      '--text-dim': '#dce0ec',
+      '--card-fill': 'rgba(255, 255, 255, 0.05)',
       '--card-fill-solid': '#161a28',
       '--card-border': 'rgba(255, 255, 255, 0.12)',
       '--blur': '14px',
@@ -178,14 +180,14 @@ describe('tokens and page contrast', () => {
     expect(pageChecks().some((c) => !c.fromPack), 'fallback checks').toBe(true);
   });
 
-  it('text on the card with sheen and highlights at maximum alpha is at least 4.5 to 1 at every glow', () => {
+  it('text on the card with sheen and highlights at maximum alpha is at least 4.8 to 1 at every glow', () => {
     let checked = 0;
     for (const source of accentSources()) {
       for (const tier of TIERS) {
         const glow = tierAtmosphere(tier).glow;
         for (const text of ['--text', '--text-dim']) {
           const ratio = contrastRatio(tokenValue(text), worstCard(source.accent, glow));
-          expect(ratio, `${source.label} ${source.accent} glow ${glow} ${text}`).toBeGreaterThanOrEqual(MIN_TEXT);
+          expect(ratio, `${source.label} ${source.accent} glow ${glow} ${text}`).toBeGreaterThanOrEqual(MIN_GLASS_TEXT);
           checked += 1;
         }
       }

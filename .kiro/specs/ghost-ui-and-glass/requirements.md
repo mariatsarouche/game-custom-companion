@@ -89,8 +89,8 @@ as #add are not scanned or are accepted false positives); manual (looks the same
      accent at the glow opacity) composited over --bg-base, and the card fill is
      composited over that.
    - Glass: the same check with the sheen and the specular highlight added to the card at
-     their maximum alpha (stacked over the fill), text on --control-fill over that card is at
-     least 4.5 to 1, and the checked switch dot (the accent) is at least 3 to 1 against
+     their maximum alpha (stacked over the fill): --text and --text-dim are at least 4.8 to 1.
+     Text on --control-fill over that card is at least 4.5 to 1, and the checked switch dot (the accent) is at least 3 to 1 against
      --control-fill over --bg-base (the dot is ringed by an inset --bg-base border). The 1px
      top line and the inner light are edge effects and are not counted, because the card
      padding keeps text away from them.

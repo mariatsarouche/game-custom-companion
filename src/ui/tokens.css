@@ -1,8 +1,8 @@
 :root {
   --bg-base: #0b0d14;
   --text: #e8e8f0;
-  --text-dim: #cdd0e0;
-  --card-fill: rgba(255, 255, 255, 0.03);
+  --text-dim: #dce0ec;
+  --card-fill: rgba(255, 255, 255, 0.05);
   --card-fill-solid: #161a28;
   --card-border: rgba(255, 255, 255, 0.12);
   --blur: 14px;
