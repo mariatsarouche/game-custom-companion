@@ -2,8 +2,12 @@ import { validateGoals } from '../core/goals';
 import { addGame } from '../core/library';
 import { resolveActive } from '../core/themes';
 import type { CharacterPack, ModifierPack } from '../core/themes';
-import type { Goals } from '../core/types';
+import type { Goals, Session } from '../core/types';
 
+/** True when a session of the game is open, so the row shows Stop instead of Start. */
+export function isGameRunning(openSessions: readonly Session[], gameId: string): boolean {
+  return openSessions.some((session) => session.gameId === gameId && session.endedAt === null);
+}
 export type GameFormResult =
   | { ok: true; game: { name: string; source: 'manual'; executable: string } }
   | { ok: false; errors: string[] };

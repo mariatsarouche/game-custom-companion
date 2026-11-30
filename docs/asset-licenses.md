@@ -19,7 +19,10 @@ No third-party trademarks, no copyrighted music, no Kiro artwork.
 | docs/art/ghost.svg | drawn by me in Inkscape | Maria Tsarouchi | original, MIT with the repo | none | 2026-11-25 |
 | src/ui/ghost/ghost.svg | Own drawing, Inkscape | Maria Tsarouchi | original, MIT with the repo | Saved as plain SVG | 2026-11-26 |
 | public/favicon.svg | Simplified from the ghost drawing, drafted with Kiro | Maria Tsarouchi | original, MIT with the repo | Draft by Kiro, copied unchanged | 2026-11-26 |
-| src/packs/character/coven/accessory.svg | Own design (witch hat), drafted with Kiro from numbers | Maria Tsarouchi (concept), Kiro (draft) | original, MIT with the repo | none, first draft | 2026-11-27 |
+| src/packs/character/coven/accessory.svg | Own design (witch hat), hand-drawn in Inkscape; replaces the placeholder hat | Maria Tsarouchi | original, MIT with the repo | Optimized SVG, Inkscape comment removed | 2026-11-30 |
+| docs/art/coven-hat.svg | Own drawing (Coven witch hat, editable master), hand-drawn in Inkscape | Maria Tsarouchi | original, MIT with the repo | none | 2026-11-30 |
+| docs/art/xmas-hat.svg | Own drawing (Christmas hat, editable master), hand-drawn in Inkscape | Maria Tsarouchi | original, MIT with the repo | none | 2026-11-30 |
+| docs/art/xmas-hat-accessory.svg | Own drawing (Christmas hat only, kept for a later theme, not used yet), hand-drawn in Inkscape | Maria Tsarouchi | original, MIT with the repo | Inkscape comment and xml:space attribute removed | 2026-11-30 |
 
 ## Lines (notification text)
 | Pool | Origin | Written by | Review | Date |

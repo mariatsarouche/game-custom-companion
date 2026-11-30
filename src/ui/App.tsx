@@ -5,7 +5,7 @@ import type { Tier } from '../core/types';
 import type { Platform } from '../ports/Platform';
 import type { Scheduler } from '../ports/Scheduler';
 import { CompanionCard } from './cards/CompanionCard';
-import { CostumeCard } from './cards/CostumeCard';
+import { CostumeCard, ScareLevelCard } from './cards/CostumeCard';
 import { DemoCard } from './cards/DemoCard';
 import { GoalsCard } from './cards/GoalsCard';
 import { LibraryCard } from './cards/LibraryCard';
@@ -60,36 +60,54 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
     };
   }, [theme.tier, scheduler]);
   return (
-    <Stage tier={theme.tier} accent={theme.accent} moment={moment} patternUrl={theme.patternUrl ?? undefined}>
+    <Stage tier={theme.tier} accent={theme.accent} moment={moment} inpageToasts={platform.capabilities.demoControls} patternUrl={theme.patternUrl ?? undefined}>
       <main>
         <h1>Costume Companion</h1>
         <div className="page-grid">
-          <div className="area-room">
-            <RoomCard tier={theme.tier} accessorySvg={accessorySvg} />
-          </div>
-          <div className="area-companion">
-            <CompanionCard snapshot={snapshot} tier={theme.tier} />
-          </div>
-          <div className="area-costume">
-            <CostumeCard snapshot={snapshot} shell={shell} characters={characters} modifiers={modifiers} rawSvg={rawSvg} />
-          </div>
-          <div className="area-library">
-            <LibraryCard snapshot={snapshot} shell={shell} demo={demo} />
-          </div>
-          <div className="area-goals">
-            <GoalsCard snapshot={snapshot} shell={shell} />
-          </div>
-          <div className="area-notifications">
-            <NotificationsCard snapshot={snapshot} shell={shell} />
-          </div>
-          {demo !== undefined && (
-            <div className="area-demo">
-              <DemoCard snapshot={snapshot} shell={shell} demo={demo} log={log} scheduler={scheduler} />
+          <div className="page-col">
+            <div className="area-room">
+              <RoomCard tier={theme.tier} accessorySvg={accessorySvg} />
             </div>
-          )}
+            <div className="area-companion">
+              <CompanionCard snapshot={snapshot} tier={theme.tier} />
+            </div>
+          </div>
+          <div className="page-col">
+            <div className="area-library">
+              <LibraryCard snapshot={snapshot} shell={shell} demo={demo} />
+            </div>
+            <div className="area-goals">
+              <GoalsCard snapshot={snapshot} shell={shell} />
+            </div>
+            <div className="area-costume">
+              <CostumeCard snapshot={snapshot} shell={shell} characters={characters} modifiers={modifiers} rawSvg={rawSvg} />
+            </div>
+          </div>
+          <div className="page-col">
+            <div className="area-notifications">
+              <NotificationsCard snapshot={snapshot} shell={shell} />
+            </div>
+            <div className="area-scare">
+              <ScareLevelCard snapshot={snapshot} shell={shell} characters={characters} modifiers={modifiers} />
+            </div>
+            {demo !== undefined && (
+              <div className="area-demo">
+                <DemoCard snapshot={snapshot} shell={shell} demo={demo} log={log} scheduler={scheduler} />
+              </div>
+            )}
+          </div>
         </div>
         <ToastHost shell={shell} store={toasts} lookFor={theme.lookFor} accessorySvg={accessorySvg} />
       </main>
+      {platform.capabilities.demoControls && (
+        <footer className="page-footer">
+          Made with Kiro for Kiroween 2026 ·{' '}
+          <a href="https://github.com/mariatsarouche/game-custom-companion" target="_blank" rel="noopener noreferrer">
+            Source on GitHub
+          </a>{' '}
+          · MIT licence
+        </footer>
+      )}
     </Stage>
   );
 }

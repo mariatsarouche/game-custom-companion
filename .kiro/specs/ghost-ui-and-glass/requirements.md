@@ -39,14 +39,23 @@ listed in a task) or manual (a step on the running page, listed as a task).
 1. THE SYSTEM SHALL show one page at / and /index.web.html, with no router and no extra URLs.
 2. THE SYSTEM SHALL call the product "Costume Companion" in the page heading, the tab title
    of index.web.html and index.desktop.html, and the README title.
-3. THE SYSTEM SHALL lay out the cards as a masonry of up to 3 columns of at least 340 px
-   (CSS columns, in a container at most 1480 px wide), in the order: the room card with the
-   ghost at the top left, then Companion, Costume, Library, Goals, Notifications and Demo
-   controls. A card is never split across columns, and a collapsed card is only as tall as
-   its summary.
+3. THE SYSTEM SHALL lay out the cards, from 900 px, in three fixed columns of equal width
+   (flex, in a container at most 1480 px wide): the room card with the ghost and Companion;
+   then Library, Goals and Costume (the Wardrobe); then Notifications, Scare level and Demo
+   controls. A collapsed card
+   is only as tall as its summary.
 4. WHEN the viewport is narrower than 900 px THE SYSTEM SHALL stack the cards in one column,
-   with the room card first, and SHALL NOT scroll sideways at 360 px or 1366 px wide.
+   in the order Room, Companion, Library, Goals, Costume, Notifications, Scare level, Demo
+   controls, and
+   SHALL NOT scroll sideways at 360 px or 1366 px wide.
 5. THE SYSTEM SHALL use a small version of the ghost as the favicon.
+6. WHEN platform.capabilities.demoControls is true (the web demo only; not the desktop app or
+   any later target) THE SYSTEM SHALL show a plain footer at the end of the page: one
+   centred line in --text-dim, "Made with Kiro for Kiroween 2026 · Source on GitHub · MIT
+   licence", where "Source on GitHub" links to
+   https://github.com/mariatsarouche/game-custom-companion. The footer is not fixed and not a
+   glass card, uses the normal focus ring, and --text-dim on the page background (the base
+   colour, and the accent blob at each glow) is at least 4.5 to 1.
 
 **Check:** auto (grep in Task 1d); manual (screenshots at 1366x768, 390 px and 360 px).
 
@@ -58,10 +67,23 @@ listed in a task) or manual (a step on the running page, listed as a task).
    ghostScale) in src/ui/theme/atmosphere.ts. No component CSS shall repeat a raw colour.
 2. THE SYSTEM SHALL provide one GlassCard with a title, content, and an optional collapse
    state, built on details and summary so keyboard and screen readers work.
-3. WHEN the page loads THE SYSTEM SHALL open Room, Companion, Costume, Library, Goals and
+3. WHEN the page loads THE SYSTEM SHALL open Room, Companion, Costume, Scare level, Library, Goals and
    Notifications, and collapse Demo controls. The open state is not saved.
-4. THE SYSTEM SHALL use at most seven blurred cards, one blur radius, and no animated blur.
-
+4. THE SYSTEM SHALL use at most eight blurred cards, one blur radius, and no animated blur.
+5. THE SYSTEM SHALL give buttons, text fields, switches and the Mild/Intense segments a dark
+   translucent fill (--control-fill), a thin light rim (--control-rim) and a pill radius
+   (--radius-pill), with no backdrop-filter and no white browser-default field. Every one of
+   these colours is a token. The focus ring rules do not change.
+6. THE SYSTEM SHALL give every card and control one glass finish: a translucent fill, a faint
+   gloss (--sheen) over the top half, a soft highlight (--specular) near the top left, a 1px
+   light line (--highlight) on the top inner edge, inset light (--inner-light) at the top and
+   inset dark (--inner-dark) at the bottom, a soft outer shadow (--shadow on cards,
+   --shadow-small on controls) and a rim mixed from --rim: 2px on cards, 1px on controls,
+   lighter along the top and darker along the bottom (per-side border colours using
+   --rim-mix-top, --rim-mix, --rim-mix-bottom and the --control-rim-mix-* equivalents, so a
+   pack's --rim recolours it). The top inner line (--highlight) is slightly stronger. Cards keep backdrop-filter blur; controls have none.
+   --rim has one neutral cool-white default (#cfd8ee); each pack sets its own in a later spec.
+   Every value is a token.
 **Check:** auto (a scan of every .css file except tokens.css: no hex colour of 3, 4, 6 or 8
 digits, no rgb(), rgba() or hsl(); named colours, .tsx inline styles and id selectors such
 as #add are not scanned or are accepted false positives); manual (looks the same in all cards).
@@ -77,6 +99,12 @@ as #add are not scanned or are accepted false positives); manual (looks the same
      on the card fill are each at least 4.5 to 1. The background is the accent blob (the
      accent at the glow opacity) composited over --bg-base, and the card fill is
      composited over that.
+   - Glass: the same check with the sheen and the specular highlight added to the card at
+     their maximum alpha (stacked over the fill): --text and --text-dim are at least 4.8 to 1.
+     Text on --control-fill over that card is at least 4.5 to 1, and the checked switch dot (the accent) is at least 3 to 1 against
+     --control-fill over --bg-base (the dot is ringed by an inset --bg-base border). The 1px
+     top line and the inner light are edge effects and are not counted, because the card
+     padding keeps text away from them.
    - Toast (the toast fill is --card-fill-solid): --text against --card-fill-solid is at
      least 4.5 to 1, and each loaded pack's accent, at every tier, against --card-fill-solid
      is at least 3 to 1 (the border).
@@ -95,8 +123,8 @@ as #add are not scanned or are accepted false positives); manual (looks the same
 3. WHEN the active pack has an accessory THE SYSTEM SHALL draw it inline over the ghost in
    the same viewBox. WHEN it has none THE SYSTEM SHALL show the plain ghost.
 4. (Removed: the accessory is a hat only, with no flame groups.)
-5. THE SYSTEM SHALL draw the ghost about 140 px wide from 700 px and 160 px below it, centred
-   in the room card.
+5. THE SYSTEM SHALL draw the ghost about 180 px wide from 700 px and 160 px below it, centred
+   in the room card. The room card is at least 400 px tall.
 
 **Check:** auto (the eye map); manual (the three tiers side by side).
 
@@ -139,9 +167,15 @@ The optional per-tier "background" of a pack is not used in this spec.
 ### R7: Library card
 **User story:** As a player, I want to add games and start or stop them.
 
-1. THE SYSTEM SHALL list active games only, each with its minutes, Start, Stop and Remove.
-   Removed games shall not appear in any readout.
-2. THE SYSTEM SHALL label the second field "Executable or process name".
+1. THE SYSTEM SHALL list active games only, one line per game: the game name and its
+   minutes today on the left (no executable), and on the right Start when the game is not
+   running or Stop when it is (one button whose label and action change, so keyboard focus
+   stays on it), then Remove. The line does not wrap at a 340 px card, and a name that is
+   cut shows in full in its title attribute.
+   Removed games shall not appear in any readout. The list scrolls inside the card after
+   about five rows (max height from the --list-max-height token, keyboard reachable).
+2. THE SYSTEM SHALL label the second field "Process name". The labels (never wrapping) and
+   the full-width fields sit in an aligned grid, with "Add game" on the right.
 3. WHEN adding a game succeeds THE SYSTEM SHALL clear the fields and any earlier errors.
 4. WHEN adding fails THE SYSTEM SHALL show the errors under the form and add nothing.
 
@@ -150,10 +184,15 @@ The optional per-tier "background" of a pack is not used in this spec.
 ### R8: Costume card
 **User story:** As a player, I want to change the costume and see it change.
 
-1. THE SYSTEM SHALL show the character name and the modifier name on the closed header.
-2. WHEN the card is open THE SYSTEM SHALL show one button per loaded character, with the pack
-   name and its accent as the border (no ghost preview), and a two-segment control for the
-   loaded modifiers.
+1. THE SYSTEM SHALL title the card "Wardrobe".
+2. WHEN the card is open THE SYSTEM SHALL show only the loaded characters, as a vertical
+   list, one button per pack with its name and its accent as the border (no ghost preview).
+6. THE SYSTEM SHALL show the two-segment Mild / Intense control for the loaded modifiers in
+   its own small glass card titled "Scare level", in column 3 under Notifications (and after
+   Notifications, before Demo controls, in the single column), ordered gentle to strong
+   (lowest ceiling first: Mild, then Intense). A click applies at once through the same
+   nextActiveIds path as a character change. The focus and chosen-ring rules are the
+   same as before.
 3. WHEN the user picks a character or a modifier THE SYSTEM SHALL dispatch
    ActivePacksChanged with the pair [characterId, modifierId] with no duplicates, built by the
    existing nextActiveIds in src/ui/forms.ts. There is no Save button.
@@ -166,10 +205,14 @@ still chosen).
 ### R9: Goals and notifications
 **User story:** As a player, I want to set my limits and silence the ghost.
 
-1. THE SYSTEM SHALL show three goal fields with the current goals, validated by the existing
-   parser, and clear any errors when a submit succeeds.
-2. THE SYSTEM SHALL show the Notifications enabled and Muted switches, each with a
-   one-line explanation: enabled stops the toasts, muted stops the sound.
+1. THE SYSTEM SHALL show three goal fields, labelled "Daily limit (min)", "Max continuous
+   (min)" and "Break length (min)", holding the current goals (no separate summary
+   line), in the same aligned grid as the Library form with "Save goals" on the right,
+   validated by the existing parser, and clear any errors when a submit succeeds.
+2. THE SYSTEM SHALL show two independent switches labelled "Enabled" (off stops the toasts)
+   and "Mute sound" (on stops the sound), with no help lines, stacked one below the other.
+   Every checkbox in the app sits in a .switch-label with the same gap (--switch-gap, 0.5rem)
+   between the box and its text, and rows are separated by the same gap.
 3. THE SYSTEM SHALL NOT show a notification frequency setting (future scope).
 
 **Check:** manual (bad goal, good goal, errors gone; each switch).
@@ -188,7 +231,11 @@ still chosen).
    css file holds a raw colour for it. The toast shows the presentation tier (already
    capped by the modifier through effectiveTier).
    The toast is where the tiers look different; the page palette does not change.
-2. THE SYSTEM SHALL stack several toasts in issue order, with role status and aria-live polite on the toast host.
+2. THE SYSTEM SHALL stack several toasts in issue order, with role status and aria-live
+   polite on the toast host. From 900 px the host is fixed at the top right, 340 px wide,
+   with the newest toast on top (column-reverse); below 900 px it stays at the bottom right.
+   On the web demo, from 1100 px, the page content leaves --toast-space (360 px) free on the
+   right so the toasts do not cover the cards.
 3. WHEN the presentation tier falls after a break THE SYSTEM SHALL remove the reminder toasts
    of a higher tier, chosen by a pure staleToastIds function.
 4. THE SYSTEM SHALL NOT animate the toast under prefers-reduced-motion.
@@ -200,6 +247,8 @@ still chosen).
 
 1. THE SYSTEM SHALL keep Demo controls collapsed by default, with the fast-forward buttons,
    Run demo, Reset demo, the log, the engine tier and ignored count, and the background-tab note.
+   The log is its own scroll box (max height from the --log-max-height token, keyboard
+   reachable, labelled), with the newest event at the top and no gaps between lines.
 2. WHEN the page loads with an empty library THE SYSTEM SHALL add one demo game once,
    named "demodemo" with the executable "demodemo".
 3. WHEN the user presses Run demo THE SYSTEM SHALL run these steps: stop and start the demo

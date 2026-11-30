@@ -1,8 +1,8 @@
 :root {
   --bg-base: #0b0d14;
   --text: #e8e8f0;
-  --text-dim: #cdd0e0;
-  --card-fill: rgba(255, 255, 255, 0.06);
+  --text-dim: #dce0ec;
+  --card-fill: rgba(255, 255, 255, 0.05);
   --card-fill-solid: #161a28;
   --card-border: rgba(255, 255, 255, 0.12);
   --blur: 14px;
@@ -16,4 +16,23 @@
   --vignette: 0.55;
   --pattern: 0.05;
   --scrim: 0.40;
+  --toast-space: 360px;
+  --log-max-height: 220px;
+  --list-max-height: 220px;
+  --switch-gap: 0.5rem;
+  --control-fill: rgba(0, 0, 0, 0.35);
+  --control-rim-mix: 30%;
+  --control-rim-mix-top: 55%;
+  --control-rim-mix-bottom: 10%;
+  --rim: #cfd8ee;
+  --rim-mix: 22%;
+  --rim-mix-top: 45%;
+  --rim-mix-bottom: 8%;
+  --highlight: rgba(255, 255, 255, 0.45);
+  --specular: rgba(255, 255, 255, 0.02);
+  --sheen: rgba(255, 255, 255, 0.02);
+  --inner-light: rgba(255, 255, 255, 0.08);
+  --inner-dark: rgba(0, 0, 0, 0.30);
+  --shadow-small: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --radius-pill: 999px;
 }

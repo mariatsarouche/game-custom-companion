@@ -13,3 +13,71 @@
 - A hook runs the src/core tests on every save.
 - Another plan prediction a mutation run contradicted: in a batch the older
   sound never plays, so the stop logic is only reachable from the 7c test.
+
+## UI polish defects (13g)
+- D-6 (layout). Expected: column 1 holds Room and Companion; column 2 holds Library, Goals
+  and the costume card; column 3 holds Notifications and Demo controls; below 900 px the
+  order is Room, Companion, Library, Goals, costume card, Notifications, Demo. Actual: the
+  costume card sat in column 1 under Companion. Requirement: R1.3, R1.4.
+- D-7 (long lists). Expected: the demo event log and the game list scroll inside their own
+  boxes (heights from tokens), the log shows the newest event first with tight lines, and
+  both boxes are keyboard reachable. Actual: both grew the card without limit, oldest event
+  first, with a full gap between events. Requirement: R7.1, R11.1.
+- D-8 (costume heading). Expected: the card is titled "Wardrobe". Actual: "Coven · Intense".
+  Requirement: R8.1.
+- D-9 (library row text). Expected: the row shows the game name and minutes only. Actual:
+  "name (executable): N min today". Requirement: R7.1.
+- D-10 (library layout). Expected: one line per game, name and minutes left, buttons right,
+  no wrapping at 340 px; the add form is an aligned label and field grid with "Add game" on
+  the right. Actual: rows and the form wrapped into several lines. Requirement: R7.1, R7.2.
+- D-10b (row buttons). Expected: a row shows Start when the game is not running, Stop when it
+  is, and Remove always. Actual: Start and Stop both showed. Requirement: R7.1.
+- D-11 (goals summary). Expected: no "Current goals: ..." line; the fields show the values.
+  Actual: the line repeated them. Requirement: R9.1.
+- D-12 (goals form). Expected: labels and fields in the same grid, "Save goals" on the right.
+  Actual: fields wrapped in a row. Requirement: R9.1.
+- D-13 (notifications text). Expected: switches "Enabled" and "Mute sound", no help lines.
+  Actual: "Notifications enabled" and "Muted" with two help lines. Requirement: R9.2.
+- D-15 (wardrobe layout). Expected: the packs are a vertical list on the left and the
+  Mild/Intense control sits top right, or below the list right-aligned when the card is
+  narrow. Actual: packs in a grid of 120 px cells with the control under them. Requirement: R8.2.
+- D-10c (focus). Expected: Start and Stop are one button element, so keyboard focus stays on
+  it after a press; a cut game name shows in full in its title. Requirement: R7.1.
+- D-14 (control look). Expected: buttons, fields, switches and the Mild/Intense segments have
+  a dark translucent fill, a thin light rim and a pill radius, with no white default field and
+  no backdrop-filter. Actual: translucent white buttons with a card-sized radius, and
+  browser-default fields and checkboxes. Requirement: R2.5.
+- Glass finish (pack-worlds R1). The contrast budget was tighter than expected: at tier 2 glow
+  (0.60) over the purple accent, --text-dim on the card fill was 4.68 to 1 with a 0.06 fill,
+  so any visible sheen failed 4.5. First fix: --card-fill 0.06 to 0.03 (min 4.52 to 1). Then
+  option B: --text-dim #cdd0e0 to #dce0ec (#d8dbe8 measured 4.77, just under) and --card-fill back to
+  0.05, sheen and specular 0.02 each, worst case at least 4.8 to 1. The tier 2 glow is the limit, not the sheen.
+- A full-suite run failed once (not captured); five more runs of npx vitest run all passed.
+- D-16 (rim bevel). Expected: a 2px card rim, lighter along the top and darker along the
+  bottom, built from --rim; controls keep 1px with the same idea; a slightly stronger top
+  inner highlight. Actual: a uniform 1px rim. Built with per-side border colours, not the
+  padding-box/border-box gradient trick, because the card interior is translucent: a gradient
+  layer under it would tint the interior and break the 4.8:1 text contrast. Cost: the sides
+  are one colour, so the bevel is stepped top / sides / bottom, with the corners blending.
+  Requirement: R2.6.
+- D-17 (switches). Expected: Enabled and Mute sound stacked, 0.5rem between box and text and
+  between rows, the same for every checkbox. Actual: both on one line with a text space.
+  Requirement: R9.2.
+- D-18 (segment order). Expected: Mild, then Intense (gentle to strong). Actual: the packs
+  loaded alphabetically, so Intense came first. costumeView now sorts by ceiling (stable).
+  Requirement: R8.2.
+- D-19 (label wrapping). Expected: no label wraps at 1366 px. Actual: "Executable or process
+  name" and "Max continuous (minutes)" wrapped, because the label column was capped at 40 %
+  of the card and the web demo leaves 360 px free for toasts, so the columns are about 300 px.
+  Labels are now "Process name" and "(min)", and the label column is max-content, so a label
+  can never wrap. The "Add game" and goals forms keep full-width fields. Requirement: R7.2, R9.1.
+- D-20 (Scare level card). Expected: the Mild/Intense control is its own small glass card
+  "Scare level" in column 3 under Notifications (single column: after Notifications, before
+  Demo controls); the Wardrobe keeps only the character packs. Actual: the control sat inside
+  the Wardrobe and moved below the pack list when the card was narrow. Cards that blur: 7 to 8
+  (R2.4). The card is exported from CostumeCard.tsx (no new file) so both cards share one
+  applyChange. Requirement: R8.2, R8.6, R2.4.
+- D-21 (footer). Expected: the web demo ends with one plain centred line, "Made with Kiro for
+  Kiroween 2026 · Source on GitHub · MIT licence", linking to the repository; no footer on the
+  desktop app. Actual: the page ended after the last card. Gated on
+  platform.capabilities.demoControls, like the other web-only features. Requirement: R1.6.

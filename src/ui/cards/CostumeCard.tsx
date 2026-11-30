@@ -14,19 +14,22 @@ export interface CostumeCardProps {
   rawSvg?: ReadonlyMap<string, string>;
 }
 
-/** One button per character (the pack name, with its accent as the border) and a two-segment control for the modifier. A click applies at once. */
-export function CostumeCard({ snapshot, shell, characters, modifiers }: CostumeCardProps) {
-  const view = costumeView(snapshot.activePackIds, characters, modifiers);
-
-  function change(kind: 'character' | 'modifier', id: string): void {
-    shell.dispatch({
-      type: 'ActivePacksChanged',
-      activePackIds: nextActiveIds(snapshot.activePackIds, characters, modifiers, { kind, id }),
-    });
-  }
-
+/** A change of character or modifier, applied at once through the one nextActiveIds path. */
+function applyChange(
+  props: Pick<CostumeCardProps, 'snapshot' | 'shell' | 'characters' | 'modifiers'>,
+  kind: 'character' | 'modifier',
+  id: string,
+): void {
+  props.shell.dispatch({
+    type: 'ActivePacksChanged',
+    activePackIds: nextActiveIds(props.snapshot.activePackIds, props.characters, props.modifiers, { kind, id }),
+  });
+}
+/** The Wardrobe: one button per character (the pack name, with its accent as the border). A click applies at once. */
+export function CostumeCard(props: CostumeCardProps) {
+  const view = costumeView(props.snapshot.activePackIds, props.characters, props.modifiers);
   return (
-    <GlassCard title={view.title} defaultOpen>
+    <GlassCard title="Wardrobe" defaultOpen>
       <div className="costume-grid">
         {view.characters.map((choice) => (
           <button
@@ -35,12 +38,20 @@ export function CostumeCard({ snapshot, shell, characters, modifiers }: CostumeC
             className="glass-button costume-choice"
             aria-pressed={choice.chosen}
             style={{ borderColor: choice.accent }}
-            onClick={() => change('character', choice.id)}
+            onClick={() => applyChange(props, 'character', choice.id)}
           >
             <span>{choice.name}</span>
           </button>
         ))}
       </div>
+    </GlassCard>
+  );
+}
+/** Scare level: the two-segment Mild / Intense control, gentle to strong. A click applies at once. */
+export function ScareLevelCard(props: CostumeCardProps) {
+  const view = costumeView(props.snapshot.activePackIds, props.characters, props.modifiers);
+  return (
+    <GlassCard title="Scare level" defaultOpen>
       <div className="costume-segments" role="group" aria-label="Modifier">
         {view.modifiers.map((choice) => (
           <button
@@ -48,7 +59,7 @@ export function CostumeCard({ snapshot, shell, characters, modifiers }: CostumeC
             type="button"
             className="glass-button costume-segment"
             aria-pressed={choice.chosen}
-            onClick={() => change('modifier', choice.id)}
+            onClick={() => applyChange(props, 'modifier', choice.id)}
           >
             {choice.name}
           </button>

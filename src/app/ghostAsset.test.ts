@@ -16,7 +16,7 @@ function only(files: Record<string, string>, label: string): string {
 // Bounding box of the two eye paths in ghost.svg (user units), from their path coordinates.
 const EYES = { x1: 52, y1: 125, x2: 124, y2: 167 };
 // Bounding box of the witch hat in accessory.svg (user units), from inkscape --query-all.
-const HAT = { x1: 42.1, y1: 41.5, x2: 117.9, y2: 106.8 };
+const HAT = { x1: 9.28, y1: 16.43, x2: 175.23, y2: 116.04 };
 
 describe('ghost asset', () => {
   it('src/ui/ghost/ghost.svg is identical to docs/art/ghost.svg and is not empty', () => {
@@ -44,7 +44,7 @@ describe('ghost asset', () => {
 
   it('HEAD_BOX is four finite numbers, inside the ghost viewBox, smaller than it, and holds both eyes', () => {
     // Update this literal when the hat changes the crop.
-    expect(HEAD_BOX, 'HEAD_BOX literal').toBe('20 30 170 170');
+    expect(HEAD_BOX, 'HEAD_BOX literal').toBe('6 10 176 176');
     const parts = HEAD_BOX.split(' ').map(Number);
     expect(parts.length, 'four numbers').toBe(4);
     for (const n of parts) expect(Number.isFinite(n), `${n} is finite`).toBe(true);

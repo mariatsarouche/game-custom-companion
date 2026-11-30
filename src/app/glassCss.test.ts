@@ -51,14 +51,23 @@ describe('glass.css card', () => {
     expect(blurProblems('@keyframes k { from { filter: blur(var(--blur)); } to { filter: none; } }'), 'keyframes on filter').not.toStrictEqual([]);
   });
 
-  it('card class takes border, radius, shadow and fill from tokens', () => {
+  it('card class takes rim, radius, shadows, fill, sheen and highlights from tokens', () => {
     const body = blockBody(glassCss(), /\.glass-card\s*\{/);
     expect(body, '.glass-card rule exists').not.toBeNull();
     const rule = body ?? '';
-    expect(rule).toMatch(/border:\s*1px solid var\(--card-border\);/);
+    expect(declared(rule, 'border-width'), 'rim is 2px, a whole pixel').toBe('2px');
+    expect(declared(rule, 'border-style'), 'rim style').toBe('solid');
+    expect(declared(rule, 'border-color'), 'rim is lighter on top, darker at the bottom, built from --rim').toBe('color-mix(in srgb, var(--rim) var(--rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--rim-mix), transparent) color-mix(in srgb, var(--rim) var(--rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--rim-mix), transparent)');
     expect(rule).toMatch(/border-radius:\s*var\(--radius\);/);
-    expect(rule).toMatch(/box-shadow:\s*var\(--shadow\);/);
-    expect(rule).toMatch(/background:\s*var\(--card-fill\);/);
+    expect(rule, 'translucent fill').toMatch(/background-color:\s*var\(--card-fill\);/);
+    expect(rule, 'specular highlight at the top left').toMatch(/radial-gradient\(ellipse [^)]*at 12% 0%, var\(--specular\), transparent\)/);
+    expect(rule, 'gloss over the top half').toMatch(/linear-gradient\(to bottom, var\(--sheen\), transparent 50%\)/);
+    expect(rule, 'outer shadow').toMatch(/var\(--shadow\),/);
+    expect(rule, 'top inner edge line').toContain('inset 0 1px 0 var(--highlight)');
+    expect(rule, 'bottom inner shadow stays').toContain('inset 0 -10px 14px -10px var(--inner-dark)');
+    expect(rule, 'inner light at the top').toMatch(/inset 0 10px 14px -10px var\(--inner-light\)/);
+    expect(rule, 'inner shadow at the bottom').toMatch(/inset 0 -10px 14px -10px var\(--inner-dark\)/);
+    expect(rule, 'cards keep the blur').toContain('backdrop-filter: blur(var(--blur));');
   });
 
   it('card falls back to var(--card-fill-solid) with no blur under @supports not backdrop-filter', () => {
@@ -113,19 +122,26 @@ describe('glass.css stage, grid and ghost', () => {
     expect(new Set(order).size, 'z-indexes are distinct').toBe(5);
   });
 
-  it('page is a masonry of up to 3 columns of 340px in card order, one column below 700px, with unbreakable cards', () => {
+  it('page is three flex columns from 900px in card order, one column below, with the container and costume choice sizes', () => {
     const css = glassCss();
-    const base = rule(css, '.page-grid');
-    expect(declared(base, 'columns'), 'columns').toBe('3 340px');
-    expect(declared(base, 'column-gap'), 'column gap').toBe('var(--gap)');
-    expect(base, 'no grid areas').not.toContain('grid-template');
-    expect(css, 'no area placement rules').not.toMatch(/\.area-/);
-    expect(css, 'no grid-template-areas anywhere').not.toContain('grid-template-areas');
-    const narrow = rule(css, '.page-grid', '@media\\s*\\(max-width:\\s*699px\\)\\s*\\{');
-    expect(declared(narrow, 'columns'), 'one column below 700px').toBe('1');
-    const card = rule(css, '.glass-card');
-    expect(declared(card, 'break-inside'), 'card does not split').toBe('avoid');
-    expect(declared(card, 'margin-bottom'), 'card spacing').toBe('var(--gap)');
+    const grid = rule(css, '.page-grid');
+    expect(declared(grid, 'display'), 'grid display').toBe('flex');
+    expect(declared(grid, 'gap'), 'grid gap').toBe('var(--gap)');
+    expect(declared(grid, 'align-items'), 'grid align').toBe('flex-start');
+    const col = rule(css, '.page-col');
+    expect(declared(col, 'flex'), 'column flex').toBe('1 1 0');
+    expect(declared(col, 'min-width'), 'column can shrink').toBe('0');
+    expect(declared(col, 'display'), 'column display').toBe('flex');
+    expect(declared(col, 'flex-direction'), 'column direction').toBe('column');
+    expect(declared(col, 'gap'), 'column gap').toBe('var(--gap)');
+    expect(css, 'no CSS columns').not.toMatch(/(?:^|[\s;{])columns\s*:/);
+    expect(css, 'no break-inside').not.toContain('break-inside');
+    expect(css, 'no grid areas').not.toContain('grid-template-areas');
+    expect(declared(blockBody(css, /\.glass-card\s*\{/) ?? '', 'margin-bottom'), 'no card margin on desktop').toBeNull();
+    const below = '@media\\s*\\(max-width:\\s*899px\\)\\s*\\{';
+    expect(declared(rule(css, '.page-grid', below), 'display'), 'block below 900px').toBe('block');
+    expect(declared(rule(css, '.page-col', below), 'display'), 'contents below 900px').toBe('contents');
+    expect(declared(rule(css, '.glass-card', below), 'margin-bottom'), 'card spacing below 900px').toBe('var(--gap)');
     const content = rule(css, '.stage-content');
     expect(declared(content, 'width'), 'container width').toBe('100%');
     expect(declared(content, 'max-width'), 'container max width').toBe('1480px');
@@ -133,10 +149,10 @@ describe('glass.css stage, grid and ghost', () => {
     expect(declared(content, 'padding'), 'container padding').toBe('var(--pad)');
     expect(declared(rule(css, '.costume-choice'), 'width'), 'costume choice width').toBe('120px');
   });
-  it('ghost is 160px wide, 140px from 700px, eyes scale from the centre, fills use important, buttons use tokens', () => {
+  it('ghost is 160px wide, 180px from 700px, eyes scale from the centre, fills use important, buttons use tokens', () => {
     const css = glassCss();
     expect(declared(rule(css, '.ghost'), 'width'), 'narrow ghost').toBe('160px');
-    expect(declared(rule(css, '.ghost', '@media\\s*\\(min-width:\\s*700px\\)\\s*\\{'), 'width'), 'wide ghost').toBe('140px');
+    expect(declared(rule(css, '.ghost', '@media\\s*\\(min-width:\\s*700px\\)\\s*\\{'), 'width'), 'wide ghost').toBe('180px');
     const eyes = rule(css, '.eye-left,\n.eye-right');
     expect(declared(eyes, 'transform'), 'eye transform').toBe('scale(var(--eye-sx), var(--eye-sy))');
     expect(declared(eyes, 'transform-box'), 'transform-box').toBe('fill-box');
@@ -145,9 +161,10 @@ describe('glass.css stage, grid and ghost', () => {
     expect(declared(rule(css, '.ghost-body,\n.ghost-body path'), 'fill'), 'body fill').toBe('var(--bg-base) !important');
     expect(declared(rule(css, '.ghost'), 'transform'), 'ghost scale').toBe('scale(var(--ghost-scale))');
     const button = rule(css, '.glass-button');
-    expect(declared(button, 'background'), 'button fill').toBe('var(--card-fill)');
-    expect(declared(button, 'border'), 'button border').toBe('1px solid var(--card-border)');
-    expect(declared(button, 'border-radius'), 'button radius').toBe('var(--radius)');
+    expect(declared(button, 'background-color'), 'button fill').toBe('var(--control-fill)');
+    expect(declared(button, 'border-width'), 'button rim width').toBe('1px');
+    expect(declared(button, 'border-color'), 'button rim').toBe('color-mix(in srgb, var(--rim) var(--control-rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent)');
+    expect(declared(button, 'border-radius'), 'button radius').toBe('var(--radius-pill)');
     expect(declared(button, 'color'), 'button text').toBe('var(--text)');
   });
 });
@@ -255,6 +272,160 @@ describe('glass.css costume card', () => {
     }
   });
 });
+describe('glass.css scroll boxes', () => {
+  it('game list and demo log are scroll boxes with token heights and tight log lines', () => {
+    const css = glassCss();
+    const list = rule(css, '.list-box');
+    expect(declared(list, 'max-height'), 'list height').toBe('var(--list-max-height)');
+    expect(declared(list, 'overflow-y'), 'list scrolls').toBe('auto');
+    const log = rule(css, '.log-box');
+    expect(declared(log, 'max-height'), 'log height').toBe('var(--log-max-height)');
+    expect(declared(log, 'overflow-y'), 'log scrolls').toBe('auto');
+    const lines = rule(css, '.log-list');
+    expect(declared(lines, 'margin'), 'no list margin').toBe('0');
+    expect(declared(lines, 'line-height'), 'tight lines').toBe('1.3');
+    expect(declared(rule(css, '.log-list > li'), 'margin'), 'no gap between events').toBe('0');
+  });
+});
+describe('glass.css game rows and forms', () => {
+  it('game rows are one line with the buttons on the right and forms are aligned grids', () => {
+    const css = glassCss();
+    const row = rule(css, '.game-row');
+    expect(declared(row, 'display'), 'row display').toBe('flex');
+    expect(declared(row, 'justify-content'), 'buttons to the right').toBe('space-between');
+    expect(declared(row, 'flex-wrap'), 'row never wraps').toBe('nowrap');
+    const info = rule(css, '.game-info');
+    expect(declared(info, 'white-space'), 'name stays on one line').toBe('nowrap');
+    expect(declared(info, 'min-width'), 'name can shrink').toBe('0');
+    expect(declared(rule(css, '.game-actions'), 'flex'), 'buttons keep their size').toBe('none');
+    const grid = rule(css, '.form-grid');
+    expect(declared(grid, 'display'), 'form display').toBe('grid');
+    expect(declared(grid, 'grid-template-columns'), 'labels never wrap, fields take the rest').toBe('max-content minmax(0, 1fr)');
+    expect(declared(rule(css, '.form-grid > label'), 'display'), 'label parts join the grid').toBe('contents');
+    expect(declared(rule(css, '.form-grid input'), 'width'), 'full-width fields').toBe('100%');
+    const action = rule(css, '.form-actions');
+    expect(declared(action, 'grid-column'), 'button row spans the grid').toBe('1 / -1');
+    expect(declared(action, 'justify-self'), 'button on the right').toBe('end');
+  });
+});
+const appSource = Object.values(import.meta.glob<string>('../ui/App.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+const costumeSource = Object.values(import.meta.glob<string>('../ui/cards/CostumeCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+describe('wardrobe and scare level cards', () => {
+  it('wardrobe lists the packs as a vertical list and the segment control is no longer pushed to a side', () => {
+    const css = glassCss();
+    const packs = rule(css, '.costume-grid');
+    expect(declared(packs, 'display'), 'packs display').toBe('flex');
+    expect(declared(packs, 'flex-direction'), 'packs are a vertical list').toBe('column');
+    expect(css, 'no wardrobe side-by-side layout left').not.toContain('.costume-layout');
+    expect(declared(rule(css, '.costume-segments'), 'margin-left'), 'control sits at the start of its own card').toBeNull();
+    expect(rule(css, ".costume-choice[aria-pressed='true']"), 'chosen ring, not an outline').not.toMatch(/outline/);
+  });
+  it('the Mild and Intense control lives in its own Scare level card, not in the Wardrobe', () => {
+    const [wardrobe = '', scare = ''] = costumeSource.split('export function ScareLevelCard');
+    expect(wardrobe, 'wardrobe title').toContain('title="Wardrobe"');
+    expect(wardrobe, 'no segment control in the wardrobe').not.toContain('costume-segment');
+    expect(scare, 'scare level title').toContain('title="Scare level"');
+    expect(scare, 'segment control in the scare card').toContain('className="costume-segments"');
+    expect(scare, 'the segments apply a modifier change').toContain("applyChange(props, 'modifier', choice.id)");
+    expect(wardrobe, 'the packs apply a character change').toContain("applyChange(props, 'character', choice.id)");
+  });
+  it('cards are in the layout order, the scare level sits under Notifications, and there are eight glass cards', () => {
+    const areas = [...appSource.matchAll(/className="area-([a-z]+)"/g)].map((m) => m[1]);
+    expect(areas, 'DOM order is the single-column order').toStrictEqual([
+      'room',
+      'companion',
+      'library',
+      'goals',
+      'costume',
+      'notifications',
+      'scare',
+      'demo',
+    ]);
+    const columns = appSource.split('className="page-col"').slice(1).map((chunk) => [...chunk.matchAll(/className="area-([a-z]+)"/g)].map((m) => m[1]));
+    expect(columns.length, 'three columns').toBe(3);
+    expect(columns[2], 'column 3: Notifications, Scare level, Demo controls').toStrictEqual(['notifications', 'scare', 'demo']);
+    const cardFiles = Object.values(import.meta.glob<string>('../ui/**/*.tsx', { query: '?raw', import: 'default', eager: true }));
+    const cards = cardFiles.reduce((sum, source) => sum + (source.match(/<GlassCard\b/g) ?? []).length, 0);
+    expect(cards, 'the blurred cards: at most eight').toBe(8);
+  });
+});
+describe('page footer', () => {
+  it('the footer is plain, centred and dim, with a link in the same colour', () => {
+    const css = glassCss();
+    const footer = rule(css, '.page-footer');
+    expect(declared(footer, 'text-align'), 'centred').toBe('center');
+    expect(declared(footer, 'color'), 'dim text').toBe('var(--text-dim)');
+    for (const property of ['position', 'background', 'background-color', 'background-image', 'backdrop-filter', 'border', 'box-shadow']) {
+      expect(declared(footer, property), `footer has no ${property}`).toBeNull();
+    }
+    const link = rule(css, '.page-footer a');
+    expect(declared(link, 'color'), 'link colour').toBe('var(--text-dim)');
+    expect(declared(link, 'text-decoration'), 'link is underlined').toBe('underline');
+    expect(css, 'no focus rule for the footer: the global ring applies').not.toMatch(/page-footer[^{]*:focus/);
+  });
+  it('the footer renders only when platform.capabilities.demoControls is true, with the text and the GitHub link', () => {
+    const footers = appSource.match(/<footer\b/g) ?? [];
+    expect(footers.length, 'one footer').toBe(1);
+    expect(appSource, 'guarded by demoControls').toMatch(/platform\.capabilities\.demoControls\s*&&\s*\(\s*<footer className="page-footer">/);
+    expect(appSource, 'link target').toContain('href="https://github.com/mariatsarouche/game-custom-companion"');
+    expect(appSource, 'link text').toMatch(/>\s*Source on GitHub\s*<\/a>/);
+    expect(appSource, 'text before the link').toContain('Made with Kiro for Kiroween 2026 ·');
+    expect(appSource, 'text after the link').toMatch(/<\/a>\{' '\}\s*· MIT licence/);
+    expect(appSource, 'footer is after main, not inside a card').not.toMatch(/<GlassCard[^>]*>[^]*<footer/);
+  });
+});
+describe('glass.css controls', () => {
+  it('buttons, fields, switches and the segment control share the dark fill, light rim and pill radius, with no blur', () => {
+    const css = glassCss();
+    const field = rule(css, "input:not([type='checkbox'])");
+    const box = rule(css, "input[type='checkbox']");
+    const segments = rule(css, '.costume-segments');
+    for (const [label, body] of [['button', rule(css, '.glass-button')], ['field', field], ['switch', box]] as const) {
+      expect(declared(body, 'background-color'), `${label} fill`).toBe('var(--control-fill)');
+      expect(declared(body, 'border-width'), `${label} rim width`).toBe('1px');
+      expect(declared(body, 'border-color'), `${label} rim, light on top and dark at the bottom`).toBe('color-mix(in srgb, var(--rim) var(--control-rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent)');
+      expect(declared(body, 'background-image'), `${label} gloss`).toMatch(/linear-gradient\(to bottom, var\(--sheen\), transparent 50%\)/);
+      expect(declared(body, 'border-radius'), `${label} pill`).toBe('var(--radius-pill)');
+      expect(body, `${label} has no backdrop-filter`).not.toMatch(/backdrop-filter/);
+    }
+    expect(declared(field, 'color'), 'field text').toBe('var(--text)');
+    expect(declared(segments, 'border-width'), 'segment rim width').toBe('1px');
+    expect(declared(segments, 'border-color'), 'segment rim').toBe('color-mix(in srgb, var(--rim) var(--control-rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent)');
+    const buttonBody = rule(css, '.glass-button');
+    expect(buttonBody, 'button outer shadow is the small one').toContain('var(--shadow-small),');
+    expect(buttonBody, 'button top edge line').toContain('inset 0 1px 0 var(--highlight)');
+    expect(buttonBody, 'button inner shadow at the bottom').toContain('inset 0 -6px 8px -6px var(--inner-dark)');
+    expect(buttonBody, 'button specular highlight').toMatch(/radial-gradient\(ellipse [^)]*at 15% 0%, var\(--specular\), transparent\)/);
+    expect(declared(rule(css, "input:not([type='checkbox'])"), 'box-shadow'), 'field is sunken').toContain('inset 0 2px 4px var(--inner-dark)');
+    expect(declared(segments, 'border-radius'), 'segment pill').toBe('var(--radius-pill)');
+    expect(declared(box, 'appearance'), 'no browser switch').toBe('none');
+    const on = rule(css, "input[type='checkbox']:checked");
+    expect(declared(on, 'background-color'), 'on state').toBe('var(--accent)');
+    expect(declared(on, 'box-shadow'), 'the dot is ringed by --bg-base').toBe('inset 0 0 0 3px var(--bg-base)');
+  });
+});
+const tsxFiles = import.meta.glob<string>('../ui/**/*.tsx', { query: '?raw', import: 'default', eager: true });
+describe('glass.css switches', () => {
+  it('switches stack with one gap between the box and its text and between rows, on every checkbox in the app', () => {
+    const css = glassCss();
+    const list = rule(css, '.switch-list');
+    expect(declared(list, 'display'), 'list display').toBe('flex');
+    expect(declared(list, 'flex-direction'), 'switches stack').toBe('column');
+    expect(declared(list, 'gap'), 'row gap').toBe('var(--switch-gap)');
+    const label = rule(css, '.switch-label');
+    expect(declared(label, 'display'), 'label display').toBe('flex');
+    expect(declared(label, 'align-items'), 'box and text on one line').toBe('center');
+    expect(declared(label, 'gap'), 'box to text gap').toBe('var(--switch-gap)');
+    let boxes = 0;
+    for (const [path, source] of Object.entries(tsxFiles)) {
+      const checkboxes = (source.match(/type="checkbox"/g) ?? []).length;
+      const labels = (source.match(/className="switch-label"/g) ?? []).length;
+      expect(labels, `${path}: every checkbox is in a switch-label`).toBe(checkboxes);
+      boxes += checkboxes;
+    }
+    expect(boxes, 'the app has its two switches').toBe(2);
+  });
+});
 describe('glass.css room', () => {
   it('room is transparent with no gradient, picture or scrim', () => {
     const css = glassCss();
@@ -266,7 +437,7 @@ describe('glass.css room', () => {
     expect(room, 'no gradient in .room').not.toContain('gradient');
     expect(room, 'no url( in .room').not.toContain('url(');
     expect(css, 'no .room::before rule').not.toMatch(/\.room::before/);
-    expect(declared(room, 'min-height'), 'min-height stays').toBe('200px');
+    expect(declared(room, 'min-height'), 'min-height stays').toBe('400px');
     expect(declared(room, 'padding'), 'padding stays').toBe('var(--pad)');
     expect(declared(room, 'border-radius'), 'border-radius stays').toBe('var(--radius)');
   });
@@ -299,12 +470,26 @@ describe('glass.css toast', () => {
       expect(rule(css, selector), `${selector} does not use the page accent`).not.toContain('var(--accent)');
     }
   });
-  it('toast host stacks in issue order and head-crop ghosts do not scale', () => {
+  it('toast host stacks bottom to top below 900px, newest on top from 900px, and leaves room beside the demo page; head-crop ghosts do not scale', () => {
     const css = glassCss();
     const host = rule(css, '.toast-host');
     expect(declared(host, 'position'), 'host position').toBe('fixed');
     expect(declared(host, 'display'), 'host display').toBe('flex');
-    expect(declared(host, 'flex-direction'), 'host direction').toBe('column');
+    expect(declared(host, 'flex-direction'), 'host direction below 900px').toBe('column');
+    expect(declared(host, 'bottom'), 'host bottom below 900px').toBe('var(--pad)');
+    const wide = rule(css, '.toast-host', '@media\\s*\\(min-width:\\s*900px\\)\\s*\\{');
+    expect(declared(wide, 'top'), 'host top from 900px').toBe('var(--gap)');
+    expect(declared(wide, 'right'), 'host right from 900px').toBe('var(--gap)');
+    expect(declared(wide, 'bottom'), 'host bottom from 900px').toBe('auto');
+    expect(declared(wide, 'width'), 'host width from 900px').toBe('340px');
+    expect(declared(wide, 'flex-direction'), 'newest on top from 900px').toBe('column-reverse');
+    expect(declared(wide, 'justify-content'), 'host justify from 900px').toBe('flex-end');
+    expect(declared(wide, 'gap'), 'host gap from 900px').toBe('var(--gap)');
+    const inpage = rule(css, '.stage[data-inpage-toasts] .stage-content', '@media\\s*\\(min-width:\\s*1100px\\)\\s*\\{');
+    expect(declared(inpage, 'margin-left'), 'left margin').toBe('var(--gap)');
+    expect(declared(inpage, 'margin-right'), 'room for toasts').toBe('var(--toast-space)');
+    expect(declared(inpage, 'max-width'), 'no max width').toBe('none');
+    expect(declared(inpage, 'width'), 'width follows the margins').toBe('auto');
     expect(declared(rule(css, ".ghost[data-crop='head']"), 'transform'), 'head crop transform').toBe('none');
     expect(declared(rule(css, '.toast-avatar'), 'width'), 'avatar width').toMatch(/^\d+px$/);
   });

@@ -108,11 +108,13 @@ export function DemoCard({ snapshot, shell, demo, log, scheduler }: DemoCardProp
         Engine tier: {tierName(snapshot.tier)} ({snapshot.tier})
       </p>
       <p className="stat-continuous">Ignored reminders: {snapshot.ignoredReminders}</p>
-      <ul className="card-list">
-        {entries.map((entry, index) => (
-          <li key={index}>{formatLogEntry(entry)}</li>
-        ))}
-      </ul>
+      <div className="log-box" role="region" aria-label="Demo event log" tabIndex={0}>
+        <ul className="log-list">
+          {[...entries].reverse().map((entry, index) => (
+            <li key={entries.length - index}>{formatLogEntry(entry)}</li>
+          ))}
+        </ul>
+      </div>
       <p className="hint">Ticking pauses in background tabs.</p>
     </GlassCard>
   );

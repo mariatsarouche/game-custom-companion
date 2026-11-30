@@ -20,8 +20,6 @@ export interface ModifierChoice {
 export interface CostumeView {
   characters: CharacterChoice[];
   modifiers: ModifierChoice[];
-  /** For example "Coven · Intense". With no packs loaded: "No costume". */
-  title: string;
 }
 
 /** What the Costume card shows. A saved id that names no loaded pack falls back to the default pack. */
@@ -31,7 +29,6 @@ export function costumeView(
   modifiers: readonly ModifierPack[],
 ): CostumeView {
   const active = resolveActive(activePackIds, characters, modifiers);
-  const names = [active.character?.name, active.modifier?.name].filter((name): name is string => name !== undefined);
   return {
     characters: characters.map((pack) => ({
       id: pack.id,
@@ -40,7 +37,9 @@ export function costumeView(
       accent: pack.tiers[0].accent,
       accessoryUrl: pack.accessory,
     })),
-    modifiers: modifiers.map((pack) => ({ id: pack.id, name: pack.name, chosen: pack.id === active.modifier?.id })),
-    title: names.length === 0 ? 'No costume' : names.join(' · '),
+    // Gentle to strong: by ceiling, lowest first. The sort is stable, so equal ceilings keep the pack order.
+    modifiers: [...modifiers]
+      .sort((a, b) => a.ceiling - b.ceiling)
+      .map((pack) => ({ id: pack.id, name: pack.name, chosen: pack.id === active.modifier?.id })),
   };
 }

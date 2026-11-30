@@ -41,8 +41,8 @@ All three are done (spec theme-engine, tag theme-v1).
 ## Tokens (src/ui/tokens.css)
 ```css
 :root {
-  --bg-base: #0b0d14;      --text: #e8e8f0;       --text-dim: #cdd0e0;
-  --card-fill: rgba(255, 255, 255, 0.06);
+  --bg-base: #0b0d14;      --text: #e8e8f0;       --text-dim: #dce0ec;
+  --card-fill: rgba(255, 255, 255, 0.05);
   --card-fill-solid: #161a28;   /* opaque toast fill */
   --card-border: rgba(255, 255, 255, 0.12);
   --blur: 14px;            --radius: 20px;        --gap: 16px;   --pad: 16px;
@@ -50,6 +50,13 @@ All three are done (spec theme-engine, tag theme-v1).
   --accent: #8a63d2;       /* default; the pack's tier-0 accent replaces it */
   --glow: 0.25;  --ghost-scale: 1;               /* tier-0 values; the tier changes these two */
   --vignette: 0.55;  --pattern: 0.05;  --scrim: 0.40;   /* fixed, never change with the tier */
+  --control-fill: rgba(0, 0, 0, 0.35);  --radius-pill: 999px;   /* buttons, fields, switches, segments */
+  --rim: #cfd8ee;  --rim-mix: 22%;  --rim-mix-top: 45%;  --rim-mix-bottom: 8%;       /* card rim, 2px */
+  --control-rim-mix: 30%;  --control-rim-mix-top: 55%;  --control-rim-mix-bottom: 10%;  /* control rim, 1px */
+  --switch-gap: 0.5rem;    /* box to text, and row to row, for every switch */
+  --highlight: rgba(255, 255, 255, 0.45);  --specular: rgba(255, 255, 255, 0.02);
+  --sheen: rgba(255, 255, 255, 0.02);  --inner-light: rgba(255, 255, 255, 0.08);
+  --inner-dark: rgba(0, 0, 0, 0.30);  --shadow-small: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 ```
 tokens.css holds the default values. Only --glow and --ghost-scale change with the tier,
@@ -121,20 +128,33 @@ used in this spec.
 - GlassCard: details and summary. Props { title, defaultOpen, children }. The open
   attribute is set once from defaultOpen, so React never resets the user's choice.
   Without backdrop-filter support the card falls back to var(--card-fill-solid) with no blur.
-- Layout: a masonry made with CSS columns (`columns: 3 340px`, `column-gap: var(--gap)`) in
-  a container of width 100%, at most 1480 px, centred. The cards keep their DOM order: room,
-  companion, costume, library, goals, notifications, demo. Each card has `break-inside: avoid`
-  and `margin-bottom: var(--gap)`. Below 700 px it is one column. The room card is about
-  200 px tall at least, with the ghost centred in it, 140 px wide from 700 px and 160 px
-  below. The gap token is 24 px. A costume choice is a fixed 120 px wide button with the pack
-  name.
-- RoomCard: a transparent glass card with the ghost centred. No gradient and
+- Layout: `.page-grid` is a flex row (gap var(--gap), align-items flex-start) of three
+  `.page-col` columns (flex 1 1 0, a flex column with the same gap), in a container of width
+  100%, at most 1480 px, centred. Column 1: room, companion. Column 2: library,
+  goals, costume. Column 3: notifications, scare level, demo. The cards keep their DOM order. Below 900 px
+  `.page-grid` is a block and `.page-col` is `display: contents`, so it is one column in the
+  same order (the cards keep a bottom margin there). The room card is at least 400 px tall,
+  with the ghost centred in it, 180 px wide from 700 px and 160 px below. The gap token is
+  24 px. A costume choice is a fixed 120 px wide button with the pack name.
+- Toasts: below 900 px the host is fixed at the bottom right. From 900 px it is fixed at the
+  top right (top and right var(--gap), 340 px wide, column-reverse, justify flex-end), so the
+  newest toast is on top; ToastHost still renders in store order. Stage takes `inpageToasts`
+  and writes data-inpage-toasts on the root; App sets it when demoControls is true. From
+  1100 px and only then, `.stage-content` is left aligned (margin-left var(--gap),
+  margin-right var(--toast-space), max-width none, width auto). --toast-space is 360 px in
+  tokens.css.
+- Page footer: App renders `<footer className="page-footer">` after `<main>` only when
+  platform.capabilities.demoControls is true. One centred line in --text-dim (no fixed position,
+  no glass); the link is underlined in the same colour and takes the global focus ring.
+- RoomCard: a transparent glass card, at least 400 px tall, with the ghost centred. No gradient and
   no room picture.
 - CompanionCard: today as the large number, week, continuous or "idle", tier name, badge.
   Idle means the snapshot has no open session.
-- CostumeCard: summary shows "<character> · <modifier>". Open: one button-card per
-  character (the pack name, accent border, no ghost image) and two segments for the
-  modifiers. A click dispatches ActivePacksChanged through shell.dispatch with
+- CostumeCard (the Wardrobe): the summary reads "Wardrobe". Open: one button per character as
+  a vertical list (the pack name, accent border, no ghost image).
+- ScareLevelCard (exported from CostumeCard.tsx, so the two share applyChange): the summary
+  reads "Scare level". Open: two segments for the modifiers (Mild, then Intense: sorted by
+  ceiling). In column 3 under Notifications. A click on either card dispatches ActivePacksChanged through shell.dispatch with
   nextActiveIds(current, characters, modifiers, change) from src/ui/forms.ts, which
   already exists and is tested. The chosen ones carry aria-pressed.
 - LibraryCard, GoalsCard, NotificationsCard: the existing handlers and parsers moved from
@@ -228,6 +248,6 @@ Rendering is checked by the manual tasks on the running page, with screenshots o
 tiers, at 1366 by 768, at 390 and at 360 wide, with motion on and reduced.
 
 ## Performance
-At most seven cards use backdrop-filter, with one radius. The blobs and the vignette are
+At most eight cards use backdrop-filter, with one radius. The blobs and the vignette are
 gradients with opacity, not filters. Check the live page on an ordinary laptop. If it is
 slow, lower --blur first, then drop the blob count from three to two.

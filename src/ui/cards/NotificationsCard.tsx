@@ -11,28 +11,28 @@ export interface NotificationsCardProps {
 export function NotificationsCard({ snapshot, shell }: NotificationsCardProps) {
   return (
     <GlassCard title="Notifications" defaultOpen>
-      <label>
-        <input
-          type="checkbox"
-          checked={snapshot.notificationSettings.enabled}
-          onChange={(e) =>
-            shell.dispatch({ type: 'NotificationSettingsChanged', settings: { enabled: e.target.checked } })
-          }
-        />{' '}
-        Notifications enabled
-      </label>
-      <p className="hint">Turning this off stops the toasts.</p>
-      <label>
-        <input
-          type="checkbox"
-          checked={snapshot.notificationSettings.muted}
-          onChange={(e) =>
-            shell.dispatch({ type: 'NotificationSettingsChanged', settings: { muted: e.target.checked } })
-          }
-        />{' '}
-        Muted
-      </label>
-      <p className="hint">Turning this on stops the sound.</p>
+      <div className="switch-list">
+        <label className="switch-label">
+          <input
+            type="checkbox"
+            checked={snapshot.notificationSettings.enabled}
+            onChange={(e) =>
+              shell.dispatch({ type: 'NotificationSettingsChanged', settings: { enabled: e.target.checked } })
+            }
+          />
+          Enabled
+        </label>
+        <label className="switch-label">
+          <input
+            type="checkbox"
+            checked={snapshot.notificationSettings.muted}
+            onChange={(e) =>
+              shell.dispatch({ type: 'NotificationSettingsChanged', settings: { muted: e.target.checked } })
+            }
+          />
+          Mute sound
+        </label>
+      </div>
     </GlassCard>
   );
 }
