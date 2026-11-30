@@ -66,11 +66,11 @@ export function LibraryCard({ snapshot, shell, demo }: LibraryCardProps) {
       </ul>
       <div className="form-grid">
         <label>
-          <span>Name</span> <input value={name} onChange={(e) => setName(e.target.value)} />
+          <span>Name</span> <input placeholder="Game name" value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label>
           <span>Process name</span>{' '}
-          <input value={executable} onChange={(e) => setExecutable(e.target.value)} />
+          <input placeholder="game.exe" value={executable} onChange={(e) => setExecutable(e.target.value)} />
         </label>
         <button type="button" className="glass-button form-actions" onClick={addGameFromForm}>
           Add game

@@ -262,7 +262,7 @@ ticks the task and commits.
          Costume preview and toast avatar crop shows the head and hat.
     - A3 One press of Run demo walks tiers 0, 1, 2 with no console errors; "Step n
          of 3"; a second press cancels; after a run the hint "Press Reset demo
-         before running again." shows; with demodemo removed the button is
+         before running again." shows; with the Demo game removed the button is
          disabled with a hint; after Reset demo, Run demo still works.
     - A4 Each tier: glow and ghost scale change, page accent stays, eyes go
          relaxed, narrowed, wide; tier name and badge show at every tier.
@@ -276,7 +276,7 @@ ticks the task and commits.
     - A9 Performance is acceptable with the seven blurred cards.
     - A10 Mild: presentation tier stops at 1, the engine tier in Demo controls
           reaches 2.
-    - A11 demodemo seeded once on an empty library; removed, it is not re-added.
+    - A11 "Demo game" (process name demodemo) seeded once on an empty library; removed, it is not re-added.
     - A12 Companion shows "idle" with no open session.
   - B. 390 px and 360 px: one column, room first, no sideways scroll even with a
        toast open at 360 px; ghost about 160px wide.

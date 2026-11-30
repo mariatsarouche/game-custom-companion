@@ -92,7 +92,7 @@ export function DemoCard({ snapshot, shell, demo, log, scheduler }: DemoCardProp
           </span>
         )}
       </div>
-      {gameId === null && <p className="hint">Add a game named demodemo to run the demo.</p>}
+      {gameId === null && <p className="hint">Add a game named Demo game to run the demo.</p>}
       {ran && !running && <p className="hint">Press Reset demo before running again.</p>}
       <div className="field-row">
         {FAST_FORWARD_STEPS.map((step) => (
@@ -104,10 +104,6 @@ export function DemoCard({ snapshot, shell, demo, log, scheduler }: DemoCardProp
           Reset demo
         </button>
       </div>
-      <p className="stat-continuous">
-        Engine tier: {tierName(snapshot.tier)} ({snapshot.tier})
-      </p>
-      <p className="stat-continuous">Ignored reminders: {snapshot.ignoredReminders}</p>
       <div className="log-box" role="region" aria-label="Demo event log" tabIndex={0}>
         <ul className="log-list">
           {[...entries].reverse().map((entry, index) => (
@@ -115,7 +111,13 @@ export function DemoCard({ snapshot, shell, demo, log, scheduler }: DemoCardProp
           ))}
         </ul>
       </div>
-      <p className="hint">Ticking pauses in background tabs.</p>
+      <div className="demo-status">
+        <p>
+          Engine tier: {tierName(snapshot.tier)} ({snapshot.tier})
+        </p>
+        <p>Ignored reminders: {snapshot.ignoredReminders}</p>
+        <p>Ticking pauses in background tabs.</p>
+      </div>
     </GlassCard>
   );
 }

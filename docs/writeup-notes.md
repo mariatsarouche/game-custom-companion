@@ -81,3 +81,29 @@
   Kiroween 2026 · Source on GitHub · MIT licence", linking to the repository; no footer on the
   desktop app. Actual: the page ended after the last card. Gated on
   platform.capabilities.demoControls, like the other web-only features. Requirement: R1.6.
+- D-22 (room ghost size). Expected: about 240 px wide from 1100 px, 180 px from 700 to 1099 px,
+  160 px below; HEAD_BOX and the toast avatar unchanged. Actual: 180 px at every width from
+  700 px. Requirement: R4.5.
+- D-23 (demo status). Expected: Engine tier, Ignored reminders and the background-tab note in
+  their own block with a gap above, in smaller --text-dim text. Actual: full-size lines mixed
+  around the log. The block now sits under the log, so the three lines are together.
+  Requirement: R11.1.
+- D-24 (fields). Expected: inputs read as inputs; placeholders "Game name" and "game.exe",
+  at least 4.5:1. Actual: fields looked like the dark buttons and had no placeholders. Fix:
+  a lighter fill (black 0.20, not 0.35) and a stronger rim (70/50/25 %), tokens only; the
+  placeholder is #c4c8da (5.3:1 on the field over the worst card). Requirement: R2.5, R7.2.
+- D-25 (demo game name). Expected: the seeded game is named "Demo game", process name
+  demodemo, so toasts read "Demo game". Actual: "demodemo" everywhere. Run demo still finds
+  the game by exact name, now "Demo game". A browser that saved the old "demodemo" game keeps
+  it, and Run demo is then disabled until the visitor adds "Demo game" or presses Reset demo
+  (which wipes the saved data, reloads and seeds "Demo game" again). Requirement: R11.2.
+- D-26 (footer size). Expected: footer text not smaller than the body text. Actual: it
+  inherited the default size, so the same as body by the CSS; it now sets 1rem explicitly and
+  a test pins that nothing shrinks it. Requirement: R1.6.
+- D-27 (chosen scare level). Expected: the chosen segment has a filled accent tint as well as
+  its ring. Actual: ring only. Tint is the accent at --chosen-mix (35 %) over the control fill;
+  text on it is 6.5:1. Requirement: R8.6.
+- D-28 (toast space on every target). Expected: the page leaves the toast column free from
+  1100 px on every target, because every target shows in-page toasts. Actual: App passed
+  inpageToasts only when demoControls was true, so the desktop build let toasts cover the
+  right column. The footer keeps its demoControls guard. Requirement: R10.2.

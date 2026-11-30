@@ -10,7 +10,7 @@ export interface StageProps {
   patternUrl?: string;
   /** True during the tier 2 moment. Written as data-moment="shake" on the root. */
   moment?: boolean;
-  /** True when the toasts sit beside the page (the demo). Written as data-inpage-toasts on the root. */
+  /** True when the toasts show in the page (every target), so the page leaves room for them. Written as data-inpage-toasts on the root. */
   inpageToasts?: boolean;
   children: ReactNode;
 }

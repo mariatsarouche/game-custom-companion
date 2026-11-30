@@ -54,7 +54,7 @@ listed in a task) or manual (a step on the running page, listed as a task).
    centred line in --text-dim, "Made with Kiro for Kiroween 2026 · Source on GitHub · MIT
    licence", where "Source on GitHub" links to
    https://github.com/mariatsarouche/game-custom-companion. The footer is not fixed and not a
-   glass card, uses the normal focus ring, and --text-dim on the page background (the base
+   glass card, in text no smaller than the body text (1rem), uses the normal focus ring, and --text-dim on the page background (the base
    colour, and the accent blob at each glow) is at least 4.5 to 1.
 
 **Check:** auto (grep in Task 1d); manual (screenshots at 1366x768, 390 px and 360 px).
@@ -73,7 +73,9 @@ listed in a task) or manual (a step on the running page, listed as a task).
 5. THE SYSTEM SHALL give buttons, text fields, switches and the Mild/Intense segments a dark
    translucent fill (--control-fill), a thin light rim (--control-rim) and a pill radius
    (--radius-pill), with no backdrop-filter and no white browser-default field. Every one of
-   these colours is a token. The focus ring rules do not change.
+   these colours is a token. The focus ring rules do not change. Text fields read as inputs:
+   a lighter fill (--field-fill) and a stronger rim (--field-rim-mix-*) than the buttons, with
+   --text, --text-dim and the placeholder at least 4.5 to 1 on it.
 6. THE SYSTEM SHALL give every card and control one glass finish: a translucent fill, a faint
    gloss (--sheen) over the top half, a soft highlight (--specular) near the top left, a 1px
    light line (--highlight) on the top inner edge, inset light (--inner-light) at the top and
@@ -123,8 +125,8 @@ as #add are not scanned or are accepted false positives); manual (looks the same
 3. WHEN the active pack has an accessory THE SYSTEM SHALL draw it inline over the ghost in
    the same viewBox. WHEN it has none THE SYSTEM SHALL show the plain ghost.
 4. (Removed: the accessory is a hat only, with no flame groups.)
-5. THE SYSTEM SHALL draw the ghost about 180 px wide from 700 px and 160 px below it, centred
-   in the room card. The room card is at least 400 px tall.
+5. THE SYSTEM SHALL draw the ghost about 160 px wide below 700 px, 180 px from 700 px and 240 px
+   from 1100 px, centred in the room card. The toast avatar and the head crop are unchanged. The room card is at least 400 px tall.
 
 **Check:** auto (the eye map); manual (the three tiers side by side).
 
@@ -175,7 +177,9 @@ The optional per-tier "background" of a pack is not used in this spec.
    Removed games shall not appear in any readout. The list scrolls inside the card after
    about five rows (max height from the --list-max-height token, keyboard reachable).
 2. THE SYSTEM SHALL label the second field "Process name". The labels (never wrapping) and
-   the full-width fields sit in an aligned grid, with "Add game" on the right.
+   the full-width fields sit in an aligned grid, with "Add game" on the right. The fields
+   have the placeholders "Game name" and "game.exe", in --placeholder (at least 4.5 to 1 on
+   the field fill); the labels stay.
 3. WHEN adding a game succeeds THE SYSTEM SHALL clear the fields and any earlier errors.
 4. WHEN adding fails THE SYSTEM SHALL show the errors under the form and add nothing.
 
@@ -191,8 +195,9 @@ The optional per-tier "background" of a pack is not used in this spec.
    its own small glass card titled "Scare level", in column 3 under Notifications (and after
    Notifications, before Demo controls, in the single column), ordered gentle to strong
    (lowest ceiling first: Mild, then Intense). A click applies at once through the same
-   nextActiveIds path as a character change. The focus and chosen-ring rules are the
-   same as before.
+   nextActiveIds path as a character change. The chosen segment has a filled accent tint
+   (the accent at --chosen-mix over the control fill) as well as its ring, with --text on it
+   at least 4.5 to 1. aria-pressed and the focus rules are the same as before.
 3. WHEN the user picks a character or a modifier THE SYSTEM SHALL dispatch
    ActivePacksChanged with the pair [characterId, modifierId] with no duplicates, built by the
    existing nextActiveIds in src/ui/forms.ts. There is no Save button.
@@ -234,7 +239,7 @@ still chosen).
 2. THE SYSTEM SHALL stack several toasts in issue order, with role status and aria-live
    polite on the toast host. From 900 px the host is fixed at the top right, 340 px wide,
    with the newest toast on top (column-reverse); below 900 px it stays at the bottom right.
-   On the web demo, from 1100 px, the page content leaves --toast-space (360 px) free on the
+   On every target, from 1100 px, whenever in-page toasts show, the page content leaves --toast-space (360 px) free on the
    right so the toasts do not cover the cards.
 3. WHEN the presentation tier falls after a break THE SYSTEM SHALL remove the reminder toasts
    of a higher tier, chosen by a pure staleToastIds function.
@@ -247,10 +252,13 @@ still chosen).
 
 1. THE SYSTEM SHALL keep Demo controls collapsed by default, with the fast-forward buttons,
    Run demo, Reset demo, the log, the engine tier and ignored count, and the background-tab note.
+   The engine tier, the ignored count and the note are their own block under the log, with a
+   gap above, in smaller --text-dim text (at least 4.5 to 1 on the card).
    The log is its own scroll box (max height from the --log-max-height token, keyboard
    reachable, labelled), with the newest event at the top and no gaps between lines.
 2. WHEN the page loads with an empty library THE SYSTEM SHALL add one demo game once,
-   named "demodemo" with the executable "demodemo".
+   named "Demo game" with the executable (process name) "demodemo". The toast lines then
+   read "Demo game". Run demo finds the game by the name "Demo game".
 3. WHEN the user presses Run demo THE SYSTEM SHALL run these steps: stop and start the demo
    game, advance 90 minutes, wait 3 seconds, advance 30 minutes, wait 4 seconds. It uses
    only shell.advance and demo.startGame / demo.stopGame, and changes nothing in the engine.
