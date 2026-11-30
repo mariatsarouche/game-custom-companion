@@ -64,8 +64,10 @@ Root additions:
   the window is hidden instead of destroyed. The default application menu's Quit
   item and Ctrl+Q set the quitting flag (before-quit). A second launch (single
   instance lock, second-instance event) shows and focuses the hidden window.
-- will-navigate, will-redirect and will-frame-navigate are blocked unless the target is
-  the app origin (D13). The window-open
+- Navigation (R2.3, D13, D16): will-navigate allows the app origin; an http or https target is
+  prevented and opened with shell.openExternal; anything else is prevented. will-redirect and
+  will-frame-navigate (subframes only; the main frame is covered by will-navigate) prevent
+  everything that is not the app origin and open nothing. The window-open
   handler denies every new window and opens http and https links in the default
   browser.
 - The permission handler grants only notifications and denies everything else.

@@ -1,0 +1,112 @@
+[
+ {
+  "name": "PID regex: no ^",
+  "from": "/^\\d+$/",
+  "to": "/\\d+$/"
+ },
+ {
+  "name": "PID regex: no $",
+  "from": "/^\\d+$/",
+  "to": "/^\\d+/"
+ },
+ {
+  "name": "PID regex: no ^ and no $ (audit mutant)",
+  "from": "/^\\d+$/",
+  "to": "/\\d+/"
+ },
+ {
+  "name": "PID regex: \\d to \\w",
+  "from": "/^\\d+$/",
+  "to": "/^\\w+$/"
+ },
+ {
+  "name": "PID regex: + to *",
+  "from": "/^\\d+$/",
+  "to": "/^\\d*$/"
+ },
+ {
+  "name": "PID filter removed",
+  "from": ".filter((name) => /^\\d+$/.test(name))",
+  "to": ""
+ },
+ {
+  "name": "PID filter inverted",
+  "from": ".filter((name) => /^\\d+$/.test(name))",
+  "to": ".filter((name) => !/^\\d+$/.test(name))"
+ },
+ {
+  "name": "fake env: empty allowed",
+  "from": "typeof fake === 'string' && fake !== ''",
+  "to": "typeof fake === 'string'"
+ },
+ {
+  "name": "fake env: ignored",
+  "from": "typeof fake === 'string' && fake !== ''",
+  "to": "false"
+ },
+ {
+  "name": "both-null skip removed",
+  "from": "if (comm === null && cmdline === null) return null;",
+  "to": ""
+ },
+ {
+  "name": "both-null skip uses ||",
+  "from": "comm === null && cmdline === null",
+  "to": "comm === null || cmdline === null"
+ },
+ {
+  "name": "comm fallback removed",
+  "from": "comm: comm ?? ''",
+  "to": "comm: comm"
+ },
+ {
+  "name": "cmdline fallback removed",
+  "from": "cmdline: cmdline ?? ''",
+  "to": "cmdline: cmdline"
+ },
+ {
+  "name": "cap 64 to 128",
+  "from": "MAX_CONCURRENT_READS = 64",
+  "to": "MAX_CONCURRENT_READS = 128"
+ },
+ {
+  "name": "cap 64 to 32",
+  "from": "MAX_CONCURRENT_READS = 64",
+  "to": "MAX_CONCURRENT_READS = 32"
+ },
+ {
+  "name": "limiter: >= to >",
+  "from": "if (active >= max || waiting.length === 0) return;",
+  "to": "if (active > max || waiting.length === 0) return;"
+ },
+ {
+  "name": "limiter: active not decremented",
+  "from": "        active--;\n",
+  "to": ""
+ },
+ {
+  "name": "readdir error not caught",
+  "from": "    try {\n      entries = await io.readdir(procDir);\n    } catch {\n      return [];\n    }",
+  "to": "    entries = await io.readdir(procDir);"
+ },
+ {
+  "name": "fake read error not caught",
+  "from": "    try {\n      return parseFake(await io.readFile(path, 'utf8'));\n    } catch {\n      return [];\n    }",
+  "to": "    return parseFake(await io.readFile(path, 'utf8'));"
+ },
+ {
+  "name": "readOrNull error not caught",
+  "from": "      try {\n        const text = await io.readFile(path, 'utf8');\n        return typeof text === 'string' ? text : null;\n      } catch {\n        return null;\n      }",
+  "to": "      const text = await io.readFile(path, 'utf8');\n      return typeof text === 'string' ? text : null;"
+ },
+ {
+  "name": "procDir ignored",
+  "from": "readOrNull(`${procDir}/${pid}/comm`)",
+  "to": "readOrNull(`/proc/${pid}/comm`)"
+ },
+ {
+  "name": "cmdline path wrong",
+  "from": "`${procDir}/${pid}/cmdline`",
+  "to": "`${procDir}/${pid}/comm`"
+ }
+]

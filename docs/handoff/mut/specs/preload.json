@@ -1,0 +1,97 @@
+[
+ {
+  "name": "parity: max names 2001 in function",
+  "from": "if (value.length > MAX_NAMES) return null;",
+  "to": "if (value.length > MAX_NAMES + 1) return null;"
+ },
+ {
+  "name": "parity: copy removed",
+  "from": "return value.slice();",
+  "to": "return value;"
+ },
+ {
+  "name": "parity: comment added in function",
+  "from": "if (!Array.isArray(value)) return null;",
+  "to": "if (!Array.isArray(value)) return null; // x"
+ },
+ {
+  "name": "limit const changed",
+  "from": "const MAX_NAMES = 2000;",
+  "to": "const MAX_NAMES = 3000;"
+ },
+ {
+  "name": "limit len const changed",
+  "from": "const MAX_NAME_LENGTH = 256;",
+  "to": "const MAX_NAME_LENGTH = 255;"
+ },
+ {
+  "name": "validation not applied",
+  "from": "const names = validateProcessNames(payload);\n    if (names !== null) callback(names);",
+  "to": "callback(payload);"
+ },
+ {
+  "name": "null check dropped",
+  "from": "if (names !== null) callback(names);",
+  "to": "callback(names);"
+ },
+ {
+  "name": "subscribe not sent",
+  "from": "ipcRenderer.send('processes:subscribe');",
+  "to": ""
+ },
+ {
+  "name": "subscribe sent with data",
+  "from": "ipcRenderer.send('processes:subscribe');",
+  "to": "ipcRenderer.send('processes:subscribe', 1);"
+ },
+ {
+  "name": "listener not registered",
+  "from": "ipcRenderer.on('processes', listener);",
+  "to": ""
+ },
+ {
+  "name": "wrong channel",
+  "from": "ipcRenderer.on('processes', listener);",
+  "to": "ipcRenderer.on('other', listener);"
+ },
+ {
+  "name": "unsubscribe does nothing",
+  "from": "ipcRenderer.removeListener('processes', listener);",
+  "to": ""
+ },
+ {
+  "name": "callback type check removed",
+  "from": "if (typeof callback !== 'function') return () => {};",
+  "to": ""
+ },
+ {
+  "name": "second exposed function",
+  "from": "{ subscribeProcesses }",
+  "to": "{ subscribeProcesses, showWindow() {} }"
+ },
+ {
+  "name": "second expose call",
+  "from": "contextBridge.exposeInMainWorld('desktopBridge', { subscribeProcesses });",
+  "to": "contextBridge.exposeInMainWorld('desktopBridge', { subscribeProcesses });\ncontextBridge.exposeInMainWorld('x', {});"
+ },
+ {
+  "name": "object renamed",
+  "from": "exposeInMainWorld('desktopBridge'",
+  "to": "exposeInMainWorld('bridge'"
+ },
+ {
+  "name": "extra require",
+  "from": "const { contextBridge, ipcRenderer } = require('electron');",
+  "to": "const { contextBridge, ipcRenderer } = require('electron');\nrequire('./lib/validate.cjs');"
+ },
+ {
+  "name": "ipc invoke added",
+  "from": "return () => {\n    ipcRenderer.removeListener",
+  "to": "ipcRenderer.invoke('x');\n  return () => {\n    ipcRenderer.removeListener"
+ },
+ {
+  "name": "validation function renamed",
+  "from": "function validateProcessNames(value) {",
+  "to": "function validateNames(value) {"
+ }
+]

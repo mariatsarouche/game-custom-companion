@@ -249,23 +249,30 @@ describe('main.cjs behaviour: start (R2.1, R2.2)', () => {
 });
 
 const NAVIGATION_EVENTS = ['will-navigate', 'will-redirect', 'will-frame-navigate'];
+const WEB_TARGETS = ['https://example.com/', 'http://example.com/a?b=1#c', 'HTTPS://Example.com/x', 'http://companion/'];
+
+/** Calls one navigation handler and tells whether it prevented the navigation. */
+function navigateWith(world, eventName, url, legacy, extra = {}) {
+  const event = { url, preventDefault: vi.fn(), ...extra };
+  win(world).webContents.handlers[eventName](event, legacy);
+  return event.preventDefault.mock.calls.length === 1;
+}
 
 describe.each(NAVIGATION_EVENTS)('main.cjs behaviour: %s (R2.3)', (eventName) => {
-  const navigate = (world, url, legacy) => {
-    const event = { url, preventDefault: vi.fn() };
-    win(world).webContents.handlers[eventName](event, legacy);
-    return event.preventDefault.mock.calls.length === 1;
-  };
+  // will-frame-navigate only acts on subframes, so its events say isMainFrame: false.
+  const extra = eventName === 'will-frame-navigate' ? { isMainFrame: false } : {};
+  const navigate = (world, url, legacy) => navigateWith(world, eventName, url, legacy, extra);
 
-  it('allows the app origin, the bare origin and app paths', async () => {
+  it('allows the app origin, the bare origin and app paths, and opens nothing', async () => {
     const world = await boot();
     expect(navigate(world, APP_PAGE)).toBe(false);
     expect(navigate(world, 'app://companion/')).toBe(false);
     expect(navigate(world, 'app://companion/assets/x.js?a=1#b')).toBe(false);
     expect(navigate(world, 'app://companion')).toBe(false);
+    expect(world.opened).toEqual([]);
   });
 
-  it('blocks everything else, including look-alike hosts', async () => {
+  it('blocks every other scheme and look-alike host, and opens nothing', async () => {
     const world = await boot();
     for (const url of [
       'app://companion.evil/',
@@ -274,21 +281,31 @@ describe.each(NAVIGATION_EVENTS)('main.cjs behaviour: %s (R2.3)', (eventName) =>
       'app://companion@evil.example/',
       'app://other/index.desktop.html',
       'APP://companion/',
-      'https://example.com/',
-      'http://companion/',
       'file:///etc/passwd',
       'javascript:alert(1)',
       'data:text/html,x',
+      'ftp://example.com/',
+      'mailto:a@b.c',
+      'ws://example.com/',
+      'httpx://example.com/',
+      ' https://example.com/',
       '',
     ]) {
       expect(navigate(world, url), url).toBe(true);
     }
+    expect(world.opened).toEqual([]);
   });
 
-  it('blocks when the target is missing or not a string', async () => {
+  it('blocks http and https targets too', async () => {
+    const world = await boot();
+    for (const url of WEB_TARGETS) expect(navigate(world, url), url).toBe(true);
+  });
+
+  it('blocks when the target is missing or not a string, and opens nothing', async () => {
     const world = await boot();
     expect(navigate(world, undefined, undefined)).toBe(true);
     expect(navigate(world, 5, null)).toBe(true);
+    expect(world.opened).toEqual([]);
   });
 
   it('uses the positional url only when the event has no url (deprecated form)', async () => {
@@ -300,13 +317,92 @@ describe.each(NAVIGATION_EVENTS)('main.cjs behaviour: %s (R2.3)', (eventName) =>
   });
 });
 
+describe('main.cjs behaviour: will-navigate opens web links in the browser (R2.3)', () => {
+  const navigate = (world, url, legacy) => navigateWith(world, 'will-navigate', url, legacy);
+
+  it('prevents an http or https target and opens exactly that URL with shell.openExternal, once each', async () => {
+    const world = await boot();
+    for (const url of WEB_TARGETS) expect(navigate(world, url), url).toBe(true);
+    expect(world.opened).toEqual(WEB_TARGETS);
+  });
+
+  it('opens nothing for an app URL, and nothing for any non-web target', async () => {
+    const world = await boot();
+    navigate(world, APP_PAGE);
+    navigate(world, 'file:///etc/passwd');
+    navigate(world, 'javascript:alert(1)');
+    navigate(world, 'app://companion.evil/');
+    navigate(world, 'httpx://example.com/');
+    navigate(world, ' https://example.com/');
+    navigate(world, undefined, undefined);
+    navigate(world, '');
+    // A non-string target is never opened, even when its string form looks like a web URL.
+    expect(navigate(world, ['https://example.com/'])).toBe(true);
+    expect(navigate(world, { toString: () => 'https://example.com/' })).toBe(true);
+    expect(world.opened).toEqual([]);
+  });
+
+  it('opens the positional (deprecated) url when the event has none, and prefers event.url when both exist', async () => {
+    const world = await boot();
+    navigate(world, undefined, 'https://legacy.example/');
+    navigate(world, 'https://event.example/', 'https://legacy.example/other');
+    expect(world.opened).toEqual(['https://legacy.example/', 'https://event.example/']);
+  });
+
+  it('a failing openExternal still prevents the navigation and raises no unhandled rejection', async () => {
+    const world = await boot({ openFails: true });
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    let prevented;
+    try {
+      prevented = navigate(world, 'https://example.com/');
+      await vi.advanceTimersByTimeAsync(0);
+      await new Promise((resolve) => setImmediate(resolve));
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
+    expect(prevented).toBe(true);
+    expect(world.opened).toEqual(['https://example.com/']);
+    expect(unhandled).not.toHaveBeenCalled();
+  });
+});
+
+describe('main.cjs behaviour: will-redirect and will-frame-navigate never open the browser (R2.3)', () => {
+  it('will-redirect prevents a web target and does not open it', async () => {
+    const world = await boot();
+    for (const url of WEB_TARGETS) expect(navigateWith(world, 'will-redirect', url), url).toBe(true);
+    expect(world.opened).toEqual([]);
+  });
+
+  it('will-frame-navigate prevents a web target in a subframe and does not open it', async () => {
+    const world = await boot();
+    for (const url of WEB_TARGETS) {
+      expect(navigateWith(world, 'will-frame-navigate', url, undefined, { isMainFrame: false }), url).toBe(true);
+    }
+    expect(world.opened).toEqual([]);
+  });
+
+  it('will-frame-navigate treats a missing isMainFrame as a subframe (fail closed)', async () => {
+    const world = await boot();
+    expect(navigateWith(world, 'will-frame-navigate', 'file:///etc/passwd')).toBe(true);
+    expect(navigateWith(world, 'will-frame-navigate', 'https://example.com/', undefined, { isMainFrame: 'yes' })).toBe(true);
+  });
+
+  it('will-frame-navigate leaves the main frame to will-navigate (which fires for it too)', async () => {
+    const world = await boot();
+    expect(navigateWith(world, 'will-frame-navigate', 'https://example.com/', undefined, { isMainFrame: true })).toBe(false);
+    expect(navigateWith(world, 'will-frame-navigate', 'file:///etc/passwd', undefined, { isMainFrame: true })).toBe(false);
+    expect(world.opened).toEqual([]);
+  });
+});
+
 describe('main.cjs behaviour: navigation handlers exist (R2.3)', () => {
-  it('will-navigate, will-redirect and will-frame-navigate share one blocking handler', async () => {
+  it('registers will-navigate, will-redirect and will-frame-navigate, each with its own rule', async () => {
     const world = await boot();
     const { handlers } = win(world).webContents;
     expect(Object.keys(handlers).sort()).toEqual(['will-frame-navigate', 'will-navigate', 'will-redirect']);
-    expect(handlers['will-redirect']).toBe(handlers['will-navigate']);
-    expect(handlers['will-frame-navigate']).toBe(handlers['will-navigate']);
+    expect(handlers['will-navigate']).not.toBe(handlers['will-redirect']);
+    expect(handlers['will-navigate']).not.toBe(handlers['will-frame-navigate']);
   });
 });
 

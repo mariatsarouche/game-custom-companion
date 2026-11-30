@@ -1,0 +1,92 @@
+[
+ {
+  "name": "array check removed",
+  "from": "if (!Array.isArray(value)) return null;",
+  "to": ""
+ },
+ {
+  "name": "array check inverted",
+  "from": "if (!Array.isArray(value)) return null;",
+  "to": "if (Array.isArray(value)) return null;"
+ },
+ {
+  "name": "length > to >=",
+  "from": "value.length > MAX_NAMES",
+  "to": "value.length >= MAX_NAMES"
+ },
+ {
+  "name": "length > to > +1",
+  "from": "value.length > MAX_NAMES",
+  "to": "value.length > MAX_NAMES + 1"
+ },
+ {
+  "name": "length check removed",
+  "from": "if (value.length > MAX_NAMES) return null;",
+  "to": ""
+ },
+ {
+  "name": "MAX_NAMES 2000 to 1000",
+  "from": "const MAX_NAMES = 2000;",
+  "to": "const MAX_NAMES = 1000;"
+ },
+ {
+  "name": "MAX_NAMES 2000 to 2001",
+  "from": "const MAX_NAMES = 2000;",
+  "to": "const MAX_NAMES = 2001;"
+ },
+ {
+  "name": "type check removed",
+  "from": "if (typeof item !== 'string') return null;",
+  "to": ""
+ },
+ {
+  "name": "type check inverted",
+  "from": "if (typeof item !== 'string') return null;",
+  "to": "if (typeof item === 'string') return null;"
+ },
+ {
+  "name": "type check: continue instead of return",
+  "from": "if (typeof item !== 'string') return null;",
+  "to": "if (typeof item !== 'string') continue;"
+ },
+ {
+  "name": "item length > to >=",
+  "from": "item.length > MAX_NAME_LENGTH",
+  "to": "item.length >= MAX_NAME_LENGTH"
+ },
+ {
+  "name": "item length check removed",
+  "from": "if (item.length > MAX_NAME_LENGTH) return null;",
+  "to": ""
+ },
+ {
+  "name": "MAX_NAME_LENGTH 256 to 255",
+  "from": "const MAX_NAME_LENGTH = 256;",
+  "to": "const MAX_NAME_LENGTH = 255;"
+ },
+ {
+  "name": "MAX_NAME_LENGTH 256 to 257",
+  "from": "const MAX_NAME_LENGTH = 256;",
+  "to": "const MAX_NAME_LENGTH = 257;"
+ },
+ {
+  "name": "item length check: continue",
+  "from": "if (item.length > MAX_NAME_LENGTH) return null;",
+  "to": "if (item.length > MAX_NAME_LENGTH) continue;"
+ },
+ {
+  "name": "returns same array, not a copy",
+  "from": "return value.slice();",
+  "to": "return value;"
+ },
+ {
+  "name": "returns empty on success",
+  "from": "return value.slice();",
+  "to": "return [];"
+ },
+ {
+  "name": "returns true on success",
+  "from": "return value.slice();",
+  "to": "return true;"
+ }
+]

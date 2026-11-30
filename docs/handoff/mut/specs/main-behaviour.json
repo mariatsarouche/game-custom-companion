@@ -1,0 +1,377 @@
+[
+ {
+  "name": "V-M2 isAppUrl prefix without slash",
+  "from": "(url === APP_ORIGIN || url.startsWith(`${APP_ORIGIN}/`))",
+  "to": "(url === APP_ORIGIN || url.startsWith(APP_ORIGIN))"
+ },
+ {
+  "name": "V-M3 isAppUrl bare origin not accepted",
+  "from": "(url === APP_ORIGIN || url.startsWith(`${APP_ORIGIN}/`))",
+  "to": "(url.startsWith(`${APP_ORIGIN}/`))"
+ },
+ {
+  "name": "isAppUrl type check removed",
+  "from": "typeof url === 'string' && (url",
+  "to": "(url"
+ },
+ {
+  "name": "isAppUrl always true",
+  "from": "return typeof url === 'string' && (url === APP_ORIGIN || url.startsWith(`${APP_ORIGIN}/`));",
+  "to": "return true;"
+ },
+ {
+  "name": "V-M4 sender check fails open on null senderFrame",
+  "from": "event.senderFrame ? event.senderFrame.url : ''",
+  "to": "event.senderFrame ? event.senderFrame.url : APP_ORIGIN + '/'"
+ },
+ {
+  "name": "sender check removed",
+  "from": "if (!isAppUrl(frameUrl)) return;",
+  "to": ""
+ },
+ {
+  "name": "V-M5 overlap guard removed",
+  "from": "  if (polling) return;\n",
+  "to": ""
+ },
+ {
+  "name": "polling flag never reset",
+  "from": "    polling = false;\n",
+  "to": ""
+ },
+ {
+  "name": "V-M6 showWindow no restore",
+  "from": "  if (mainWindow.isMinimized()) mainWindow.restore();\n",
+  "to": ""
+ },
+ {
+  "name": "showWindow no show",
+  "from": "  mainWindow.show();\n  mainWindow.focus();",
+  "to": "  mainWindow.focus();"
+ },
+ {
+  "name": "showWindow no focus",
+  "from": "  mainWindow.show();\n  mainWindow.focus();",
+  "to": "  mainWindow.show();"
+ },
+ {
+  "name": "showWindow null guard removed",
+  "from": "if (mainWindow === null || mainWindow.isDestroyed()) return;",
+  "to": "if (mainWindow.isDestroyed()) return;"
+ },
+ {
+  "name": "V-M10 closed handler removed",
+  "from": "mainWindow.on('closed', () => {\n    mainWindow = null;\n  });\n",
+  "to": ""
+ },
+ {
+  "name": "V-M11 isDestroyed guard in sendProcesses removed",
+  "from": "  if (webContents.isDestroyed()) return;\n",
+  "to": ""
+ },
+ {
+  "name": "window destroyed guard in poll removed",
+  "from": "if (mainWindow !== null && !mainWindow.isDestroyed()) sendProcesses",
+  "to": "if (mainWindow !== null) sendProcesses"
+ },
+ {
+  "name": "V-M12 no immediate first poll",
+  "from": "  poll();\n  setInterval",
+  "to": "  setInterval"
+ },
+ {
+  "name": "V-M13 404 on fetch failure answers 200",
+  "from": "return new Response('Not found', { status: 404 });\n      }\n    });",
+  "to": "return new Response('Not found', { status: 200 });\n      }\n    });"
+ },
+ {
+  "name": "fetch failure not caught",
+  "from": "      try {\n        // Only regular files are served; a directory answers 404, not a listing.\n        const info = await fs.stat(file);\n        if (!info.isFile()) return new Response('Not found', { status: 404 });\n        return await net.fetch(pathToFileURL(file).toString());\n      } catch {\n        return new Response('Not found', { status: 404 });\n      }",
+  "to": "      const info = await fs.stat(file);\n      if (!info.isFile()) return new Response('Not found', { status: 404 });\n      return await net.fetch(pathToFileURL(file).toString());"
+ },
+ {
+  "name": "V-M14 failed lock does not quit",
+  "from": "if (!app.requestSingleInstanceLock()) {\n  app.quit();",
+  "to": "if (!app.requestSingleInstanceLock()) {\n  /* no quit */"
+ },
+ {
+  "name": "lock check inverted",
+  "from": "if (!app.requestSingleInstanceLock()) {",
+  "to": "if (app.requestSingleInstanceLock()) {"
+ },
+ {
+  "name": "before-quit flag not set",
+  "from": "quitting = true;\n  });",
+  "to": "});"
+ },
+ {
+  "name": "close never hides",
+  "from": "    if (!quitting) {\n      event.preventDefault();\n      mainWindow.hide();\n    }",
+  "to": "    if (!quitting) {\n      event.preventDefault();\n    }"
+ },
+ {
+  "name": "V-M7 permission deny only geolocation",
+  "from": "permission === 'notifications';",
+  "to": "permission !== 'geolocation';"
+ },
+ {
+  "name": "V-M8 request handler also allows media",
+  "from": "callback(allowPermission(permission));",
+  "to": "callback(allowPermission(permission) || permission === 'media');"
+ },
+ {
+  "name": "check handler allows all",
+  "from": "(_webContents, permission) => allowPermission(permission)",
+  "to": "() => true"
+ },
+ {
+  "name": "poll interval 1000",
+  "from": "POLL_INTERVAL_MS = 5000",
+  "to": "POLL_INTERVAL_MS = 1000"
+ },
+ {
+  "name": "latest list not sent on subscribe",
+  "from": "if (latestNames !== null) sendProcesses(event.sender, latestNames);",
+  "to": ""
+ },
+ {
+  "name": "latest null check removed",
+  "from": "if (latestNames !== null) sendProcesses",
+  "to": "sendProcesses"
+ },
+ {
+  "name": "message filter: length",
+  "from": "n.length <= MAX_NAME_LENGTH",
+  "to": "n.length <= MAX_NAME_LENGTH + 1"
+ },
+ {
+  "name": "message filter: type",
+  "from": "typeof n === 'string' && ",
+  "to": ""
+ },
+ {
+  "name": "message slice removed",
+  "from": ".slice(0, MAX_NAMES)",
+  "to": ""
+ },
+ {
+  "name": "scheme registered after whenReady",
+  "from": "protocol.registerSchemesAsPrivileged([\n  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },\n]);",
+  "to": "app.whenReady().then(() => protocol.registerSchemesAsPrivileged([\n  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },\n]));"
+ },
+ {
+  "name": "404 for outside removed",
+  "from": "if (file === null) return new Response('Not found', { status: 404 });",
+  "to": "if (file === null) return new Response('Not found', { status: 200 });"
+ },
+ {
+  "name": "second-instance not handled",
+  "from": "app.on('second-instance', showWindow);",
+  "to": ""
+ },
+ {
+  "name": "sandbox false",
+  "from": "sandbox: true,",
+  "to": "sandbox: false,"
+ },
+ {
+  "name": "width",
+  "from": "width: 1280,",
+  "to": "width: 1281,"
+ },
+ {
+  "name": "dir: stat removed",
+  "from": "        const info = await fs.stat(file);\n        if (!info.isFile()) return new Response('Not found', { status: 404 });\n",
+  "to": ""
+ },
+ {
+  "name": "dir: isFile check removed",
+  "from": "        if (!info.isFile()) return new Response('Not found', { status: 404 });\n",
+  "to": ""
+ },
+ {
+  "name": "dir: isFile inverted",
+  "from": "if (!info.isFile()) return",
+  "to": "if (info.isFile()) return"
+ },
+ {
+  "name": "dir: directory answers 200",
+  "from": "if (!info.isFile()) return new Response('Not found', { status: 404 });",
+  "to": "if (!info.isFile()) return new Response('Not found', { status: 200 });"
+ },
+ {
+  "name": "dir: stat on wrong path",
+  "from": "await fs.stat(file)",
+  "to": "await fs.stat(APP_DIR)"
+ },
+ {
+  "name": "N20 showWindow isDestroyed guard removed",
+  "from": "if (mainWindow === null || mainWindow.isDestroyed()) return;",
+  "to": "if (mainWindow === null) return;"
+ },
+ {
+  "name": "nav: target ignores event.url",
+  "from": "(event, legacyUrl) => event.url ?? legacyUrl;",
+  "to": "(event, legacyUrl) => legacyUrl;"
+ },
+ {
+  "name": "nav: target ignores legacy url",
+  "from": "(event, legacyUrl) => event.url ?? legacyUrl;",
+  "to": "(event, legacyUrl) => event.url;"
+ },
+ {
+  "name": "nav: target prefers legacy",
+  "from": "(event, legacyUrl) => event.url ?? legacyUrl;",
+  "to": "(event, legacyUrl) => legacyUrl ?? event.url;"
+ },
+ {
+  "name": "nav: target || instead of ??",
+  "from": "(event, legacyUrl) => event.url ?? legacyUrl;",
+  "to": "(event, legacyUrl) => event.url || legacyUrl;"
+ },
+ {
+  "name": "nav: block handler never prevents",
+  "from": "if (!isAppUrl(navigationTarget(event, legacyUrl))) event.preventDefault();",
+  "to": ""
+ },
+ {
+  "name": "nav: block handler inverted",
+  "from": "if (!isAppUrl(navigationTarget(event, legacyUrl))) event.preventDefault();",
+  "to": "if (isAppUrl(navigationTarget(event, legacyUrl))) event.preventDefault();"
+ },
+ {
+  "name": "nav: will-navigate does not allow app urls",
+  "from": "    if (isAppUrl(target)) return;\n    event.preventDefault();",
+  "to": "    event.preventDefault();"
+ },
+ {
+  "name": "nav: will-navigate does not prevent",
+  "from": "    if (isAppUrl(target)) return;\n    event.preventDefault();\n",
+  "to": "    if (isAppUrl(target)) return;\n"
+ },
+ {
+  "name": "nav: will-navigate prevents only non-web",
+  "from": "    event.preventDefault();\n    if (isWebUrl(target))",
+  "to": "    if (!isWebUrl(target)) event.preventDefault();\n    if (isWebUrl(target))"
+ },
+ {
+  "name": "nav: will-navigate does not open web links",
+  "from": "    if (isWebUrl(target)) shell.openExternal(target).catch(() => {});\n",
+  "to": ""
+ },
+ {
+  "name": "nav: will-navigate opens any string",
+  "from": "if (isWebUrl(target)) shell.openExternal(target)",
+  "to": "if (typeof target === 'string') shell.openExternal(target)"
+ },
+ {
+  "name": "nav: will-navigate opens the event, not the target",
+  "from": "shell.openExternal(target).catch(() => {});",
+  "to": "shell.openExternal(event.url).catch(() => {});"
+ },
+ {
+  "name": "nav: will-navigate openExternal not caught",
+  "from": "shell.openExternal(target).catch(() => {});",
+  "to": "shell.openExternal(target);"
+ },
+ {
+  "name": "nav: will-navigate opens twice",
+  "from": "shell.openExternal(target).catch(() => {});",
+  "to": "shell.openExternal(target).catch(() => {}); shell.openExternal(target).catch(() => {});"
+ },
+ {
+  "name": "nav: will-navigate not registered",
+  "from": "  mainWindow.webContents.on('will-navigate', (event, legacyUrl) => {",
+  "to": "  mainWindow.webContents.on('did-navigate', (event, legacyUrl) => {"
+ },
+ {
+  "name": "nav: will-redirect not registered",
+  "from": "  mainWindow.webContents.on('will-redirect', blockForeignNavigation);\n",
+  "to": ""
+ },
+ {
+  "name": "nav: will-redirect opens the browser",
+  "from": "mainWindow.webContents.on('will-redirect', blockForeignNavigation);",
+  "to": "mainWindow.webContents.on('will-redirect', (e, l) => { blockForeignNavigation(e, l); shell.openExternal(navigationTarget(e, l)).catch(() => {}); });"
+ },
+ {
+  "name": "nav: will-redirect allows all",
+  "from": "mainWindow.webContents.on('will-redirect', blockForeignNavigation);",
+  "to": "mainWindow.webContents.on('will-redirect', () => {});"
+ },
+ {
+  "name": "nav: will-frame-navigate not registered",
+  "from": "  mainWindow.webContents.on('will-frame-navigate', (event, legacyUrl) => {\n    if (event.isMainFrame === true) return;\n    blockForeignNavigation(event, legacyUrl);\n  });\n",
+  "to": ""
+ },
+ {
+  "name": "nav: will-frame-navigate blocks main frame too",
+  "from": "    if (event.isMainFrame === true) return;\n",
+  "to": ""
+ },
+ {
+  "name": "nav: will-frame-navigate skip inverted",
+  "from": "if (event.isMainFrame === true) return;",
+  "to": "if (event.isMainFrame !== true) return;"
+ },
+ {
+  "name": "nav: will-frame-navigate skip when not false",
+  "from": "if (event.isMainFrame === true) return;",
+  "to": "if (event.isMainFrame !== false) return;"
+ },
+ {
+  "name": "nav: will-frame-navigate truthy skip",
+  "from": "if (event.isMainFrame === true) return;",
+  "to": "if (event.isMainFrame) return;"
+ },
+ {
+  "name": "nav: will-frame-navigate allows all",
+  "from": "    blockForeignNavigation(event, legacyUrl);\n  });\n  // Every new window",
+  "to": "  });\n  // Every new window"
+ },
+ {
+  "name": "web: isWebUrl type check removed",
+  "from": "typeof url === 'string' && /^https?:\\/\\//i.test(url)",
+  "to": "/^https?:\\/\\//i.test(url)"
+ },
+ {
+  "name": "web: isWebUrl case sensitive",
+  "from": "/^https?:\\/\\//i.test(url)",
+  "to": "/^https?:\\/\\//.test(url)"
+ },
+ {
+  "name": "web: isWebUrl not anchored",
+  "from": "/^https?:\\/\\//i.test(url)",
+  "to": "/https?:\\/\\//i.test(url)"
+ },
+ {
+  "name": "web: isWebUrl https only",
+  "from": "/^https?:\\/\\//i.test(url)",
+  "to": "/^https:\\/\\//i.test(url)"
+ },
+ {
+  "name": "web: isWebUrl any scheme",
+  "from": "/^https?:\\/\\//i.test(url)",
+  "to": "/^[a-z]+:\\/\\//i.test(url)"
+ },
+ {
+  "name": "window open: any url opened",
+  "from": "if (isWebUrl(url)) shell.openExternal(url).catch(() => {});",
+  "to": "shell.openExternal(url).catch(() => {});"
+ },
+ {
+  "name": "window open: openExternal not caught",
+  "from": "if (isWebUrl(url)) shell.openExternal(url).catch(() => {});",
+  "to": "if (isWebUrl(url)) shell.openExternal(url);"
+ },
+ {
+  "name": "window open: nothing opened",
+  "from": "    if (isWebUrl(url)) shell.openExternal(url).catch(() => {});\n",
+  "to": ""
+ },
+ {
+  "name": "window open: allowed",
+  "from": "return { action: 'deny' };",
+  "to": "return { action: 'allow' };"
+ }
+]

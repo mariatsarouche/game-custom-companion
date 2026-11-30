@@ -1,0 +1,78 @@
+'use strict';
+
+// Whole-file mutation runner for the desktop-electron loop.
+//
+// Usage (from the repository root):
+//   node docs/handoff/mut/mutate.cjs <file> <vitest filter> <spec.json>
+// Example:
+//   node docs/handoff/mut/mutate.cjs desktop/lib/validate.cjs desktop/lib/validate.test.mjs docs/handoff/mut/specs/validate.json
+//
+// A spec is a JSON array of { "name", "from", "to" }. For each entry the runner
+//   1. restores the file from its backup,
+//   2. replaces `from` with `to` once (`from` must occur exactly once, else the entry is reported
+//      as PATTERN NOT UNIQUE OR MISSING and counted as a survivor),
+//   3. runs `npx vitest run <filter>` and reads the exit code and the summary,
+//   4. prints KILLED (tests failed) or SURVIVED (tests passed), the Tests line, and "skipped 0"
+//      when vitest printed no "N skipped" summary.
+// At the end it restores the file with cp and compares it with cmp. The file is also restored if
+// the process is interrupted. Backups live in a fresh directory under the OS temp folder.
+// It never touches git and never writes inside the repository except the mutated file itself.
+
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const [file, filter, specFile] = process.argv.slice(2);
+if (!file || !filter || !specFile) {
+  console.error('usage: node docs/handoff/mut/mutate.cjs <file> <vitest filter> <spec.json>');
+  process.exit(2);
+}
+
+const repo = process.cwd();
+const target = path.resolve(repo, file);
+const backupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-'));
+const backup = path.join(backupDir, path.basename(file) + '.orig');
+fs.copyFileSync(target, backup);
+const original = fs.readFileSync(backup, 'utf8');
+const mutants = JSON.parse(fs.readFileSync(path.resolve(repo, specFile), 'utf8'));
+
+let restored = false;
+function restore() {
+  if (restored) return;
+  restored = true;
+  spawnSync('cp', [backup, target]);
+}
+process.on('exit', restore);
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    restore();
+    process.exit(130);
+  });
+}
+
+let survived = 0;
+for (const [index, mutant] of mutants.entries()) {
+  const label = `#${index + 1} ${mutant.name}`;
+  const first = original.indexOf(mutant.from);
+  if (first < 0 || original.indexOf(mutant.from, first + 1) >= 0) {
+    console.log(`${label}: PATTERN NOT UNIQUE OR MISSING`);
+    survived++;
+    continue;
+  }
+  fs.writeFileSync(target, original.slice(0, first) + mutant.to + original.slice(first + mutant.from.length));
+  const run = spawnSync('npx', ['vitest', 'run', filter], { cwd: repo, encoding: 'utf8' });
+  const output = (run.stdout + run.stderr).replace(/\x1b\[[0-9;]*m/g, '');
+  const tests = (output.match(/Tests\s+(.*)/) || [, '?'])[1].trim();
+  const skipped = /\d+ skipped/.test(output) ? 'SKIPPED PRESENT' : 'skipped 0';
+  const killed = run.status !== 0;
+  if (!killed) survived++;
+  console.log(`${label}: ${killed ? 'KILLED' : 'SURVIVED'} | ${tests} | ${skipped}`);
+}
+
+fs.copyFileSync(backup, target);
+restored = true;
+const same = spawnSync('cmp', [backup, target]);
+console.log(`restore cmp exit=${same.status} (0 = identical)`);
+console.log(`mutants=${mutants.length} survived=${survived}`);
+process.exit(same.status === 0 ? 0 : 1);

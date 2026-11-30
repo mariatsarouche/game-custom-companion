@@ -38,6 +38,10 @@ function isAppUrl(url) {
   return typeof url === 'string' && (url === APP_ORIGIN || url.startsWith(`${APP_ORIGIN}/`));
 }
 
+function isWebUrl(url) {
+  return typeof url === 'string' && /^https?:\/\//i.test(url);
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -63,19 +67,32 @@ function createWindow() {
     mainWindow = null;
   });
 
-  // Block navigation away from the app, in any frame and through redirects, and deny
-  // every new window (R2.3). The target is event.url; the positional url argument of
-  // will-navigate is deprecated and only a fallback. A missing target is not an app URL,
-  // so the navigation is blocked.
+  // Navigation away from the app (R2.3). The target is event.url; the positional url
+  // argument of will-navigate is deprecated and only a fallback. A missing target is
+  // not an app URL.
+  // - will-navigate (main frame): an app URL is allowed; an http or https URL is
+  //   prevented and opened in the default browser; anything else is prevented.
+  // - will-redirect: anything that is not an app URL is prevented, nothing is opened.
+  // - will-frame-navigate: subframes only (the main frame is handled by will-navigate,
+  //   which fires for it too): anything that is not an app URL is prevented.
+  const navigationTarget = (event, legacyUrl) => event.url ?? legacyUrl;
   const blockForeignNavigation = (event, legacyUrl) => {
-    const target = event.url ?? legacyUrl;
-    if (!isAppUrl(target)) event.preventDefault();
+    if (!isAppUrl(navigationTarget(event, legacyUrl))) event.preventDefault();
   };
-  mainWindow.webContents.on('will-navigate', blockForeignNavigation);
+  mainWindow.webContents.on('will-navigate', (event, legacyUrl) => {
+    const target = navigationTarget(event, legacyUrl);
+    if (isAppUrl(target)) return;
+    event.preventDefault();
+    if (isWebUrl(target)) shell.openExternal(target).catch(() => {});
+  });
   mainWindow.webContents.on('will-redirect', blockForeignNavigation);
-  mainWindow.webContents.on('will-frame-navigate', blockForeignNavigation);
+  mainWindow.webContents.on('will-frame-navigate', (event, legacyUrl) => {
+    if (event.isMainFrame === true) return;
+    blockForeignNavigation(event, legacyUrl);
+  });
+  // Every new window is denied; http and https links open in the default browser.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//i.test(url)) shell.openExternal(url).catch(() => {});
+    if (isWebUrl(url)) shell.openExternal(url).catch(() => {});
     return { action: 'deny' };
   });
 

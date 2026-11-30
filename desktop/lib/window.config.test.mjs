@@ -68,19 +68,22 @@ describe('main.cjs: custom protocol (design, R2.1)', () => {
 });
 
 describe('main.cjs: navigation, windows, permissions (R2.3, R2.4)', () => {
-  it('blocks navigation away from the app, in any frame and on redirects, with one handler', () => {
-    expect(main).toMatch(/blockForeignNavigation\s*=\s*\(event,\s*legacyUrl\)\s*=>\s*\{[^}]*if \(!isAppUrl\(target\)\) event\.preventDefault\(\)/);
-    for (const name of ['will-navigate', 'will-redirect', 'will-frame-navigate']) {
-      expect(main, name).toContain(`webContents.on('${name}', blockForeignNavigation)`);
-    }
+  it('handles will-navigate (open web links, block the rest), will-redirect and will-frame-navigate (block)', () => {
+    expect(main).toMatch(
+      /on\('will-navigate',\s*\(event,\s*legacyUrl\)\s*=>\s*\{\s*const target = navigationTarget\(event,\s*legacyUrl\);\s*if \(isAppUrl\(target\)\) return;\s*event\.preventDefault\(\);\s*if \(isWebUrl\(target\)\) shell\.openExternal\(target\)\.catch\(\(\) => \{\}\);/,
+    );
+    expect(main).toMatch(/blockForeignNavigation\s*=\s*\(event,\s*legacyUrl\)\s*=>\s*\{\s*if \(!isAppUrl\(navigationTarget\(event,\s*legacyUrl\)\)\) event\.preventDefault\(\)/);
+    expect(main).toContain("webContents.on('will-redirect', blockForeignNavigation)");
+    expect(main).toMatch(/on\('will-frame-navigate',\s*\(event,\s*legacyUrl\)\s*=>\s*\{\s*if \(event\.isMainFrame === true\) return;\s*blockForeignNavigation\(event,\s*legacyUrl\)/);
+    expect(main).toMatch(/navigationTarget\s*=\s*\(event,\s*legacyUrl\)\s*=>\s*event\.url \?\? legacyUrl/);
   });
 
   it('denies every new window and opens only http and https links externally', () => {
     expect(main).toMatch(/setWindowOpenHandler\(/);
     expect(main).toMatch(/return \{ action: 'deny' \}/);
     expect(main).not.toMatch(/action:\s*'allow'/);
-    expect(main).toMatch(/\^https\?:\\\/\\\//);
-    expect(main).toMatch(/shell\.openExternal\(url\)\.catch\(\(\) => \{\}\)/);
+    expect(main).toMatch(/isWebUrl\(url\)\)\s*shell\.openExternal\(url\)\.catch\(\(\) => \{\}\)/);
+    expect(main).toMatch(/\/\^https\?:\\\/\\\/\/i\.test\(url\)/);
   });
 
   it('grants only the notifications permission, for both the request and the check handler', () => {

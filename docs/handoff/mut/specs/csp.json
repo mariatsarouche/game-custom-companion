@@ -1,0 +1,87 @@
+[
+ {
+  "name": "csp meta removed",
+  "from": "http-equiv=\"Content-Security-Policy\"",
+  "to": "http-equiv=\"X-Other\""
+ },
+ {
+  "name": "default-src any",
+  "from": "default-src 'self';",
+  "to": "default-src *;"
+ },
+ {
+  "name": "script-src unsafe-inline",
+  "from": "script-src 'self';",
+  "to": "script-src 'self' 'unsafe-inline';"
+ },
+ {
+  "name": "script-src unsafe-eval",
+  "from": "script-src 'self';",
+  "to": "script-src 'self' 'unsafe-eval';"
+ },
+ {
+  "name": "style-src without inline",
+  "from": "style-src 'self' 'unsafe-inline';",
+  "to": "style-src 'self';"
+ },
+ {
+  "name": "img-src https",
+  "from": "img-src 'self' data:;",
+  "to": "img-src 'self' data: https:;"
+ },
+ {
+  "name": "img-src data removed",
+  "from": "img-src 'self' data:;",
+  "to": "img-src 'self';"
+ },
+ {
+  "name": "media-src blob removed",
+  "from": "media-src 'self' data: blob:;",
+  "to": "media-src 'self' data:;"
+ },
+ {
+  "name": "connect-src remote",
+  "from": "connect-src 'self' data: blob:",
+  "to": "connect-src 'self' data: blob: https://example.com"
+ },
+ {
+  "name": "base-uri removed",
+  "from": "; base-uri 'none'",
+  "to": ""
+ },
+ {
+  "name": "base-uri self",
+  "from": "base-uri 'none'",
+  "to": "base-uri 'self'"
+ },
+ {
+  "name": "form-action removed",
+  "from": "; form-action 'none'",
+  "to": ""
+ },
+ {
+  "name": "form-action self",
+  "from": "form-action 'none'",
+  "to": "form-action 'self'"
+ },
+ {
+  "name": "object-src removed",
+  "from": "; object-src 'none'",
+  "to": ""
+ },
+ {
+  "name": "object-src self",
+  "from": "object-src 'none'",
+  "to": "object-src 'self'"
+ },
+ {
+  "name": "extra directive frame-src",
+  "from": "object-src 'none'\"",
+  "to": "object-src 'none'; frame-src 'self'\""
+ },
+ {
+  "name": "connect-src remote",
+  "from": "connect-src 'self' data: blob:;",
+  "to": "connect-src 'self' data: blob: https://example.com;"
+ }
+]

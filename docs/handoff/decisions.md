@@ -54,3 +54,10 @@ Recorded 2026-11-29, newest last.
   output) and BUILDER.md, and the credits log is deleted (D5 keeps the two-REDO stop). The
   verifier prompt requires the rules 10 to 16 of docs/handoff/VERIFIER.md. preload.cjs does not
   expose showWindow (confirmed by grep); it may exist only after manual step C fails.
+- D16 (2026-11-30). Manual step 3d passed: the window opens blank, no console or CSP errors, typeof
+  window.desktopBridge.subscribeProcesses is "function", close hides and a second launch shows the
+  window and exits at once, Ctrl+Q quits (so the D14 menu is not built). The default menu shows File,
+  Edit, View and Window. R2.3 refinement by the user: in will-navigate an http or https target is
+  prevented and opened with shell.openExternal, the app origin is allowed, anything else is blocked.
+  The mutation scripts (not outputs) are committed under docs/handoff/mut/ so audits can re-run
+  them; verifier drafts go in the OS temp folder only.
