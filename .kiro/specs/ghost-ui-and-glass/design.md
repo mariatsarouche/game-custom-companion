@@ -123,8 +123,8 @@ used in this spec.
   Without backdrop-filter support the card falls back to var(--card-fill-solid) with no blur.
 - Layout: `.page-grid` is a flex row (gap var(--gap), align-items flex-start) of three
   `.page-col` columns (flex 1 1 0, a flex column with the same gap), in a container of width
-  100%, at most 1480 px, centred. Column 1: room, companion, costume. Column 2: library,
-  goals. Column 3: notifications, demo. The cards keep their DOM order. Below 900 px
+  100%, at most 1480 px, centred. Column 1: room, companion. Column 2: library,
+  goals, costume. Column 3: notifications, demo. The cards keep their DOM order. Below 900 px
   `.page-grid` is a block and `.page-col` is `display: contents`, so it is one column in the
   same order (the cards keep a bottom margin there). The room card is at least 400 px tall,
   with the ghost centred in it, 180 px wide from 700 px and 160 px below. The gap token is

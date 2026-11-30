@@ -13,3 +13,13 @@
 - A hook runs the src/core tests on every save.
 - Another plan prediction a mutation run contradicted: in a batch the older
   sound never plays, so the stop logic is only reachable from the 7c test.
+
+## UI polish defects (13g)
+- D-6 (layout). Expected: column 1 holds Room and Companion; column 2 holds Library, Goals
+  and the costume card; column 3 holds Notifications and Demo controls; below 900 px the
+  order is Room, Companion, Library, Goals, costume card, Notifications, Demo. Actual: the
+  costume card sat in column 1 under Companion. Requirement: R1.3, R1.4.
+- D-7 (long lists). Expected: the demo event log and the game list scroll inside their own
+  boxes (heights from tokens), the log shows the newest event first with tight lines, and
+  both boxes are keyboard reachable. Actual: both grew the card without limit, oldest event
+  first, with a full gap between events. Requirement: R7.1, R11.1.

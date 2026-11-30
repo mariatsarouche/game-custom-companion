@@ -40,11 +40,12 @@ listed in a task) or manual (a step on the running page, listed as a task).
 2. THE SYSTEM SHALL call the product "Costume Companion" in the page heading, the tab title
    of index.web.html and index.desktop.html, and the README title.
 3. THE SYSTEM SHALL lay out the cards, from 900 px, in three fixed columns of equal width
-   (flex, in a container at most 1480 px wide): the room card with the ghost, Companion and
-   Costume; then Library and Goals; then Notifications and Demo controls. A collapsed card
+   (flex, in a container at most 1480 px wide): the room card with the ghost and Companion;
+   then Library, Goals and Costume; then Notifications and Demo controls. A collapsed card
    is only as tall as its summary.
 4. WHEN the viewport is narrower than 900 px THE SYSTEM SHALL stack the cards in one column,
-   with the room card first, and SHALL NOT scroll sideways at 360 px or 1366 px wide.
+   in the order Room, Companion, Library, Goals, Costume, Notifications, Demo controls, and
+   SHALL NOT scroll sideways at 360 px or 1366 px wide.
 5. THE SYSTEM SHALL use a small version of the ghost as the favicon.
 
 **Check:** auto (grep in Task 1d); manual (screenshots at 1366x768, 390 px and 360 px).
@@ -139,7 +140,8 @@ The optional per-tier "background" of a pack is not used in this spec.
 **User story:** As a player, I want to add games and start or stop them.
 
 1. THE SYSTEM SHALL list active games only, each with its minutes, Start, Stop and Remove.
-   Removed games shall not appear in any readout.
+   Removed games shall not appear in any readout. The list scrolls inside the card after
+   about five rows (max height from the --list-max-height token, keyboard reachable).
 2. THE SYSTEM SHALL label the second field "Executable or process name".
 3. WHEN adding a game succeeds THE SYSTEM SHALL clear the fields and any earlier errors.
 4. WHEN adding fails THE SYSTEM SHALL show the errors under the form and add nothing.
@@ -203,6 +205,8 @@ still chosen).
 
 1. THE SYSTEM SHALL keep Demo controls collapsed by default, with the fast-forward buttons,
    Run demo, Reset demo, the log, the engine tier and ignored count, and the background-tab note.
+   The log is its own scroll box (max height from the --log-max-height token, keyboard
+   reachable, labelled), with the newest event at the top and no gaps between lines.
 2. WHEN the page loads with an empty library THE SYSTEM SHALL add one demo game once,
    named "demodemo" with the executable "demodemo".
 3. WHEN the user presses Run demo THE SYSTEM SHALL run these steps: stop and start the demo

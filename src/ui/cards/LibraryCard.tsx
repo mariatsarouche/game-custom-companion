@@ -34,7 +34,7 @@ export function LibraryCard({ snapshot, shell, demo }: LibraryCardProps) {
 
   return (
     <GlassCard title="Library" defaultOpen>
-      <ul className="card-list">
+      <ul className="card-list list-box" role="list" aria-label="Games" tabIndex={0}>
         {activeGames(snapshot.games).map((game) => (
           <li key={game.id}>
             <span>

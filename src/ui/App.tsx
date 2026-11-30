@@ -71,9 +71,6 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
             <div className="area-companion">
               <CompanionCard snapshot={snapshot} tier={theme.tier} />
             </div>
-            <div className="area-costume">
-              <CostumeCard snapshot={snapshot} shell={shell} characters={characters} modifiers={modifiers} rawSvg={rawSvg} />
-            </div>
           </div>
           <div className="page-col">
             <div className="area-library">
@@ -81,6 +78,9 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
             </div>
             <div className="area-goals">
               <GoalsCard snapshot={snapshot} shell={shell} />
+            </div>
+            <div className="area-costume">
+              <CostumeCard snapshot={snapshot} shell={shell} characters={characters} modifiers={modifiers} rawSvg={rawSvg} />
             </div>
           </div>
           <div className="page-col">

@@ -262,6 +262,21 @@ describe('glass.css costume card', () => {
     }
   });
 });
+describe('glass.css scroll boxes', () => {
+  it('game list and demo log are scroll boxes with token heights and tight log lines', () => {
+    const css = glassCss();
+    const list = rule(css, '.list-box');
+    expect(declared(list, 'max-height'), 'list height').toBe('var(--list-max-height)');
+    expect(declared(list, 'overflow-y'), 'list scrolls').toBe('auto');
+    const log = rule(css, '.log-box');
+    expect(declared(log, 'max-height'), 'log height').toBe('var(--log-max-height)');
+    expect(declared(log, 'overflow-y'), 'log scrolls').toBe('auto');
+    const lines = rule(css, '.log-list');
+    expect(declared(lines, 'margin'), 'no list margin').toBe('0');
+    expect(declared(lines, 'line-height'), 'tight lines').toBe('1.3');
+    expect(declared(rule(css, '.log-list > li'), 'margin'), 'no gap between events').toBe('0');
+  });
+});
 describe('glass.css room', () => {
   it('room is transparent with no gradient, picture or scrim', () => {
     const css = glassCss();
