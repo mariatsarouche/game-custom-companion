@@ -50,6 +50,8 @@ All three are done (spec theme-engine, tag theme-v1).
   --accent: #8a63d2;       /* default; the pack's tier-0 accent replaces it */
   --glow: 0.25;  --ghost-scale: 1;               /* tier-0 values; the tier changes these two */
   --vignette: 0.55;  --pattern: 0.05;  --scrim: 0.40;   /* fixed, never change with the tier */
+  --control-fill: rgba(0, 0, 0, 0.35);  --control-rim: rgba(255, 255, 255, 0.28);
+  --radius-pill: 999px;    /* buttons, fields, switches, the segment control */
 }
 ```
 tokens.css holds the default values. Only --glow and --ghost-scale change with the tier,
@@ -140,9 +142,10 @@ used in this spec.
   no room picture.
 - CompanionCard: today as the large number, week, continuous or "idle", tier name, badge.
   Idle means the snapshot has no open session.
-- CostumeCard: summary shows "<character> · <modifier>". Open: one button-card per
-  character (the pack name, accent border, no ghost image) and two segments for the
-  modifiers. A click dispatches ActivePacksChanged through shell.dispatch with
+- CostumeCard: the summary reads "Wardrobe". Open: one button-card per
+  character as a vertical list on the left (the pack name, accent border, no ghost image) and
+  two segments for the modifiers on the right, top-aligned (below the list, right-aligned,
+  when the card is too narrow; .costume-layout is a wrapping flex row). A click dispatches ActivePacksChanged through shell.dispatch with
   nextActiveIds(current, characters, modifiers, change) from src/ui/forms.ts, which
   already exists and is tested. The chosen ones carry aria-pressed.
 - LibraryCard, GoalsCard, NotificationsCard: the existing handlers and parsers moved from

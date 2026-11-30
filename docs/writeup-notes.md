@@ -23,3 +23,27 @@
   boxes (heights from tokens), the log shows the newest event first with tight lines, and
   both boxes are keyboard reachable. Actual: both grew the card without limit, oldest event
   first, with a full gap between events. Requirement: R7.1, R11.1.
+- D-8 (costume heading). Expected: the card is titled "Wardrobe". Actual: "Coven · Intense".
+  Requirement: R8.1.
+- D-9 (library row text). Expected: the row shows the game name and minutes only. Actual:
+  "name (executable): N min today". Requirement: R7.1.
+- D-10 (library layout). Expected: one line per game, name and minutes left, buttons right,
+  no wrapping at 340 px; the add form is an aligned label and field grid with "Add game" on
+  the right. Actual: rows and the form wrapped into several lines. Requirement: R7.1, R7.2.
+- D-10b (row buttons). Expected: a row shows Start when the game is not running, Stop when it
+  is, and Remove always. Actual: Start and Stop both showed. Requirement: R7.1.
+- D-11 (goals summary). Expected: no "Current goals: ..." line; the fields show the values.
+  Actual: the line repeated them. Requirement: R9.1.
+- D-12 (goals form). Expected: labels and fields in the same grid, "Save goals" on the right.
+  Actual: fields wrapped in a row. Requirement: R9.1.
+- D-13 (notifications text). Expected: switches "Enabled" and "Mute sound", no help lines.
+  Actual: "Notifications enabled" and "Muted" with two help lines. Requirement: R9.2.
+- D-15 (wardrobe layout). Expected: the packs are a vertical list on the left and the
+  Mild/Intense control sits top right, or below the list right-aligned when the card is
+  narrow. Actual: packs in a grid of 120 px cells with the control under them. Requirement: R8.2.
+- D-10c (focus). Expected: Start and Stop are one button element, so keyboard focus stays on
+  it after a press; a cut game name shows in full in its title. Requirement: R7.1.
+- D-14 (control look). Expected: buttons, fields, switches and the Mild/Intense segments have
+  a dark translucent fill, a thin light rim and a pill radius, with no white default field and
+  no backdrop-filter. Actual: translucent white buttons with a card-sized radius, and
+  browser-default fields and checkboxes. Requirement: R2.5.

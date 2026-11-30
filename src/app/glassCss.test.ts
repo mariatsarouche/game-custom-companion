@@ -152,9 +152,9 @@ describe('glass.css stage, grid and ghost', () => {
     expect(declared(rule(css, '.ghost-body,\n.ghost-body path'), 'fill'), 'body fill').toBe('var(--bg-base) !important');
     expect(declared(rule(css, '.ghost'), 'transform'), 'ghost scale').toBe('scale(var(--ghost-scale))');
     const button = rule(css, '.glass-button');
-    expect(declared(button, 'background'), 'button fill').toBe('var(--card-fill)');
-    expect(declared(button, 'border'), 'button border').toBe('1px solid var(--card-border)');
-    expect(declared(button, 'border-radius'), 'button radius').toBe('var(--radius)');
+    expect(declared(button, 'background'), 'button fill').toBe('var(--control-fill)');
+    expect(declared(button, 'border'), 'button border').toBe('1px solid var(--control-rim)');
+    expect(declared(button, 'border-radius'), 'button radius').toBe('var(--radius-pill)');
     expect(declared(button, 'color'), 'button text').toBe('var(--text)');
   });
 });
@@ -275,6 +275,61 @@ describe('glass.css scroll boxes', () => {
     expect(declared(lines, 'margin'), 'no list margin').toBe('0');
     expect(declared(lines, 'line-height'), 'tight lines').toBe('1.3');
     expect(declared(rule(css, '.log-list > li'), 'margin'), 'no gap between events').toBe('0');
+  });
+});
+describe('glass.css game rows and forms', () => {
+  it('game rows are one line with the buttons on the right and forms are aligned grids', () => {
+    const css = glassCss();
+    const row = rule(css, '.game-row');
+    expect(declared(row, 'display'), 'row display').toBe('flex');
+    expect(declared(row, 'justify-content'), 'buttons to the right').toBe('space-between');
+    expect(declared(row, 'flex-wrap'), 'row never wraps').toBe('nowrap');
+    const info = rule(css, '.game-info');
+    expect(declared(info, 'white-space'), 'name stays on one line').toBe('nowrap');
+    expect(declared(info, 'min-width'), 'name can shrink').toBe('0');
+    expect(declared(rule(css, '.game-actions'), 'flex'), 'buttons keep their size').toBe('none');
+    const grid = rule(css, '.form-grid');
+    expect(declared(grid, 'display'), 'form display').toBe('grid');
+    expect(declared(grid, 'grid-template-columns'), 'label and field columns').toBe('minmax(6rem, 40%) minmax(0, 1fr)');
+    expect(declared(rule(css, '.form-grid > label'), 'display'), 'label parts join the grid').toBe('contents');
+    expect(declared(rule(css, '.form-grid input'), 'width'), 'full-width fields').toBe('100%');
+    const action = rule(css, '.form-actions');
+    expect(declared(action, 'grid-column'), 'button row spans the grid').toBe('1 / -1');
+    expect(declared(action, 'justify-self'), 'button on the right').toBe('end');
+  });
+});
+describe('glass.css wardrobe layout', () => {
+  it('wardrobe lists packs vertically on the left and puts the modifier control top right or below, right-aligned', () => {
+    const css = glassCss();
+    const layout = rule(css, '.costume-layout');
+    expect(declared(layout, 'display'), 'layout display').toBe('flex');
+    expect(declared(layout, 'flex-wrap'), 'control drops below when narrow').toBe('wrap');
+    expect(declared(layout, 'justify-content'), 'packs left, control right').toBe('space-between');
+    expect(declared(layout, 'align-items'), 'top aligned').toBe('flex-start');
+    const packs = rule(css, '.costume-grid');
+    expect(declared(packs, 'display'), 'packs display').toBe('flex');
+    expect(declared(packs, 'flex-direction'), 'packs are a vertical list').toBe('column');
+    expect(declared(rule(css, '.costume-segments'), 'margin-left'), 'control stays on the right').toBe('auto');
+    expect(rule(css, ".costume-choice[aria-pressed='true']"), 'chosen ring, not an outline').not.toMatch(/outline/);
+  });
+});
+describe('glass.css controls', () => {
+  it('buttons, fields, switches and the segment control share the dark fill, light rim and pill radius, with no blur', () => {
+    const css = glassCss();
+    const field = rule(css, "input:not([type='checkbox'])");
+    const box = rule(css, "input[type='checkbox']");
+    const segments = rule(css, '.costume-segments');
+    for (const [label, body] of [['button', rule(css, '.glass-button')], ['field', field], ['switch', box]] as const) {
+      expect(declared(body, 'background'), `${label} fill`).toBe('var(--control-fill)');
+      expect(declared(body, 'border'), `${label} rim`).toBe('1px solid var(--control-rim)');
+      expect(declared(body, 'border-radius'), `${label} pill`).toBe('var(--radius-pill)');
+      expect(body, `${label} has no backdrop-filter`).not.toMatch(/backdrop-filter/);
+    }
+    expect(declared(field, 'color'), 'field text').toBe('var(--text)');
+    expect(declared(segments, 'border'), 'segment rim').toBe('1px solid var(--control-rim)');
+    expect(declared(segments, 'border-radius'), 'segment pill').toBe('var(--radius-pill)');
+    expect(declared(box, 'appearance'), 'no browser switch').toBe('none');
+    expect(declared(rule(css, "input[type='checkbox']:checked"), 'background'), 'on state').toBe('var(--accent)');
   });
 });
 describe('glass.css room', () => {

@@ -162,12 +162,40 @@
 /* Buttons */
 .glass-button {
   color: var(--text);
-  background: var(--card-fill);
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius);
+  background: var(--control-fill);
+  border: 1px solid var(--control-rim);
+  border-radius: var(--radius-pill);
   padding: 0.5rem var(--pad);
   font: inherit;
   cursor: pointer;
+}
+
+/* Fields: the same dark fill, rim and pill as the buttons. No backdrop-filter, no white default field. */
+input:not([type='checkbox']) {
+  color: var(--text);
+  background: var(--control-fill);
+  border: 1px solid var(--control-rim);
+  border-radius: var(--radius-pill);
+  padding: 0.5rem var(--pad);
+  font: inherit;
+}
+
+/* Switches: a dark round box, filled with an inset dot when on (a shape cue as well as a colour cue). */
+input[type='checkbox'] {
+  appearance: none;
+  box-sizing: border-box;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  vertical-align: middle;
+  background: var(--control-fill);
+  border: 1px solid var(--control-rim);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+input[type='checkbox']:checked {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 3px var(--bg-base);
 }
 
 :focus-visible {
@@ -247,6 +275,45 @@
   margin: 0;
   padding: 0;
 }
+/* One game per line: name and minutes on the left, the buttons on the right, no wrapping. */
+.game-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pad);
+  flex-wrap: nowrap;
+}
+.game-info {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-actions {
+  display: flex;
+  flex: none;
+  gap: var(--pad);
+}
+/* Forms: labels in one column, full-width fields in the other, the action button on the right. */
+.form-grid {
+  display: grid;
+  grid-template-columns: minmax(6rem, 40%) minmax(0, 1fr);
+  gap: var(--pad) var(--gap);
+  align-items: center;
+  margin-top: var(--pad);
+}
+.form-grid > label {
+  display: contents;
+}
+.form-grid input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+.form-actions {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
 /* The game list scrolls inside its card after about five rows. */
 .list-box {
   max-height: var(--list-max-height);
@@ -269,10 +336,19 @@
 }
 
 /* Costume card: one button per character, a two-segment control for the modifiers. The chosen one gets a ring, never an outline. */
-.costume-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, 120px);
+/* Packs as a vertical list on the left, the modifier control top right; below the list, right-aligned, when too narrow. */
+.costume-layout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
   gap: var(--gap);
+}
+.costume-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pad);
 }
 
 .costume-choice {
@@ -284,8 +360,9 @@
 
 .costume-segments {
   display: inline-flex;
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius);
+  margin-left: auto;
+  border: 1px solid var(--control-rim);
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 

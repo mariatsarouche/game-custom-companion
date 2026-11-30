@@ -115,6 +115,9 @@ describe('tokens and page contrast', () => {
       '--toast-space': '360px',
       '--log-max-height': '220px',
       '--list-max-height': '220px',
+      '--control-fill': 'rgba(0, 0, 0, 0.35)',
+      '--control-rim': 'rgba(255, 255, 255, 0.28)',
+      '--radius-pill': '999px',
     };
     const actual = tokens();
     expect(actual.size, 'token count').toBe(Object.keys(expected).length);

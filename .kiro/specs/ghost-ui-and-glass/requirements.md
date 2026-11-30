@@ -61,6 +61,10 @@ listed in a task) or manual (a step on the running page, listed as a task).
 3. WHEN the page loads THE SYSTEM SHALL open Room, Companion, Costume, Library, Goals and
    Notifications, and collapse Demo controls. The open state is not saved.
 4. THE SYSTEM SHALL use at most seven blurred cards, one blur radius, and no animated blur.
+5. THE SYSTEM SHALL give buttons, text fields, switches and the Mild/Intense segments a dark
+   translucent fill (--control-fill), a thin light rim (--control-rim) and a pill radius
+   (--radius-pill), with no backdrop-filter and no white browser-default field. Every one of
+   these colours is a token. The focus ring rules do not change.
 
 **Check:** auto (a scan of every .css file except tokens.css: no hex colour of 3, 4, 6 or 8
 digits, no rgb(), rgba() or hsl(); named colours, .tsx inline styles and id selectors such
@@ -139,10 +143,15 @@ The optional per-tier "background" of a pack is not used in this spec.
 ### R7: Library card
 **User story:** As a player, I want to add games and start or stop them.
 
-1. THE SYSTEM SHALL list active games only, each with its minutes, Start, Stop and Remove.
+1. THE SYSTEM SHALL list active games only, one line per game: the game name and its
+   minutes today on the left (no executable), and on the right Start when the game is not
+   running or Stop when it is (one button whose label and action change, so keyboard focus
+   stays on it), then Remove. The line does not wrap at a 340 px card, and a name that is
+   cut shows in full in its title attribute.
    Removed games shall not appear in any readout. The list scrolls inside the card after
    about five rows (max height from the --list-max-height token, keyboard reachable).
-2. THE SYSTEM SHALL label the second field "Executable or process name".
+2. THE SYSTEM SHALL label the second field "Executable or process name". The labels and the
+   full-width fields sit in an aligned grid, with "Add game" on the right.
 3. WHEN adding a game succeeds THE SYSTEM SHALL clear the fields and any earlier errors.
 4. WHEN adding fails THE SYSTEM SHALL show the errors under the form and add nothing.
 
@@ -151,10 +160,12 @@ The optional per-tier "background" of a pack is not used in this spec.
 ### R8: Costume card
 **User story:** As a player, I want to change the costume and see it change.
 
-1. THE SYSTEM SHALL show the character name and the modifier name on the closed header.
-2. WHEN the card is open THE SYSTEM SHALL show one button per loaded character, with the pack
-   name and its accent as the border (no ghost preview), and a two-segment control for the
-   loaded modifiers.
+1. THE SYSTEM SHALL title the card "Wardrobe".
+2. WHEN the card is open THE SYSTEM SHALL show the loaded characters as a vertical list on
+   the left, one button per pack with its name and its accent as the border (no ghost
+   preview), and a two-segment control for the loaded modifiers on the right, top-aligned.
+   WHEN the card is too narrow for both THE SYSTEM SHALL put the control below the list,
+   right-aligned.
 3. WHEN the user picks a character or a modifier THE SYSTEM SHALL dispatch
    ActivePacksChanged with the pair [characterId, modifierId] with no duplicates, built by the
    existing nextActiveIds in src/ui/forms.ts. There is no Save button.
@@ -167,10 +178,11 @@ still chosen).
 ### R9: Goals and notifications
 **User story:** As a player, I want to set my limits and silence the ghost.
 
-1. THE SYSTEM SHALL show three goal fields with the current goals, validated by the existing
-   parser, and clear any errors when a submit succeeds.
-2. THE SYSTEM SHALL show the Notifications enabled and Muted switches, each with a
-   one-line explanation: enabled stops the toasts, muted stops the sound.
+1. THE SYSTEM SHALL show three goal fields holding the current goals (no separate summary
+   line), in the same aligned grid as the Library form with "Save goals" on the right,
+   validated by the existing parser, and clear any errors when a submit succeeds.
+2. THE SYSTEM SHALL show two independent switches labelled "Enabled" (off stops the toasts)
+   and "Mute sound" (on stops the sound), with no help lines.
 3. THE SYSTEM SHALL NOT show a notification frequency setting (future scope).
 
 **Check:** manual (bad goal, good goal, errors gone; each switch).

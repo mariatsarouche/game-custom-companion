@@ -45,14 +45,13 @@ describe('costumeView', () => {
     expect(view.modifiers.map((m) => m.chosen)).toStrictEqual([false, true]);
   });
 
-  it('costumeView builds the title and survives no packs', () => {
-    expect(costumeView(['coven', 'intense'], CHARACTERS, MODIFIERS).title).toBe('Coven · Intense');
-    expect(costumeView(['moth', 'mild'], CHARACTERS, MODIFIERS).title).toBe('Night Moth · Mild');
+  it('costumeView survives no packs and a missing side, and has no title field', () => {
     const empty = costumeView([], [], []);
     expect(empty.characters).toStrictEqual([]);
     expect(empty.modifiers).toStrictEqual([]);
-    expect(empty.title).not.toMatch(/null|undefined/);
-    expect(empty.title.length).toBeGreaterThan(0);
-    expect(costumeView(['coven'], CHARACTERS, []).title, 'one side missing').toBe('Coven');
+    expect(Object.keys(empty).sort(), 'the heading is fixed in the card').toStrictEqual(['characters', 'modifiers']);
+    const noModifiers = costumeView(['coven'], CHARACTERS, []);
+    expect(noModifiers.modifiers).toStrictEqual([]);
+    expect(noModifiers.characters.map((c) => c.chosen)).toStrictEqual([false, true, false]);
   });
 });

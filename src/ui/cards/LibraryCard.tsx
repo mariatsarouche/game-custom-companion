@@ -3,7 +3,7 @@ import { activeGames } from '../../core/library';
 import type { Snapshot } from '../../core/types';
 import type { DemoControls } from '../../ports/Platform';
 import { floorMinutes } from '../format';
-import { parseGameForm } from '../forms';
+import { isGameRunning, parseGameForm } from '../forms';
 import { GlassCard } from '../GlassCard';
 import type { Shell } from '../shell';
 
@@ -35,32 +35,36 @@ export function LibraryCard({ snapshot, shell, demo }: LibraryCardProps) {
   return (
     <GlassCard title="Library" defaultOpen>
       <ul className="card-list list-box" role="list" aria-label="Games" tabIndex={0}>
-        {activeGames(snapshot.games).map((game) => (
-          <li key={game.id}>
-            <span>
-              {game.name} ({game.executable ?? ''}): {floorMinutes(snapshot.totals.perGame[game.id] ?? 0)} min today
-            </span>{' '}
-            {demo !== undefined && (
-              <>
-                <button type="button" className="glass-button" onClick={() => demo.startGame(game.id)}>
-                  Start
-                </button>{' '}
-                <button type="button" className="glass-button" onClick={() => demo.stopGame(game.id)}>
-                  Stop
-                </button>{' '}
-              </>
-            )}
-            <button
-              type="button"
-              className="glass-button"
-              onClick={() => shell.dispatch({ type: 'GameRemoved', gameId: game.id })}
-            >
-              Remove
-            </button>
-          </li>
-        ))}
+        {activeGames(snapshot.games).map((game) => {
+          const running = isGameRunning(snapshot.openSessions, game.id);
+          return (
+            <li key={game.id} className="game-row">
+              <span className="game-info" title={game.name}>
+                {game.name}: {floorMinutes(snapshot.totals.perGame[game.id] ?? 0)} min today
+              </span>
+              <span className="game-actions">
+                {demo !== undefined && (
+                  <button
+                    type="button"
+                    className="glass-button"
+                    onClick={() => (running ? demo.stopGame(game.id) : demo.startGame(game.id))}
+                  >
+                    {running ? 'Stop' : 'Start'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="glass-button"
+                  onClick={() => shell.dispatch({ type: 'GameRemoved', gameId: game.id })}
+                >
+                  Remove
+                </button>
+              </span>
+            </li>
+          );
+        })}
       </ul>
-      <div className="field-row">
+      <div className="form-grid">
         <label>
           <span>Name</span> <input value={name} onChange={(e) => setName(e.target.value)} />
         </label>
@@ -68,7 +72,7 @@ export function LibraryCard({ snapshot, shell, demo }: LibraryCardProps) {
           <span>Executable or process name</span>{' '}
           <input value={executable} onChange={(e) => setExecutable(e.target.value)} />
         </label>
-        <button type="button" className="glass-button" onClick={addGameFromForm}>
+        <button type="button" className="glass-button form-actions" onClick={addGameFromForm}>
           Add game
         </button>
       </div>

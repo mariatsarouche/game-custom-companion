@@ -26,33 +26,35 @@ export function CostumeCard({ snapshot, shell, characters, modifiers }: CostumeC
   }
 
   return (
-    <GlassCard title={view.title} defaultOpen>
-      <div className="costume-grid">
-        {view.characters.map((choice) => (
-          <button
-            key={choice.id}
-            type="button"
-            className="glass-button costume-choice"
-            aria-pressed={choice.chosen}
-            style={{ borderColor: choice.accent }}
-            onClick={() => change('character', choice.id)}
-          >
-            <span>{choice.name}</span>
-          </button>
-        ))}
-      </div>
-      <div className="costume-segments" role="group" aria-label="Modifier">
-        {view.modifiers.map((choice) => (
-          <button
-            key={choice.id}
-            type="button"
-            className="glass-button costume-segment"
-            aria-pressed={choice.chosen}
-            onClick={() => change('modifier', choice.id)}
-          >
-            {choice.name}
-          </button>
-        ))}
+    <GlassCard title="Wardrobe" defaultOpen>
+      <div className="costume-layout">
+        <div className="costume-grid">
+          {view.characters.map((choice) => (
+            <button
+              key={choice.id}
+              type="button"
+              className="glass-button costume-choice"
+              aria-pressed={choice.chosen}
+              style={{ borderColor: choice.accent }}
+              onClick={() => change('character', choice.id)}
+            >
+              <span>{choice.name}</span>
+            </button>
+          ))}
+        </div>
+        <div className="costume-segments" role="group" aria-label="Modifier">
+          {view.modifiers.map((choice) => (
+            <button
+              key={choice.id}
+              type="button"
+              className="glass-button costume-segment"
+              aria-pressed={choice.chosen}
+              onClick={() => change('modifier', choice.id)}
+            >
+              {choice.name}
+            </button>
+          ))}
+        </div>
       </div>
     </GlassCard>
   );

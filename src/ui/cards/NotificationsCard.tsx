@@ -19,9 +19,8 @@ export function NotificationsCard({ snapshot, shell }: NotificationsCardProps) {
             shell.dispatch({ type: 'NotificationSettingsChanged', settings: { enabled: e.target.checked } })
           }
         />{' '}
-        Notifications enabled
+        Enabled
       </label>
-      <p className="hint">Turning this off stops the toasts.</p>
       <label>
         <input
           type="checkbox"
@@ -30,9 +29,8 @@ export function NotificationsCard({ snapshot, shell }: NotificationsCardProps) {
             shell.dispatch({ type: 'NotificationSettingsChanged', settings: { muted: e.target.checked } })
           }
         />{' '}
-        Muted
+        Mute sound
       </label>
-      <p className="hint">Turning this on stops the sound.</p>
     </GlassCard>
   );
 }

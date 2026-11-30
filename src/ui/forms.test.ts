@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterPack, ModifierPack } from '../core/themes';
-import { FAST_FORWARD_STEPS, nextActiveIds, parseGameForm, parseGoalsForm } from './forms';
+import type { Session } from '../core/types';
+import { FAST_FORWARD_STEPS, isGameRunning, nextActiveIds, parseGameForm, parseGoalsForm } from './forms';
 
 describe('parseGameForm', () => {
   it('parseGameForm trims and accepts a valid game', () => {
@@ -124,5 +125,17 @@ describe('nextActiveIds', () => {
       { kind: 'character', id: 'dup' },
     );
     expect(both).toStrictEqual(['dup']);
+  });
+});
+describe('isGameRunning', () => {
+  const open = (gameId: string): Session => ({ id: `s-${gameId}`, gameId, startedAt: 1, endedAt: null, lastSeenAt: 1 });
+  it('isGameRunning is true only for the game with an open session', () => {
+    expect(isGameRunning([open('a')], 'a')).toBe(true);
+    expect(isGameRunning([open('a'), open('b')], 'b')).toBe(true);
+    expect(isGameRunning([open('a')], 'b'), 'another game is open').toBe(false);
+    expect(isGameRunning([], 'a'), 'no open session').toBe(false);
+  });
+  it('isGameRunning ignores a session that has ended', () => {
+    expect(isGameRunning([{ ...open('a'), endedAt: 5 }], 'a')).toBe(false);
   });
 });
