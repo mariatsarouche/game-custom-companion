@@ -53,3 +53,21 @@
   option B: --text-dim #cdd0e0 to #dce0ec (#d8dbe8 measured 4.77, just under) and --card-fill back to
   0.05, sheen and specular 0.02 each, worst case at least 4.8 to 1. The tier 2 glow is the limit, not the sheen.
 - A full-suite run failed once (not captured); five more runs of npx vitest run all passed.
+- D-16 (rim bevel). Expected: a 2px card rim, lighter along the top and darker along the
+  bottom, built from --rim; controls keep 1px with the same idea; a slightly stronger top
+  inner highlight. Actual: a uniform 1px rim. Built with per-side border colours, not the
+  padding-box/border-box gradient trick, because the card interior is translucent: a gradient
+  layer under it would tint the interior and break the 4.8:1 text contrast. Cost: the sides
+  are one colour, so the bevel is stepped top / sides / bottom, with the corners blending.
+  Requirement: R2.6.
+- D-17 (switches). Expected: Enabled and Mute sound stacked, 0.5rem between box and text and
+  between rows, the same for every checkbox. Actual: both on one line with a text space.
+  Requirement: R9.2.
+- D-18 (segment order). Expected: Mild, then Intense (gentle to strong). Actual: the packs
+  loaded alphabetically, so Intense came first. costumeView now sorts by ceiling (stable).
+  Requirement: R8.2.
+- D-19 (label wrapping). Expected: no label wraps at 1366 px. Actual: "Executable or process
+  name" and "Max continuous (minutes)" wrapped, because the label column was capped at 40 %
+  of the card and the web demo leaves 360 px free for toasts, so the columns are about 300 px.
+  Labels are now "Process name" and "(min)", and the label column is max-content, so a label
+  can never wrap. The "Add game" and goals forms keep full-width fields. Requirement: R7.2, R9.1.

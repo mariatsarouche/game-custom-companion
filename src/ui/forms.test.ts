@@ -139,3 +139,13 @@ describe('isGameRunning', () => {
     expect(isGameRunning([{ ...open('a'), endedAt: 5 }], 'a')).toBe(false);
   });
 });
+const cardSources = import.meta.glob<string>('./cards/{LibraryCard,GoalsCard}.tsx', { query: '?raw', import: 'default', eager: true });
+describe('form labels', () => {
+  it('form labels are short so they stay on one line: Process name and goals in min', () => {
+    const labels = Object.values(cardSources).flatMap((source) => [...source.matchAll(/<label>\s*<span>([^<]+)<\/span>/g)].map((m) => m[1] ?? ''));
+    expect(labels.slice().sort(), 'the exact labels').toStrictEqual(
+      ['Break length (min)', 'Daily limit (min)', 'Max continuous (min)', 'Name', 'Process name'],
+    );
+    for (const label of labels) expect(label.length, `${label} is short`).toBeLessThanOrEqual(22);
+  });
+});

@@ -37,6 +37,9 @@ export function costumeView(
       accent: pack.tiers[0].accent,
       accessoryUrl: pack.accessory,
     })),
-    modifiers: modifiers.map((pack) => ({ id: pack.id, name: pack.name, chosen: pack.id === active.modifier?.id })),
+    // Gentle to strong: by ceiling, lowest first. The sort is stable, so equal ceilings keep the pack order.
+    modifiers: [...modifiers]
+      .sort((a, b) => a.ceiling - b.ceiling)
+      .map((pack) => ({ id: pack.id, name: pack.name, chosen: pack.id === active.modifier?.id })),
   };
 }

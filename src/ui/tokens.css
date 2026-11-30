@@ -19,11 +19,16 @@
   --toast-space: 360px;
   --log-max-height: 220px;
   --list-max-height: 220px;
+  --switch-gap: 0.5rem;
   --control-fill: rgba(0, 0, 0, 0.35);
   --control-rim-mix: 30%;
+  --control-rim-mix-top: 55%;
+  --control-rim-mix-bottom: 10%;
   --rim: #cfd8ee;
   --rim-mix: 22%;
-  --highlight: rgba(255, 255, 255, 0.30);
+  --rim-mix-top: 45%;
+  --rim-mix-bottom: 8%;
+  --highlight: rgba(255, 255, 255, 0.45);
   --specular: rgba(255, 255, 255, 0.02);
   --sheen: rgba(255, 255, 255, 0.02);
   --inner-light: rgba(255, 255, 255, 0.08);

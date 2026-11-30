@@ -34,14 +34,14 @@ export function GoalsCard({ snapshot, shell }: GoalsCardProps) {
     <GlassCard title="Goals" defaultOpen>
       <div className="form-grid">
         <label>
-          <span>Daily limit (minutes)</span> <input value={dailyLimit} onChange={(e) => setDailyLimit(e.target.value)} />
+          <span>Daily limit (min)</span> <input value={dailyLimit} onChange={(e) => setDailyLimit(e.target.value)} />
         </label>
         <label>
-          <span>Max continuous (minutes)</span>{' '}
+          <span>Max continuous (min)</span>{' '}
           <input value={maxContinuous} onChange={(e) => setMaxContinuous(e.target.value)} />
         </label>
         <label>
-          <span>Break length (minutes)</span>{' '}
+          <span>Break length (min)</span>{' '}
           <input value={breakLength} onChange={(e) => setBreakLength(e.target.value)} />
         </label>
         <button type="button" className="glass-button form-actions" onClick={submitGoals}>

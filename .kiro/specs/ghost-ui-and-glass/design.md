@@ -51,8 +51,10 @@ All three are done (spec theme-engine, tag theme-v1).
   --glow: 0.25;  --ghost-scale: 1;               /* tier-0 values; the tier changes these two */
   --vignette: 0.55;  --pattern: 0.05;  --scrim: 0.40;   /* fixed, never change with the tier */
   --control-fill: rgba(0, 0, 0, 0.35);  --radius-pill: 999px;   /* buttons, fields, switches, segments */
-  --rim: #cfd8ee;  --rim-mix: 22%;  --control-rim-mix: 30%;      /* rim = color-mix(--rim, transparent) */
-  --highlight: rgba(255, 255, 255, 0.30);  --specular: rgba(255, 255, 255, 0.02);
+  --rim: #cfd8ee;  --rim-mix: 22%;  --rim-mix-top: 45%;  --rim-mix-bottom: 8%;       /* card rim, 2px */
+  --control-rim-mix: 30%;  --control-rim-mix-top: 55%;  --control-rim-mix-bottom: 10%;  /* control rim, 1px */
+  --switch-gap: 0.5rem;    /* box to text, and row to row, for every switch */
+  --highlight: rgba(255, 255, 255, 0.45);  --specular: rgba(255, 255, 255, 0.02);
   --sheen: rgba(255, 255, 255, 0.02);  --inner-light: rgba(255, 255, 255, 0.08);
   --inner-dark: rgba(0, 0, 0, 0.30);  --shadow-small: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
@@ -147,7 +149,7 @@ used in this spec.
   Idle means the snapshot has no open session.
 - CostumeCard: the summary reads "Wardrobe". Open: one button-card per
   character as a vertical list on the left (the pack name, accent border, no ghost image) and
-  two segments for the modifiers on the right, top-aligned (below the list, right-aligned,
+  two segments for the modifiers (Mild, then Intense: sorted by ceiling) on the right, top-aligned (below the list, right-aligned,
   when the card is too narrow; .costume-layout is a wrapping flex row). A click dispatches ActivePacksChanged through shell.dispatch with
   nextActiveIds(current, characters, modifiers, change) from src/ui/forms.ts, which
   already exists and is tested. The chosen ones carry aria-pressed.

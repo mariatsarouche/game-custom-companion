@@ -69,8 +69,10 @@ listed in a task) or manual (a step on the running page, listed as a task).
    gloss (--sheen) over the top half, a soft highlight (--specular) near the top left, a 1px
    light line (--highlight) on the top inner edge, inset light (--inner-light) at the top and
    inset dark (--inner-dark) at the bottom, a soft outer shadow (--shadow on cards,
-   --shadow-small on controls) and a 1px rim mixed from --rim (--rim-mix on cards,
-   --control-rim-mix on controls). Cards keep backdrop-filter blur; controls have none.
+   --shadow-small on controls) and a rim mixed from --rim: 2px on cards, 1px on controls,
+   lighter along the top and darker along the bottom (per-side border colours using
+   --rim-mix-top, --rim-mix, --rim-mix-bottom and the --control-rim-mix-* equivalents, so a
+   pack's --rim recolours it). The top inner line (--highlight) is slightly stronger. Cards keep backdrop-filter blur; controls have none.
    --rim has one neutral cool-white default (#cfd8ee); each pack sets its own in a later spec.
    Every value is a token.
 **Check:** auto (a scan of every .css file except tokens.css: no hex colour of 3, 4, 6 or 8
@@ -163,8 +165,8 @@ The optional per-tier "background" of a pack is not used in this spec.
    cut shows in full in its title attribute.
    Removed games shall not appear in any readout. The list scrolls inside the card after
    about five rows (max height from the --list-max-height token, keyboard reachable).
-2. THE SYSTEM SHALL label the second field "Executable or process name". The labels and the
-   full-width fields sit in an aligned grid, with "Add game" on the right.
+2. THE SYSTEM SHALL label the second field "Process name". The labels (never wrapping) and
+   the full-width fields sit in an aligned grid, with "Add game" on the right.
 3. WHEN adding a game succeeds THE SYSTEM SHALL clear the fields and any earlier errors.
 4. WHEN adding fails THE SYSTEM SHALL show the errors under the form and add nothing.
 
@@ -176,7 +178,8 @@ The optional per-tier "background" of a pack is not used in this spec.
 1. THE SYSTEM SHALL title the card "Wardrobe".
 2. WHEN the card is open THE SYSTEM SHALL show the loaded characters as a vertical list on
    the left, one button per pack with its name and its accent as the border (no ghost
-   preview), and a two-segment control for the loaded modifiers on the right, top-aligned.
+   preview), and a two-segment control for the loaded modifiers on the right, top-aligned,
+   ordered gentle to strong (lowest ceiling first: Mild, then Intense).
    WHEN the card is too narrow for both THE SYSTEM SHALL put the control below the list,
    right-aligned.
 3. WHEN the user picks a character or a modifier THE SYSTEM SHALL dispatch
@@ -191,11 +194,14 @@ still chosen).
 ### R9: Goals and notifications
 **User story:** As a player, I want to set my limits and silence the ghost.
 
-1. THE SYSTEM SHALL show three goal fields holding the current goals (no separate summary
+1. THE SYSTEM SHALL show three goal fields, labelled "Daily limit (min)", "Max continuous
+   (min)" and "Break length (min)", holding the current goals (no separate summary
    line), in the same aligned grid as the Library form with "Save goals" on the right,
    validated by the existing parser, and clear any errors when a submit succeeds.
 2. THE SYSTEM SHALL show two independent switches labelled "Enabled" (off stops the toasts)
-   and "Mute sound" (on stops the sound), with no help lines.
+   and "Mute sound" (on stops the sound), with no help lines, stacked one below the other.
+   Every checkbox in the app sits in a .switch-label with the same gap (--switch-gap, 0.5rem)
+   between the box and its text, and rows are separated by the same gap.
 3. THE SYSTEM SHALL NOT show a notification frequency setting (future scope).
 
 **Check:** manual (bad goal, good goal, errors gone; each switch).

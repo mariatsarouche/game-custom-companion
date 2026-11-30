@@ -55,13 +55,16 @@ describe('glass.css card', () => {
     const body = blockBody(glassCss(), /\.glass-card\s*\{/);
     expect(body, '.glass-card rule exists').not.toBeNull();
     const rule = body ?? '';
-    expect(rule, 'rim from --rim').toContain('border: 1px solid color-mix(in srgb, var(--rim) var(--rim-mix), transparent);');
+    expect(declared(rule, 'border-width'), 'rim is 2px, a whole pixel').toBe('2px');
+    expect(declared(rule, 'border-style'), 'rim style').toBe('solid');
+    expect(declared(rule, 'border-color'), 'rim is lighter on top, darker at the bottom, built from --rim').toBe('color-mix(in srgb, var(--rim) var(--rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--rim-mix), transparent) color-mix(in srgb, var(--rim) var(--rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--rim-mix), transparent)');
     expect(rule).toMatch(/border-radius:\s*var\(--radius\);/);
     expect(rule, 'translucent fill').toMatch(/background-color:\s*var\(--card-fill\);/);
     expect(rule, 'specular highlight at the top left').toMatch(/radial-gradient\(ellipse [^)]*at 12% 0%, var\(--specular\), transparent\)/);
     expect(rule, 'gloss over the top half').toMatch(/linear-gradient\(to bottom, var\(--sheen\), transparent 50%\)/);
     expect(rule, 'outer shadow').toMatch(/var\(--shadow\),/);
     expect(rule, 'top inner edge line').toContain('inset 0 1px 0 var(--highlight)');
+    expect(rule, 'bottom inner shadow stays').toContain('inset 0 -10px 14px -10px var(--inner-dark)');
     expect(rule, 'inner light at the top').toMatch(/inset 0 10px 14px -10px var\(--inner-light\)/);
     expect(rule, 'inner shadow at the bottom').toMatch(/inset 0 -10px 14px -10px var\(--inner-dark\)/);
     expect(rule, 'cards keep the blur').toContain('backdrop-filter: blur(var(--blur));');
@@ -159,7 +162,8 @@ describe('glass.css stage, grid and ghost', () => {
     expect(declared(rule(css, '.ghost'), 'transform'), 'ghost scale').toBe('scale(var(--ghost-scale))');
     const button = rule(css, '.glass-button');
     expect(declared(button, 'background-color'), 'button fill').toBe('var(--control-fill)');
-    expect(declared(button, 'border'), 'button border').toBe('1px solid color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent)');
+    expect(declared(button, 'border-width'), 'button rim width').toBe('1px');
+    expect(declared(button, 'border-color'), 'button rim').toBe('color-mix(in srgb, var(--rim) var(--control-rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent)');
     expect(declared(button, 'border-radius'), 'button radius').toBe('var(--radius-pill)');
     expect(declared(button, 'color'), 'button text').toBe('var(--text)');
   });
@@ -296,7 +300,7 @@ describe('glass.css game rows and forms', () => {
     expect(declared(rule(css, '.game-actions'), 'flex'), 'buttons keep their size').toBe('none');
     const grid = rule(css, '.form-grid');
     expect(declared(grid, 'display'), 'form display').toBe('grid');
-    expect(declared(grid, 'grid-template-columns'), 'label and field columns').toBe('minmax(6rem, 40%) minmax(0, 1fr)');
+    expect(declared(grid, 'grid-template-columns'), 'labels never wrap, fields take the rest').toBe('max-content minmax(0, 1fr)');
     expect(declared(rule(css, '.form-grid > label'), 'display'), 'label parts join the grid').toBe('contents');
     expect(declared(rule(css, '.form-grid input'), 'width'), 'full-width fields').toBe('100%');
     const action = rule(css, '.form-actions');
@@ -327,13 +331,15 @@ describe('glass.css controls', () => {
     const segments = rule(css, '.costume-segments');
     for (const [label, body] of [['button', rule(css, '.glass-button')], ['field', field], ['switch', box]] as const) {
       expect(declared(body, 'background-color'), `${label} fill`).toBe('var(--control-fill)');
-      expect(declared(body, 'border'), `${label} rim`).toBe('1px solid color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent)');
+      expect(declared(body, 'border-width'), `${label} rim width`).toBe('1px');
+      expect(declared(body, 'border-color'), `${label} rim, light on top and dark at the bottom`).toBe('color-mix(in srgb, var(--rim) var(--control-rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent)');
       expect(declared(body, 'background-image'), `${label} gloss`).toMatch(/linear-gradient\(to bottom, var\(--sheen\), transparent 50%\)/);
       expect(declared(body, 'border-radius'), `${label} pill`).toBe('var(--radius-pill)');
       expect(body, `${label} has no backdrop-filter`).not.toMatch(/backdrop-filter/);
     }
     expect(declared(field, 'color'), 'field text').toBe('var(--text)');
-    expect(declared(segments, 'border'), 'segment rim').toBe('1px solid color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent)');
+    expect(declared(segments, 'border-width'), 'segment rim width').toBe('1px');
+    expect(declared(segments, 'border-color'), 'segment rim').toBe('color-mix(in srgb, var(--rim) var(--control-rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent)');
     const buttonBody = rule(css, '.glass-button');
     expect(buttonBody, 'button outer shadow is the small one').toContain('var(--shadow-small),');
     expect(buttonBody, 'button top edge line').toContain('inset 0 1px 0 var(--highlight)');
@@ -345,6 +351,28 @@ describe('glass.css controls', () => {
     const on = rule(css, "input[type='checkbox']:checked");
     expect(declared(on, 'background-color'), 'on state').toBe('var(--accent)');
     expect(declared(on, 'box-shadow'), 'the dot is ringed by --bg-base').toBe('inset 0 0 0 3px var(--bg-base)');
+  });
+});
+const tsxFiles = import.meta.glob<string>('../ui/**/*.tsx', { query: '?raw', import: 'default', eager: true });
+describe('glass.css switches', () => {
+  it('switches stack with one gap between the box and its text and between rows, on every checkbox in the app', () => {
+    const css = glassCss();
+    const list = rule(css, '.switch-list');
+    expect(declared(list, 'display'), 'list display').toBe('flex');
+    expect(declared(list, 'flex-direction'), 'switches stack').toBe('column');
+    expect(declared(list, 'gap'), 'row gap').toBe('var(--switch-gap)');
+    const label = rule(css, '.switch-label');
+    expect(declared(label, 'display'), 'label display').toBe('flex');
+    expect(declared(label, 'align-items'), 'box and text on one line').toBe('center');
+    expect(declared(label, 'gap'), 'box to text gap').toBe('var(--switch-gap)');
+    let boxes = 0;
+    for (const [path, source] of Object.entries(tsxFiles)) {
+      const checkboxes = (source.match(/type="checkbox"/g) ?? []).length;
+      const labels = (source.match(/className="switch-label"/g) ?? []).length;
+      expect(labels, `${path}: every checkbox is in a switch-label`).toBe(checkboxes);
+      boxes += checkboxes;
+    }
+    expect(boxes, 'the app has its two switches').toBe(2);
   });
 });
 describe('glass.css room', () => {
