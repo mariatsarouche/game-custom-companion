@@ -31,7 +31,8 @@ If you change a source file, a pattern may stop matching. The runner then says s
 | presence.json | src/adapters/desktop/presence.ts | src/adapters/desktop/presence.test.ts | 37 |
 | desktopProcessWatcher.json | src/adapters/desktop/desktopProcessWatcher.ts | src/adapters/desktop/desktopProcessWatcher.test.ts | 27 |
 | osNotifier.json | src/adapters/desktop/osNotifier.ts | src/adapters/desktop/osNotifier.test.ts | 26 |
-| buildDesktopApp.json | src/app/buildDesktopApp.ts | src/app/buildDesktopApp.test.ts | 25 |
+| buildDesktopApp.json | src/app/buildDesktopApp.ts | src/app/buildDesktopApp.test.ts | 37 |
+| mainDesktopEntry.json | src/app/main.desktop.tsx | src/app/buildDesktopApp.test.ts (text assertions on the entry) | 18 |
 | source.json | desktop/lib/source.cjs | desktop/lib/source.test.mjs | 22 |
 | appPath.json | desktop/lib/appPath.cjs | all of desktop/lib | 17 |
 | preload.json | desktop/preload.cjs | desktop/lib/preload.test.mjs | 19 |

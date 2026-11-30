@@ -123,5 +123,65 @@
   "name": "line rng ignored",
   "from": "rng: deps.lineRng ?? new SeededRng(realNow()),",
   "to": "rng: new SeededRng(1),"
+ },
+ {
+  "name": "B2 default line rng fixed seed",
+  "from": "rng: deps.lineRng ?? new SeededRng(realNow()),",
+  "to": "rng: deps.lineRng ?? new SeededRng(1),"
+ },
+ {
+  "name": "B3 engine rng seed 2",
+  "from": "const RNG_SEED = 1;",
+  "to": "const RNG_SEED = 2;"
+ },
+ {
+  "name": "B4 default pack id wrong",
+  "from": "defaultPackId: DEFAULT_CHARACTER_ID,",
+  "to": "defaultPackId: 'nope',"
+ },
+ {
+  "name": "B7 rawSvg empty",
+  "from": "    rawSvg: packs.rawSvg,",
+  "to": "    rawSvg: new Map(),"
+ },
+ {
+  "name": "B9 storage fallback code changed",
+  "from": "code: 'STORAGE_FALLBACK',",
+  "to": "code: 'OTHER',"
+ },
+ {
+  "name": "B9b storage fallback message changed",
+  "from": "message: 'storage unavailable; using memory for this run',",
+  "to": "message: 'x',"
+ },
+ {
+  "name": "B11 sound player without the theme sound url",
+  "from": "soundUrl: themeRuntime.soundUrl,",
+  "to": "soundUrl: () => null,"
+ },
+ {
+  "name": "B13 shell created without the shared log",
+  "from": "createShell({ engine, platform, scheduler, log })",
+  "to": "createShell({ engine, platform, scheduler, log: createLogStore() })"
+ },
+ {
+  "name": "B14 sound warnings not logged",
+  "from": "    onWarning: (warning) => {\n      log.append(warning);\n    },",
+  "to": "    onWarning: () => {},"
+ },
+ {
+  "name": "B15 an extra notifier key overrides the real one",
+  "from": "    capabilities: { realProcessDetection: true, demoControls: false },\n  };",
+  "to": "    capabilities: { realProcessDetection: true, demoControls: false },\n    notifier: { notify() {} },\n  };"
+ },
+ {
+  "name": "B16 characters empty",
+  "from": "    toasts,\n    log,\n    characters: loaded.characters,",
+  "to": "    toasts,\n    log,\n    characters: [],"
+ },
+ {
+  "name": "B17 modifiers empty",
+  "from": "    modifiers: loaded.modifiers,\n    rawSvg: packs.rawSvg,",
+  "to": "    modifiers: [],\n    rawSvg: packs.rawSvg,"
  }
 ]

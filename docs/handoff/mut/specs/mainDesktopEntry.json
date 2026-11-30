@@ -1,0 +1,92 @@
+[
+ {
+  "name": "M1 bridge not passed",
+  "from": "bridge: window.desktopBridge,",
+  "to": "bridge: undefined,"
+ },
+ {
+  "name": "M2 hasFocus always true",
+  "from": "hasFocus: () => document.hasFocus(),",
+  "to": "hasFocus: () => true,"
+ },
+ {
+  "name": "M2b hasFocus always false",
+  "from": "hasFocus: () => document.hasFocus(),",
+  "to": "hasFocus: () => false,"
+ },
+ {
+  "name": "M3 focusWindow does nothing",
+  "from": "focusWindow: () => window.focus(),",
+  "to": "focusWindow: () => {},"
+ },
+ {
+  "name": "M4 Notification not passed",
+  "from": "notification: typeof Notification === 'undefined' ? undefined : Notification,",
+  "to": "notification: undefined,"
+ },
+ {
+  "name": "M5 keydown unlock removed",
+  "from": "  window.addEventListener('keydown', unlock, { once: true });\n",
+  "to": ""
+ },
+ {
+  "name": "M6 pointerdown unlock removed",
+  "from": "  window.addEventListener('pointerdown', unlock, { once: true });\n",
+  "to": ""
+ },
+ {
+  "name": "M7 unlockAudio never called",
+  "from": "    unlockAudio();\n  };",
+  "to": "  };"
+ },
+ {
+  "name": "M7b unlock listeners not removed",
+  "from": "    window.removeEventListener('pointerdown', unlock);\n    window.removeEventListener('keydown', unlock);\n",
+  "to": ""
+ },
+ {
+  "name": "M8 StrictMode dropped",
+  "from": "    <StrictMode>\n      <App {...app} />\n    </StrictMode>,",
+  "to": "    <App {...app} />,"
+ },
+ {
+  "name": "M9 a demo seed is added",
+  "from": "    scheduler,\n    bridge:",
+  "to": "    scheduler,\n    seedDemoGame: true,\n    bridge:"
+ },
+ {
+  "name": "M10 clock is Date.now() + 1",
+  "from": "realNow: () => Date.now(),",
+  "to": "realNow: () => Date.now() + 1,"
+ },
+ {
+  "name": "M11 localStorage setItem goes nowhere",
+  "from": "setItem: (k, v) => localStorage.setItem(k, v),",
+  "to": "setItem: () => {},"
+ },
+ {
+  "name": "M11b localStorage getItem returns null",
+  "from": "getItem: (k) => localStorage.getItem(k),",
+  "to": "getItem: () => null,"
+ },
+ {
+  "name": "M12 audio port removed from the call",
+  "from": "    audio: createBrowserAudio({",
+  "to": "    audioX: createBrowserAudio({"
+ },
+ {
+  "name": "M13 the AudioContext cast changed",
+  "from": "AudioContext: window.AudioContext as unknown as new () => AudioCtx,",
+  "to": "AudioContext: undefined as unknown as new () => AudioCtx,"
+ },
+ {
+  "name": "M14 buildWebApp used instead",
+  "from": "import { buildDesktopApp } from './buildDesktopApp';",
+  "to": "import { buildWebApp as buildDesktopApp } from './buildWebApp';"
+ },
+ {
+  "name": "M15 randomUUID not passed",
+  "from": "    randomUUID: globalThis.crypto?.randomUUID?.bind(globalThis.crypto),\n",
+  "to": ""
+ }
+]

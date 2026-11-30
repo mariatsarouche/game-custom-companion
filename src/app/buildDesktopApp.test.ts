@@ -7,7 +7,10 @@ import type { Scheduler } from '../ports/Scheduler';
 import { tierName } from '../ui/format';
 import { buildDesktopApp } from './buildDesktopApp';
 import { collectPacks } from './collectPacks';
+import { SeededRng } from '../core/rng';
 import type { Rng } from '../core/rng';
+import type { AudioPort, Src } from '../adapters/web/webSoundPlayer';
+import type { CollectedPacks } from './collectPacks';
 import type { BuildDesktopAppDeps } from './buildDesktopApp';
 
 /** 2026-06-15 06:00 UTC, a Monday. */
@@ -102,6 +105,24 @@ describe('buildDesktopApp: capabilities and demo (R7.1)', () => {
     expect(entry).toContain("import { buildDesktopApp } from './buildDesktopApp';");
     expect(entry).not.toMatch(/seedDemoGame|buildWebApp/);
     expect(entry).toMatch(/bridge:\s*window\.desktopBridge/);
+  });
+
+  it('the entry wires the focus rule, the click, the Notification object, the audio unlock and the real clock', () => {
+    const entry = Object.values(entrySources)[0] ?? '';
+    expect(entry).toContain('hasFocus: () => document.hasFocus(),');
+    expect(entry).toContain('focusWindow: () => window.focus(),');
+    expect(entry).toMatch(/notification:\s*typeof Notification === 'undefined' \? undefined : Notification,/);
+    expect(entry).toContain('realNow: () => Date.now(),');
+    expect(entry).toContain('randomUUID: globalThis.crypto?.randomUUID?.bind(globalThis.crypto),');
+    expect(entry).toMatch(/const \{ unlockAudio, \.\.\.app \} = await buildDesktopApp\(/);
+    expect(entry).toMatch(/window\.addEventListener\('pointerdown', unlock, \{ once: true \}\);/);
+    expect(entry).toMatch(/window\.addEventListener\('keydown', unlock, \{ once: true \}\);/);
+    expect(entry).toMatch(/window\.removeEventListener\('pointerdown', unlock\);\s*window\.removeEventListener\('keydown', unlock\);\s*unlockAudio\(\);/);
+    expect(entry).toMatch(/<StrictMode>\s*<App \{\.\.\.app\} \/>\s*<\/StrictMode>/);
+    expect(entry).toContain('setItem: (k, v) => localStorage.setItem(k, v),');
+    expect(entry).toContain('getItem: (k) => localStorage.getItem(k),');
+    expect(entry).toMatch(/audio:\s*createBrowserAudio\(\{/);
+    expect(entry).toMatch(/AudioContext: window\.AudioContext as unknown as new \(\) => AudioCtx,/);
   });
 });
 
@@ -260,5 +281,216 @@ describe('buildDesktopApp: storage, clock, audio (R7.2)', () => {
       ['characters', 'engine', 'log', 'modifiers', 'platform', 'rawSvg', 'scheduler', 'shell', 'toasts', 'unlockAudio'].sort(),
     );
     expect(app.characters.length).toBeGreaterThan(0);
+  });
+});
+
+// The lines below are the behaviours buildDesktopApp copies from buildWebApp. buildWebApp.test.ts tests them
+// for the web composition; these are the same tests for the desktop one.
+
+function characterData(id: string, tier1: string[], tier2: string[]) {
+  return {
+    id,
+    name: id,
+    setting: 'test',
+    tone: 'test',
+    tiers: {
+      '0': { accent: '#112233' },
+      '1': { accent: '#223344', sound: 'snd/tier1.mp3' },
+      '2': { accent: '#334455', sound: 'snd/tier2.mp3' },
+    },
+    lines: { tier1, tier2 },
+  };
+}
+
+const lineSet = (prefix: string) => [0, 1, 2, 3, 4].map((i) => `${prefix}${String(i)} {game}`);
+
+function themedPacks(): CollectedPacks {
+  return {
+    raw: [
+      { dir: 'character/coven', data: characterData('coven', lineSet('L'), lineSet('M')) },
+      { dir: 'modifier/mild', data: { id: 'mild', name: 'Mild', ceiling: 1 } },
+      { dir: 'modifier/intense', data: { id: 'intense', name: 'Intense', ceiling: 2 } },
+    ],
+    assets: new Map([
+      ['character/coven/snd/tier1.mp3', '/s/t1.mp3'],
+      ['character/coven/snd/tier2.mp3', '/s/t2.mp3'],
+    ]),
+    rawSvg: new Map([['/a/acc.svg', '<svg/>']]),
+  };
+}
+
+function recordingScheduler() {
+  const tickers: Array<() => void> = [];
+  const recorded: Scheduler = {
+    setInterval(fn) {
+      tickers.push(fn);
+      return tickers.length;
+    },
+    clearInterval: () => {},
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+  };
+  return { recorded, tickers };
+}
+
+function fakeAudio() {
+  const started: string[] = [];
+  const audio: AudioPort = {
+    createContext: () => ({
+      destination: {},
+      resume: () => Promise.resolve(),
+      decodeAudioData: (bytes) => Promise.resolve({ url: (bytes as ArrayBuffer & { url: string }).url }),
+      createBufferSource: (): Src => {
+        const src: Src = {
+          buffer: null,
+          connect: () => undefined,
+          start: () => void started.push((src.buffer as { url: string }).url),
+          stop: () => undefined,
+          onended: null,
+        };
+        return src;
+      },
+    }),
+    fetchBytes: (url) => Promise.resolve(Object.assign(new ArrayBuffer(1), { url })),
+  };
+  return { audio, started };
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** A desktop app that plays one running game for `minutes` of real time, ticking once a minute (like the shell does every second). */
+async function playedApp(minutes: number, overrides: Partial<BuildDesktopAppDeps> = {}, unlockFirst = false) {
+  const { store } = makeStore();
+  const nowRef = { value: START };
+  const { recorded, tickers } = recordingScheduler();
+  const fake = fakeBridge();
+  const os = fakeNotification();
+  const app = await buildDesktopApp({
+    store,
+    realNow: () => nowRef.value,
+    scheduler: recorded,
+    bridge: fake.bridge,
+    notification: os.ctor,
+    hasFocus: () => false,
+    focusWindow: () => {},
+    packs: themedPacks(),
+    ...overrides,
+  });
+  if (unlockFirst) app.unlockAudio();
+  app.shell.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+  fake.push(['doom']);
+  for (let i = 0; i < minutes; i++) {
+    nowRef.value += 60_000;
+    tickers[0]?.();
+  }
+  return { app, os, fake, nowRef, tickers };
+}
+
+describe('buildDesktopApp: the same behaviour as buildWebApp where the code is copied', () => {
+  it('a failing store appends one STORAGE_FALLBACK warning', async () => {
+    const failing: KeyValueStore = {
+      getItem() {
+        throw new Error('storage unavailable');
+      },
+      setItem() {
+        throw new Error('storage unavailable');
+      },
+      removeItem() {
+        throw new Error('storage unavailable');
+      },
+    };
+    const app = await buildDesktopApp({
+      store: failing,
+      realNow: () => START,
+      scheduler,
+      bridge: undefined,
+      notification: undefined,
+      hasFocus: () => false,
+      focusWindow: () => {},
+    });
+    expect(app.log.list()).toStrictEqual([
+      { type: 'Warning', code: 'STORAGE_FALLBACK', message: 'storage unavailable; using memory for this run' },
+    ]);
+  });
+
+  it('rawSvg is exposed keyed by url', async () => {
+    const { app } = await build({ packs: themedPacks() });
+    expect(app.rawSvg).toStrictEqual(new Map([['/a/acc.svg', '<svg/>']]));
+  });
+
+  it('a clean start has the coven pack active and an empty log', async () => {
+    const { app } = await build();
+    expect(app.engine.getSnapshot().activePackIds).toStrictEqual(['coven']);
+    expect(app.log.list()).toStrictEqual([]);
+  });
+
+  it('the engine random numbers come from the fixed seed 1', async () => {
+    const { app } = await build();
+    const expected = new SeededRng(1);
+    expect([app.platform.rng.next(), app.platform.rng.next()]).toStrictEqual([expected.next(), expected.next()]);
+  });
+
+  it('with no lineRng the first line comes from the clock seed', async () => {
+    const { app } = await playedApp(99);
+    expect(app.toasts.list().map((t) => t.message)).toStrictEqual(['L1 Doom']);
+  });
+
+  it('a reminder that the shell routes reaches the toast, the OS notification and the shared log', async () => {
+    const { app, os } = await playedApp(99);
+    const toast = app.toasts.list()[0];
+    expect(toast.tier).toBe(1);
+    expect(os.created.length).toBe(1);
+    expect(os.created[0].title).toBe('scary');
+    expect(os.created[0].body).toBe('L1 Doom');
+    const logged = app.log.list().map((e) => e.type);
+    expect(logged).toContain('ReminderIssued');
+  });
+
+  it('the sound player gets the themed sound url: after unlock the tier 1 sound starts', async () => {
+    const sound = fakeAudio();
+    const { store } = makeStore();
+    const nowRef = { value: START };
+    const { recorded, tickers } = recordingScheduler();
+    const fake = fakeBridge();
+    const app = await buildDesktopApp({
+      store,
+      realNow: () => nowRef.value,
+      scheduler: recorded,
+      bridge: fake.bridge,
+      notification: undefined,
+      hasFocus: () => true,
+      focusWindow: () => {},
+      packs: themedPacks(),
+      audio: sound.audio,
+    });
+    app.unlockAudio();
+    app.shell.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+    fake.push(['doom']);
+    for (let i = 0; i < 99; i++) {
+      nowRef.value += 60_000;
+      tickers[0]?.();
+    }
+    await settle();
+    expect(sound.started).toStrictEqual(['/s/t1.mp3']);
+  });
+
+  it('a sound that fails is logged once as SOUND_FAILED and the toast still shows', async () => {
+    const failing: AudioPort = {
+      createContext: fakeAudio().audio.createContext,
+      fetchBytes: () => Promise.reject(new Error('disk gone')),
+    };
+    const { app } = await playedApp(99, { audio: failing }, true);
+    await settle();
+    expect(app.toasts.list().length).toBe(1);
+    const warnings = app.log.list().filter((e) => e.type === 'Warning' && e.code === 'SOUND_FAILED');
+    expect(warnings.length).toBe(1);
+  });
+
+  it('before unlockAudio a reminder plays nothing', async () => {
+    const sound = fakeAudio();
+    const { app } = await playedApp(99, { audio: sound.audio });
+    await settle();
+    expect(app.toasts.list().length).toBe(1);
+    expect(sound.started).toStrictEqual([]);
   });
 });
