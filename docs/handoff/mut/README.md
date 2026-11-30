@@ -28,6 +28,8 @@ If you change a source file, a pattern may stop matching. The runner then says s
 | parseProcesses.json | desktop/lib/parseProcesses.cjs | desktop/lib/parseProcesses.test.mjs | 33 |
 | validate.json | desktop/lib/validate.cjs | desktop/lib/validate.test.mjs | 18 |
 | presence.json | src/adapters/desktop/presence.ts | src/adapters/desktop/presence.test.ts | 37 |
+| desktopProcessWatcher.json | src/adapters/desktop/desktopProcessWatcher.ts | src/adapters/desktop/desktopProcessWatcher.test.ts | 27 |
+| osNotifier.json | src/adapters/desktop/osNotifier.ts | src/adapters/desktop/osNotifier.test.ts | 26 |
 | source.json | desktop/lib/source.cjs | desktop/lib/source.test.mjs | 22 |
 | appPath.json | desktop/lib/appPath.cjs | all of desktop/lib | 17 |
 | preload.json | desktop/preload.cjs | desktop/lib/preload.test.mjs | 19 |
@@ -44,6 +46,7 @@ If you change a source file, a pattern may stop matching. The runner then says s
 | presence.json | #34 `iterates live keys (no copy)` | Deleting the current entry of a Map during `for...of` is defined and skips nothing. |
 | source.json | #10 `both-null skip removed` | The empty entry gives no name in parseProcesses (empty comm, empty cmdline). |
 | source.json | #12 `comm fallback removed`, #13 `cmdline fallback removed` | parseProcesses treats a non-string field as empty. |
+| osNotifier.json | #15 `missing Notification not handled` | Without the early return, reading `notification.permission` throws a TypeError, which the try block right after it swallows: only the toast shows either way. |
 | appPath.json | #7 `isAbsolute removed (equivalent on POSIX)` | `path.relative` returns an absolute path only across Windows drives. The app is Linux only. |
 | main-behaviour.json | #15 `window destroyed guard in poll removed` | The throw from reading `webContents` of a destroyed window is swallowed by the try block in `poll`; nothing observable changes. |
 

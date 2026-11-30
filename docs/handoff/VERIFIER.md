@@ -34,7 +34,8 @@
     the report, or from an earlier verdict.
 12. Anchor. The first lines of the verdict name the work commit under test (and the
     report commit), taken from git log, not the commit of the verdict itself.
-13. Web build baseline. Compare the branch's web dist with a real build of 372d181: put
+13. Web build baseline. Since "main merged" (D17) the baseline is main's tip before the merge, 99d538c
+    (the merge commit is 635cc6f). Compare the branch's web dist with a real build of 99d538c: put
     the old tree outside the repo with git archive (no checkout, no worktree, no stash),
     link node_modules, run npm run build:web there, then compare both dist folders and
     run cmp on the JS bundle (and the CSS and the html). Paste the commands and output.

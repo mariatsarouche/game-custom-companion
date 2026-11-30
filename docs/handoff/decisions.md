@@ -61,3 +61,10 @@ Recorded 2026-11-29, newest last.
   prevented and opened with shell.openExternal, the app origin is allowed, anything else is blocked.
   The mutation scripts (not outputs) are committed under docs/handoff/mut/ so audits can re-run
   them; verifier drafts go in the OS temp folder only.
+- D17 (2026-11-30). "main merged": the merge commit is 635cc6f (main merged into electron). The new
+  baseline is the merge commit: `npm ci`, `npm run verify` (1139 tests in 80 files) and
+  `npm run build:web` on 635cc6f. The web dist on electron must be byte-identical to a build of
+  main's tip before the merge, 99d538c (checked with `git archive 99d538c` outside the repo, `diff -r`
+  and `cmp`). That replaces the 372d181 comparison. It means a change to any file the web entry
+  imports (src/ui, src/ports, src/core, src/app/buildWebApp.ts) is not allowed without the user's word,
+  because it would change the web bundle.

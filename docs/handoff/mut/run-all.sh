@@ -19,6 +19,8 @@ run() { # file, vitest filter, spec name
 run desktop/lib/parseProcesses.cjs desktop/lib/parseProcesses.test.mjs parseProcesses.json
 run desktop/lib/validate.cjs       desktop/lib/validate.test.mjs       validate.json
 run src/adapters/desktop/presence.ts src/adapters/desktop/presence.test.ts presence.json
+run src/adapters/desktop/desktopProcessWatcher.ts src/adapters/desktop/desktopProcessWatcher.test.ts desktopProcessWatcher.json
+run src/adapters/desktop/osNotifier.ts src/adapters/desktop/osNotifier.test.ts osNotifier.json
 run desktop/lib/source.cjs         desktop/lib/source.test.mjs         source.json
 run desktop/lib/appPath.cjs        desktop/lib                         appPath.json
 run desktop/preload.cjs            desktop/lib/preload.test.mjs        preload.json

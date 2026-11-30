@@ -1,0 +1,132 @@
+[
+ {
+  "name": "title is not the tier name",
+  "from": "title: tierName(n.tier)",
+  "to": "title: String(n.tier)"
+ },
+ {
+  "name": "title is fixed",
+  "from": "title: tierName(n.tier)",
+  "to": "title: 'Reminder'"
+ },
+ {
+  "name": "body ignores the line",
+  "from": "body: n.message ?? n.gameNames.join(', ')",
+  "to": "body: n.gameNames.join(', ')"
+ },
+ {
+  "name": "body is always the line (no fallback)",
+  "from": "body: n.message ?? n.gameNames.join(', ')",
+  "to": "body: n.message ?? ''"
+ },
+ {
+  "name": "body uses || (empty line falls back)",
+  "from": "body: n.message ?? n.gameNames.join(', ')",
+  "to": "body: n.message || n.gameNames.join(', ')"
+ },
+ {
+  "name": "body joins games with another separator",
+  "from": "n.gameNames.join(', ')",
+  "to": "n.gameNames.join(' ')"
+ },
+ {
+  "name": "permission is requested when granted",
+  "from": "notification.permission === 'default'",
+  "to": "notification.permission === 'granted'"
+ },
+ {
+  "name": "permission is always requested",
+  "from": "notification !== undefined && notification.permission === 'default'",
+  "to": "notification !== undefined"
+ },
+ {
+  "name": "permission is never requested",
+  "from": "notification !== undefined && notification.permission === 'default'",
+  "to": "false"
+ },
+ {
+  "name": "request not caught",
+  "from": "notification.requestPermission().catch(() => {});",
+  "to": "notification.requestPermission();"
+ },
+ {
+  "name": "sync request error not caught",
+  "from": "    try {\n      notification.requestPermission().catch(() => {});\n    } catch {\n      // A failed request leaves only the toast.\n    }",
+  "to": "    notification.requestPermission().catch(() => {});"
+ },
+ {
+  "name": "toast not shown",
+  "from": "      inner.notify(n);\n",
+  "to": ""
+ },
+ {
+  "name": "toast shown after the OS notification",
+  "from": "      inner.notify(n);\n      if (notification === undefined) return;",
+  "to": "      if (notification === undefined) { inner.notify(n); return; }"
+ },
+ {
+  "name": "toast notified with another reminder",
+  "from": "      inner.notify(n);",
+  "to": "      inner.notify({ ...n, message: undefined });"
+ },
+ {
+  "name": "missing Notification not handled",
+  "from": "      if (notification === undefined) return;\n",
+  "to": ""
+ },
+ {
+  "name": "focus rule inverted",
+  "from": "if (hasFocus()) return;",
+  "to": "if (!hasFocus()) return;"
+ },
+ {
+  "name": "focus rule removed",
+  "from": "        if (hasFocus()) return;\n",
+  "to": ""
+ },
+ {
+  "name": "permission rule removed",
+  "from": "        if (notification.permission !== 'granted') return;\n",
+  "to": ""
+ },
+ {
+  "name": "permission rule: not denied only",
+  "from": "if (notification.permission !== 'granted') return;",
+  "to": "if (notification.permission === 'denied') return;"
+ },
+ {
+  "name": "permission rule inverted",
+  "from": "if (notification.permission !== 'granted') return;",
+  "to": "if (notification.permission === 'granted') return;"
+ },
+ {
+  "name": "notification created without a body",
+  "from": "new notification(title, { body })",
+  "to": "new notification(title)"
+ },
+ {
+  "name": "notification created with swapped title and body",
+  "from": "new notification(title, { body })",
+  "to": "new notification(body, { body: title })"
+ },
+ {
+  "name": "click handler not set",
+  "from": "        shown.onclick = () => {\n          try {\n            focusWindow();\n          } catch {\n            // Nothing else to do: the window stays as it is.\n          }\n        };\n",
+  "to": ""
+ },
+ {
+  "name": "click does not focus",
+  "from": "            focusWindow();\n",
+  "to": ""
+ },
+ {
+  "name": "click focus error not caught",
+  "from": "          try {\n            focusWindow();\n          } catch {\n            // Nothing else to do: the window stays as it is.\n          }",
+  "to": "          focusWindow();"
+ },
+ {
+  "name": "failure handler rethrows",
+  "from": "        // A failed notification never blocks the toast, which has already been shown.\n",
+  "to": "        throw new Error('x');\n"
+ }
+]
