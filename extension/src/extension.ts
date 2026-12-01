@@ -7,6 +7,7 @@ import { createActivityTracker } from './activity';
 import { CHOOSE_COSTUME_COMMAND, chooseCostume } from './commands';
 import { createHost } from './host';
 import { resolveSettings, SETTINGS_SECTION } from './settings';
+import { createReminders } from './reminders';
 import { buildStatusView } from './statusView';
 
 const POLL_MS = 15_000;
@@ -70,8 +71,22 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }),
   );
 
+  const reminders = createReminders({
+    messages: {
+      showInformationMessage: (message, ...items) => vscode.window.showInformationMessage(message, ...items),
+      showWarningMessage: (message, ...items) => vscode.window.showWarningMessage(message, ...items),
+    },
+    characters: host.characters,
+    modifiers: host.modifiers,
+    rng: new SeededRng(clock.now() + 1),
+    getSettings: () => settings,
+    getSnapshot: () => host.engine.getSnapshot(),
+    dispatch: (event) => host.engine.dispatch(event),
+    now: () => clock.now(),
+  });
+
   const timer = setInterval(() => {
-    host.poll();
+    reminders.handle(host.poll());
     refresh();
   }, POLL_MS);
   context.subscriptions.push({ dispose: () => clearInterval(timer) });

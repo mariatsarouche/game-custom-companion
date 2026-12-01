@@ -1,0 +1,78 @@
+import { composeReminder, EMPTY_LINE_STATE } from '../../src/core/lines';
+import type { LineState } from '../../src/core/lines';
+import type { Rng } from '../../src/core/rng';
+import type { CharacterPack, ModifierPack } from '../../src/core/themes';
+import type { EngineEvent, Ms, OutgoingEvent, Snapshot } from '../../src/core/types';
+import type { Settings } from './settings';
+
+export const REMINDER_TITLE = 'Costume Companion';
+export const ACK_BUTTON = 'Got it';
+/** The synthetic game name the lines see in {game}. */
+const GAME_NAMES = ['coding'];
+
+/** The vscode.window calls used for reminders. */
+export interface MessageApi {
+  showInformationMessage(message: string, ...items: string[]): PromiseLike<string | undefined>;
+  showWarningMessage(message: string, ...items: string[]): PromiseLike<string | undefined>;
+}
+
+export interface RemindersDeps {
+  messages: MessageApi;
+  characters: readonly CharacterPack[];
+  modifiers: readonly ModifierPack[];
+  rng: Rng;
+  getSettings: () => Settings;
+  getSnapshot: () => Pick<Snapshot, 'continuousMinutes' | 'notificationSettings'>;
+  dispatch: (event: EngineEvent) => unknown;
+  now: () => Ms;
+}
+
+export interface Reminders {
+  /** Shows a message for each ReminderIssued event. Other events are ignored. */
+  handle(events: readonly OutgoingEvent[]): void;
+}
+
+export function createReminders(deps: RemindersDeps): Reminders {
+  let lines: LineState = EMPTY_LINE_STATE;
+
+  function show(reminderId: string, tier: 1 | 2, text: string): void {
+    const message = `${REMINDER_TITLE}: ${text}`;
+    const shown =
+      tier === 1
+        ? deps.messages.showInformationMessage(message, ACK_BUTTON)
+        : deps.messages.showWarningMessage(message, ACK_BUTTON);
+    // Not awaited: a message the user leaves open must never block the tick loop.
+    void Promise.resolve(shown).then(
+      (choice) => {
+        if (choice === ACK_BUTTON) deps.dispatch({ type: 'ReminderAcknowledged', reminderId, at: deps.now() });
+      },
+      () => undefined,
+    );
+  }
+
+  return {
+    handle(events) {
+      for (const event of events) {
+        if (event.type !== 'ReminderIssued') continue;
+        const snapshot = deps.getSnapshot();
+        if (!snapshot.notificationSettings.enabled) continue;
+        const settings = deps.getSettings();
+        const character = deps.characters.find((c) => c.id === settings.costume) ?? deps.characters[0];
+        const modifier = deps.modifiers.find((m) => m.id === settings.scareLevel);
+        if (character === undefined || modifier === undefined) continue;
+        const result = composeReminder({
+          character,
+          modifier,
+          tier: event.tier,
+          state: lines,
+          rng: deps.rng,
+          gameNames: GAME_NAMES,
+          minutes: snapshot.continuousMinutes,
+        });
+        lines = result.state;
+        if (result.message === null || result.tier === 0) continue;
+        show(event.reminderId, result.tier, result.message);
+      }
+    },
+  };
+}
