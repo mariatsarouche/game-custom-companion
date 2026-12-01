@@ -107,6 +107,13 @@ describe('buildDesktopApp: capabilities and demo (R7.1)', () => {
     expect(entry).toMatch(/bridge:\s*window\.desktopBridge/);
   });
 
+  it('the entry imports the zod jitless module before every other module', () => {
+    const entry = Object.values(entrySources)[0] ?? '';
+    const imports = entry.split('\n').filter((line) => line.startsWith('import '));
+    expect(imports[0]).toBe("import '../adapters/desktop/zodJitless';");
+    expect(imports.filter((line) => line.includes('zodJitless')).length).toBe(1);
+  });
+
   it('the entry wires the focus rule, the click, the Notification object, the audio unlock and the real clock', () => {
     const entry = Object.values(entrySources)[0] ?? '';
     expect(entry).toContain('hasFocus: () => document.hasFocus(),');

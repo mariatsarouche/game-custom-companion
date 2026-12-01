@@ -53,7 +53,8 @@ If you change a source file, a pattern may stop matching. The runner then says s
 | desktopProcessWatcher.json | src/adapters/desktop/desktopProcessWatcher.ts | src/adapters/desktop/desktopProcessWatcher.test.ts | 27 |
 | osNotifier.json | src/adapters/desktop/osNotifier.ts | src/adapters/desktop/osNotifier.test.ts | 26 |
 | buildDesktopApp.json | src/app/buildDesktopApp.ts | src/app/buildDesktopApp.test.ts | 41 |
-| mainDesktopEntry.json | src/app/main.desktop.tsx | src/app/buildDesktopApp.test.ts (text assertions on the entry) | 18 |
+| mainDesktopEntry.json | src/app/main.desktop.tsx | src/app/buildDesktopApp.test.ts (text assertions on the entry) | 21 |
+| zodJitless.json | src/adapters/desktop/zodJitless.ts | src/adapters/desktop/zodJitless.test.ts | 3 |
 | source.json | desktop/lib/source.cjs | desktop/lib/source.test.mjs | 22 |
 | appPath.json | desktop/lib/appPath.cjs | all of desktop/lib | 17 |
 | preload.json | desktop/preload.cjs | desktop/lib/preload.test.mjs | 19 |

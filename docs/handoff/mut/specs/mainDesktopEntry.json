@@ -88,5 +88,20 @@
   "name": "M15 randomUUID not passed",
   "from": "    randomUUID: globalThis.crypto?.randomUUID?.bind(globalThis.crypto),\n",
   "to": ""
+ },
+ {
+  "name": "Z1 jitless import removed",
+  "from": "import '../adapters/desktop/zodJitless';\n",
+  "to": ""
+ },
+ {
+  "name": "Z2 jitless import after react",
+  "from": "import '../adapters/desktop/zodJitless';\nimport { StrictMode } from 'react';\n",
+  "to": "import { StrictMode } from 'react';\nimport '../adapters/desktop/zodJitless';\n"
+ },
+ {
+  "name": "Z3 jitless imported after buildDesktopApp",
+  "from": "import { buildDesktopApp } from './buildDesktopApp';\n",
+  "to": "import { buildDesktopApp } from './buildDesktopApp';\nimport '../adapters/desktop/zodJitless';\n"
  }
 ]

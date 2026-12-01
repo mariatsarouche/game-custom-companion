@@ -1,3 +1,5 @@
+// First import: turns off zod's eval probe before any schema exists, so the strict CSP reports nothing (see the module).
+import '../adapters/desktop/zodJitless';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../index.css';
