@@ -150,6 +150,17 @@ describe('host', () => {
     expect(second.host.gameId).toBe(first.host.gameId);
   });
 
+  it('a new host computes the tier from the saved run at once, before any poll or settings', async () => {
+    const memento = memoryMemento();
+    const clock = new SimulatedClock(START);
+    const first = await setup({ memento, clock });
+    first.start();
+    first.run(95, 1); // tier 1 (75% of 120)
+    await new Promise((r) => setTimeout(r, 0));
+    const second = await setup({ memento, clock });
+    expect(second.host.status().tier).toBe(1);
+  });
+
   it('writes only to globalState keys it owns', async () => {
     const s = await setup();
     s.start();

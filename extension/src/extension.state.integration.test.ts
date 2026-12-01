@@ -179,3 +179,19 @@ describe('saved run state', () => {
     await deactivate(context);
   });
 });
+
+describe('reminders only while counting', () => {
+  it('a tier reached while counting pauses gives no message until counting resumes', async () => {
+    fake.reset({ ...fake.state.settings, maxContinuous: 120 });
+    const context = await activateWith();
+    await codeFor(3);
+    await idleFor(3); // counting paused (idle 1 minute), run kept (break 10)
+    fake.setSettings({ maxContinuous: 2 }); // tier 2 at once, but nobody is counting
+    await vi.advanceTimersByTimeAsync(4 * TICK);
+    expect(fake.readStatus().tier).toBe(2);
+    expect(fake.messages).toEqual([]);
+    await codeFor(1); // counting again: one warning
+    expect(fake.messages.map((m) => m.kind)).toEqual(['warning']);
+    await deactivate(context);
+  });
+});
