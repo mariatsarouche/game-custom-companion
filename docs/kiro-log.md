@@ -775,3 +775,49 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
   and have not confirmed it in the SVG.
 - Not tested: Task 13 manual checks (A to E), Brave and Chrome, the live site
   (still the old dev panel until main is pushed). pack-worlds not yet reviewed.
+## Nov 30 [Kiro IDE] — ghost-ui-and-glass: defect fixes D-6 to D-28
+- Commits (8, ui and art fixes from the browser look):
+  70e8fe6 (D-6, D-7 balanced columns, scroll boxes), f46f0de, 8486290, 6614446 (D-10b to D-15
+  Wardrobe layout, glass controls, card finish), 608d598 (D-16 to D-19 bevel rim, switches,
+  Mild first, short labels), 512e719 (hand-drawn Coven hat, Christmas hat stored, verify prints
+  failures), 99d538c (D-20, D-21 Scare level card, demo footer), f7223bb (D-22 to D-28 bigger
+  ghost, clearer fields and toggle, Demo game, toast space).
+- Each fix commit also touched requirements.md, design.md and docs/writeup-notes.md, and added or
+  changed tests in glassCss.test.ts and tierContrast.test.ts.
+- Art: Coven hat redrawn as docs/art/coven-hat.svg; the old src/packs/character/coven/accessory.svg
+  was removed in 512e719. Christmas hat SVGs are stored in docs/art only. asset-licenses.md updated.
+- Verify today: 71 test files, 975 tests passed; typecheck and lint printed no errors.
+- Went wrong: the Wardrobe/glass-control fix took three commits (f46f0de, 8486290, 6614446) with
+  a near-duplicate message, so it was not right the first time.
+- Not tested: manual layout checks (1366, 390, 360 px), keyboard, reduced motion, Brave and Chrome
+  after these changes: n/a, no record in the repo.
+- Next: Dec 1 gate (dev .deb on Linux Mint). Dec 2 night is the hard freeze.
+## Dec 2 [Kiro IDE] — ghost-ui-and-glass defects, Prism sounds
+- Commits since the Nov 30 entry: 2f38e1c (core: GameUpdated event and updateGame, D-29 step 1;
+  engine, library and types, with unit and property tests), 07e258c (Wardrobe in column 3 only
+  without the Demo card, D-32b; shell, LibraryCard, glass.css, glassCss and shell tests),
+  1ba24fe (Prism tier 1 and 2 sounds stored in docs/art/sounds, CC0, pmiller),
+  48b3746 (same sounds copied to src/packs/character/prism/snd, two rows in asset-licenses.md).
+- Verify today (01:01): typecheck exit 0, lint exit 0, 71 test files, 1010 tests passed
+  (975 in the Nov 30 entry).
+- Uncommitted on disk: forms.ts, forms.test.ts, GoalsCard, LibraryCard, GlassCard, App.tsx, glass.css,
+  glassCss.test.ts, rng.test.ts, ghost-ui-and-glass spec files, future-work.md, writeup-notes.md.
+  Purpose of these edits: n/a, not recorded here.
+- Surprise: .kiro/skills/kirolog/scripts/log-stub.sh does not exist, so the stub step was skipped.
+  Facts come from git log and scripts/verify.sh instead.
+- Not tested: Prism sounds played in a browser, manual layout checks (1366, 390, 360 px), keyboard,
+  reduced motion, Brave and Chrome: n/a, no record in the repo.
+- Next: Dec 1 gate (dev .deb on Linux Mint) has no record in git. Dec 2 night is the hard freeze.
+
+## Dec 1 (Web: planning and review)
+- Electron Task 4 tested on Mint: detection, sound (unlock at start),
+  OS notification "Costume Companion" with the ghost icon, Show brings
+  the window back, restart keeps data. zod jitless removed the eval issue.
+- UI: D-29 edit a game by its name, Saved ✓ note; D-32b Wardrobe moves
+  with the Demo card. syncGames bug found by the watcher test.
+- Extension: built in a third Web session, tested in Kiro. Fixed silent
+  reminders and wrong numbers after reload (run state restored badly).
+- Prism tier sounds added (CC0, pmiller).
+- Where Web was wrong: called our tier sound "Mint's ping"; proposed
+  Demo in column 2 before the user's better per-target layout.
+- Not tested: Saved ✓ in a browser, extension 0.0.5, the .deb.
