@@ -8,6 +8,7 @@ A customizable ghost companion that wears the costume you choose, tracks your ga
 and nudges you toward healthy play. As you approach your goal, the ghost escalates its
 notifications in character, from a gentle start to a full nightmare.
 
+On Linux Mint, press Show on the notification to bring the window back.
 
 ## Credits
 

@@ -107,3 +107,9 @@ Recorded 2026-11-29, newest last.
   now compares with the URL Vite gives for the file, so a hard-coded path fails (verifier 04z2 O6).
   tasks.md 4b text updated to match D21. 4e results so far: check C retest pass, item 1 pass (title,
   sound, ghost icon), item 3 pass, item 4 fail (this fix), items 2 and 5 not tested yet.
+- D23 (2026-12-01). 4e item 4 retest: PASS through the notification's "Show" button (the window
+  comes back in front and focused). Clicking the notification body only closes the popup; that is
+  Cinnamon's behaviour and needs no fix. At the user's request README.md gets one line: "On Linux
+  Mint, press Show on the notification to bring the window back." (README.md was on the allowed list
+  for Task 6c only; this line is the user's explicit instruction.) 4e items 2 (focused, toast only)
+  and 5 (Issues panel, no eval report) are still not tested.
