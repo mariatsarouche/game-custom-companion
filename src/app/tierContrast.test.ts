@@ -73,8 +73,8 @@ function worstCard(accent: string, glow: number, extra = 0): string {
   return colour;
 }
 /** A control sits on the worst card: its dark fill is composited over it. */
-function controlOn(card: string): string {
-  const fill = rgbaToken('--control-fill');
+function controlOn(card: string, fillToken = '--control-fill'): string {
+  const fill = rgbaToken(fillToken);
   return compositeOver(fill.colour, fill.alpha, card);
 }
 function accentSources(): { label: string; accent: string }[] {
@@ -147,6 +147,12 @@ describe('tokens and page contrast', () => {
       '--log-max-height': '220px',
       '--list-max-height': '220px',
       '--switch-gap': '0.5rem',
+      '--field-fill': 'rgba(0, 0, 0, 0.20)',
+      '--field-rim-mix-top': '70%',
+      '--field-rim-mix': '50%',
+      '--field-rim-mix-bottom': '25%',
+      '--placeholder': '#c4c8da',
+      '--chosen-mix': '35%',
       '--control-fill': 'rgba(0, 0, 0, 0.35)',
       '--control-rim-mix': '30%',
       '--control-rim-mix-top': '55%',
@@ -211,6 +217,36 @@ describe('tokens and page contrast', () => {
       }
     }
     expect(contrastRatio(tokenValue('--text'), controlOn('#ffffff')), 'a white card under a clear fill').toBeLessThan(MIN_TEXT);
+  });
+  it('text and placeholder on the field fill over the worst card are at least 4.5 to 1', () => {
+    let checked = 0;
+    for (const source of accentSources()) {
+      for (const tier of TIERS) {
+        const glow = tierAtmosphere(tier).glow;
+        const field = controlOn(worstCard(source.accent, glow), '--field-fill');
+        for (const colour of ['--text', '--text-dim', '--placeholder']) {
+          expect(contrastRatio(tokenValue(colour), field), `${source.label} glow ${glow} ${colour} on a field`).toBeGreaterThanOrEqual(MIN_TEXT);
+          checked += 1;
+        }
+      }
+    }
+    expect(checked, 'checks ran').toBeGreaterThanOrEqual(18);
+    expect(contrastRatio('#7a7f94', controlOn(worstCard('#8a63d2', 0.6), '--field-fill')), 'a dim placeholder is rejected').toBeLessThan(MIN_TEXT);
+  });
+  it('text on the chosen segment tint (accent at --chosen-mix over the control fill over the worst card) is at least 4.5 to 1', () => {
+    const mix = Number.parseFloat(tokenValue('--chosen-mix')) / 100;
+    let checked = 0;
+    for (const source of accentSources()) {
+      for (const tier of TIERS) {
+        const glow = tierAtmosphere(tier).glow;
+        const tinted = compositeOver(source.accent, mix, controlOn(worstCard(source.accent, glow)));
+        expect(contrastRatio(tokenValue('--text'), tinted), `${source.label} glow ${glow}`).toBeGreaterThanOrEqual(MIN_TEXT);
+        checked += 1;
+      }
+    }
+    expect(checked, 'checks ran').toBeGreaterThanOrEqual(6);
+    const strong = compositeOver('#e0902e', 0.9, controlOn(worstCard('#e0902e', 0.6)));
+    expect(contrastRatio(tokenValue('--text'), strong), 'a strong orange tint is rejected').toBeLessThan(MIN_TEXT);
   });
   it('the checked switch dot (the accent) is at least 3 to 1 against the control fill', () => {
     // The dot is ringed by an inset --bg-base border (pinned in glassCss.test.ts), so the surface it sits on

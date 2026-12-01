@@ -134,12 +134,13 @@ used in this spec.
   goals, costume. Column 3: notifications, scare level, demo. The cards keep their DOM order. Below 900 px
   `.page-grid` is a block and `.page-col` is `display: contents`, so it is one column in the
   same order (the cards keep a bottom margin there). The room card is at least 400 px tall,
-  with the ghost centred in it, 180 px wide from 700 px and 160 px below. The gap token is
+  with the ghost centred in it, 180 px wide from 700 px, 240 px from 1100 px and 160 px below. The gap token is
   24 px. A costume choice is a fixed 120 px wide button with the pack name.
 - Toasts: below 900 px the host is fixed at the bottom right. From 900 px it is fixed at the
   top right (top and right var(--gap), 340 px wide, column-reverse, justify flex-end), so the
   newest toast is on top; ToastHost still renders in store order. Stage takes `inpageToasts`
-  and writes data-inpage-toasts on the root; App sets it when demoControls is true. From
+  and writes data-inpage-toasts on the root; App always sets it (every target shows in-page
+  toasts, so it does not depend on demoControls). From
   1100 px and only then, `.stage-content` is left aligned (margin-left var(--gap),
   margin-right var(--toast-space), max-width none, width auto). --toast-space is 360 px in
   tokens.css.
@@ -188,7 +189,7 @@ used in this spec.
 - "Run demo walks tiers 0, 1, 2" holds only with the default goals (240 / 120 / 10) and the
   intense modifier. With Mild (ceiling 1) the presentation tier stops at 1, and the engine
   tier in Demo controls still reaches 2.
-- demoGameId(games): the id of the active game named "demodemo", or null. When it is
+- demoGameId(games): the id of the active game named "Demo game", or null. When it is
   null (removed), Run demo is disabled and says so. It is a pure function in
   src/ui/runDemo.ts, with a test.
 - stripMotionBlock(css): removes the `@media (prefers-reduced-motion: no-preference)` block
@@ -205,7 +206,7 @@ used in this spec.
     pack accent, at every tier, against it must be >= 3 (the accent is the border).
 - Seeding the demo game: buildWebApp gets seedDemoGame?: boolean (default false, so the
   spec 2 tests that read games[0] still pass). When true and the library is empty after
-  load, it dispatches one GameAdded for "demodemo" with the executable "demodemo".
+  load, it dispatches one GameAdded named "Demo game" with the executable "demodemo".
   An archived game keeps the library non-empty, so it is never re-added.
 
 ## Motion

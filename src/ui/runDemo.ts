@@ -87,8 +87,8 @@ export function runDemo(
   };
 }
 
-/** The id of the active game named exactly demodemo (case-sensitive), or null. Removed games are skipped. */
+/** The id of the active game named exactly "Demo game" (case-sensitive), or null. Removed games are skipped. */
 export function demoGameId(games: readonly Game[]): string | null {
-  const found = games.find((game) => game.removedAt === undefined && game.name === 'demodemo');
+  const found = games.find((game) => game.removedAt === undefined && game.name === 'Demo game');
   return found === undefined ? null : found.id;
 }

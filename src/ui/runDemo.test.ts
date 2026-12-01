@@ -243,24 +243,25 @@ function game(id: string, name: string, over: Partial<Game> = {}): Game {
 }
 
 describe('demoGameId', () => {
-  it('demoGameId returns the id of the active game named demodemo', () => {
-    const games = [game('a', 'Other', { executable: 'demodemo' }), game('target', 'demodemo')];
+  it('demoGameId returns the id of the active game named Demo game', () => {
+    const games = [game('a', 'Other', { executable: 'demodemo' }), game('target', 'Demo game')];
     expect(demoGameId(games)).toBe('target');
   });
 
   it('demoGameId returns null when there is no such game or it is removed', () => {
     expect(demoGameId([])).toBeNull();
     const games = [
-      game('a', 'demodemo2'),
-      game('b', 'Demodemo'),
-      game('c', 'demodemo', { removedAt: 5 }),
+      game('a', 'Demo game 2'),
+      game('b', 'demo game'),
+      game('c', 'Demo game', { removedAt: 5 }),
       game('d', 'Doom', { executable: 'demodemo' }),
+      game('e', 'demodemo'),
     ];
     expect(demoGameId(games)).toBeNull();
   });
 
-  it('demoGameId skips a removed demodemo and finds an active one with the same name', () => {
-    const games = [game('old', 'demodemo', { removedAt: 5 }), game('new', 'demodemo')];
+  it('demoGameId skips a removed Demo game and finds an active one with the same name', () => {
+    const games = [game('old', 'Demo game', { removedAt: 5 }), game('new', 'Demo game')];
     expect(demoGameId(games)).toBe('new');
   });
 });

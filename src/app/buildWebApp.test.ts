@@ -502,14 +502,14 @@ describe('buildWebApp seedDemoGame', () => {
     expect(explicit.engine.getSnapshot().games).toStrictEqual([]);
   });
 
-  it('seedDemoGame true seeds one demodemo game that demo controls can start', async () => {
+  it('seedDemoGame true seeds one Demo game (process name demodemo) that demo controls can start', async () => {
     const { store } = makeStore();
     const app = await buildSeeded(store, true);
     const games = app.engine.getSnapshot().games;
     expect(games).toHaveLength(1);
     const game = games[0];
     if (game === undefined) throw new Error('game missing');
-    expect(game.name).toBe('demodemo');
+    expect(game.name).toBe('Demo game');
     expect(game.source).toBe('manual');
     expect(game.executable).toBe('demodemo');
     const demo = app.platform.demo;

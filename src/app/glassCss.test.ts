@@ -90,14 +90,25 @@ function declared(body: string, property: string): string | null {
 }
 
 /** The bodies of every rule whose selector list ends with `selector` (inside `within` when given), joined. */
+/** The bodies of every block whose header matches `within` (a media query can appear more than once). */
+function scopesOf(css: string, within: string): string[] {
+  const scopes: string[] = [];
+  for (const match of css.matchAll(new RegExp(within, 'g'))) {
+    const body = blockBody(css.slice(match.index), new RegExp(`^${within}`));
+    if (body !== null) scopes.push(body);
+  }
+  return scopes;
+}
 function rule(css: string, selector: string, within?: string): string {
-  const scope = within === undefined ? css : (blockBody(css, new RegExp(within)) ?? '');
+  const scopes = within === undefined ? [css] : scopesOf(css, within);
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const header = new RegExp(`(?:^|\\n)\\s*${escaped}\\s*\\{`, 'g');
   const bodies: string[] = [];
-  for (const match of scope.matchAll(header)) {
-    const body = blockBody(scope.slice(match.index), new RegExp(`^(?:\\n)?\\s*${escaped}\\s*\\{`));
-    if (body !== null) bodies.push(body);
+  for (const scope of scopes) {
+    for (const match of scope.matchAll(header)) {
+      const body = blockBody(scope.slice(match.index), new RegExp(`^(?:\\n)?\\s*${escaped}\\s*\\{`));
+      if (body !== null) bodies.push(body);
+    }
   }
   return bodies.join('\n');
 }
@@ -149,10 +160,11 @@ describe('glass.css stage, grid and ghost', () => {
     expect(declared(content, 'padding'), 'container padding').toBe('var(--pad)');
     expect(declared(rule(css, '.costume-choice'), 'width'), 'costume choice width').toBe('120px');
   });
-  it('ghost is 160px wide, 180px from 700px, eyes scale from the centre, fills use important, buttons use tokens', () => {
+  it('ghost is 160px wide, 180px from 700px, 240px from 1100px, eyes scale from the centre, fills use important, buttons use tokens', () => {
     const css = glassCss();
     expect(declared(rule(css, '.ghost'), 'width'), 'narrow ghost').toBe('160px');
     expect(declared(rule(css, '.ghost', '@media\\s*\\(min-width:\\s*700px\\)\\s*\\{'), 'width'), 'wide ghost').toBe('180px');
+    expect(declared(rule(css, '.ghost', '@media\\s*\\(min-width:\\s*1100px\\)\\s*\\{'), 'width'), 'large ghost').toBe('240px');
     const eyes = rule(css, '.eye-left,\n.eye-right');
     expect(declared(eyes, 'transform'), 'eye transform').toBe('scale(var(--eye-sx), var(--eye-sy))');
     expect(declared(eyes, 'transform-box'), 'transform-box').toBe('fill-box');
@@ -363,6 +375,15 @@ describe('page footer', () => {
     expect(declared(link, 'text-decoration'), 'link is underlined').toBe('underline');
     expect(css, 'no focus rule for the footer: the global ring applies').not.toMatch(/page-footer[^{]*:focus/);
   });
+  it('the toast space is reserved on every target: App passes inpageToasts with no demoControls condition, and Stage writes the attribute', () => {
+    const stageTag = /<Stage\b[^>]*>/.exec(appSource)?.[0] ?? '';
+    expect(stageTag, 'App renders the Stage').not.toBe('');
+    expect(stageTag, 'inpageToasts is passed').toMatch(/\sinpageToasts(?:\s|\/|>|=\{true\})/);
+    expect(stageTag, 'not tied to demoControls').not.toContain('demoControls');
+    const stageSource = Object.values(import.meta.glob<string>('../ui/Stage.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+    expect(stageSource, 'Stage writes data-inpage-toasts').toContain("data-inpage-toasts={inpageToasts === true ? '' : undefined}");
+    expect((appSource.match(/demoControls/g) ?? []).length, 'demoControls stays for the demo card and the footer only').toBeGreaterThanOrEqual(2);
+  });
   it('the footer renders only when platform.capabilities.demoControls is true, with the text and the GitHub link', () => {
     const footers = appSource.match(/<footer\b/g) ?? [];
     expect(footers.length, 'one footer').toBe(1);
@@ -381,9 +402,9 @@ describe('glass.css controls', () => {
     const box = rule(css, "input[type='checkbox']");
     const segments = rule(css, '.costume-segments');
     for (const [label, body] of [['button', rule(css, '.glass-button')], ['field', field], ['switch', box]] as const) {
-      expect(declared(body, 'background-color'), `${label} fill`).toBe('var(--control-fill)');
+      if (label !== 'field') expect(declared(body, 'background-color'), `${label} fill`).toBe('var(--control-fill)');
       expect(declared(body, 'border-width'), `${label} rim width`).toBe('1px');
-      expect(declared(body, 'border-color'), `${label} rim, light on top and dark at the bottom`).toBe('color-mix(in srgb, var(--rim) var(--control-rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent)');
+      if (label !== 'field') expect(declared(body, 'border-color'), `${label} rim, light on top and dark at the bottom`).toBe('color-mix(in srgb, var(--rim) var(--control-rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent)');
       expect(declared(body, 'background-image'), `${label} gloss`).toMatch(/linear-gradient\(to bottom, var\(--sheen\), transparent 50%\)/);
       expect(declared(body, 'border-radius'), `${label} pill`).toBe('var(--radius-pill)');
       expect(body, `${label} has no backdrop-filter`).not.toMatch(/backdrop-filter/);
@@ -402,6 +423,56 @@ describe('glass.css controls', () => {
     const on = rule(css, "input[type='checkbox']:checked");
     expect(declared(on, 'background-color'), 'on state').toBe('var(--accent)');
     expect(declared(on, 'box-shadow'), 'the dot is ringed by --bg-base').toBe('inset 0 0 0 3px var(--bg-base)');
+  });
+});
+const demoSource = Object.values(import.meta.glob<string>('../ui/cards/DemoCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+const librarySource = Object.values(import.meta.glob<string>('../ui/cards/LibraryCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+describe('glass.css fields, chosen segment, demo status and footer size', () => {
+  it('fields read as inputs: a lighter fill and a stronger rim than buttons, and a legible placeholder', () => {
+    const css = glassCss();
+    const field = rule(css, "input:not([type='checkbox'])");
+    expect(declared(field, 'background-color'), 'field fill').toBe('var(--field-fill)');
+    expect(declared(field, 'border-color'), 'field rim is stronger than the control rim').toBe('color-mix(in srgb, var(--rim) var(--field-rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--field-rim-mix), transparent) color-mix(in srgb, var(--rim) var(--field-rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--field-rim-mix), transparent)');
+    const placeholder = rule(css, "input:not([type='checkbox'])::placeholder");
+    expect(declared(placeholder, 'color'), 'placeholder colour token').toBe('var(--placeholder)');
+    expect(declared(placeholder, 'opacity'), 'Firefox dims placeholders unless this is 1').toBe('1');
+    expect(declared(rule(css, '.glass-button'), 'background-color'), 'buttons keep the darker fill').toBe('var(--control-fill)');
+    expect(librarySource, 'name placeholder').toContain('placeholder="Game name"');
+    expect(librarySource, 'process placeholder').toContain('placeholder="game.exe"');
+    expect(librarySource, 'the labels stay').toContain('<span>Process name</span>');
+  });
+  it('the chosen Scare level segment has a filled accent tint as well as its ring, and the focus rule is unchanged', () => {
+    const css = glassCss();
+    const chosen = rule(css, ".costume-segment[aria-pressed='true']");
+    expect(declared(chosen, 'background-image'), 'accent tint over the control fill').toContain(
+      'linear-gradient(color-mix(in srgb, var(--accent) var(--chosen-mix), transparent), color-mix(in srgb, var(--accent) var(--chosen-mix), transparent))',
+    );
+    expect(declared(chosen, 'box-shadow'), 'the ring stays').toBe('inset 0 0 0 2px var(--accent)');
+    expect(chosen, 'no outline').not.toMatch(/outline/);
+    expect(declared(rule(css, '.costume-segment:focus-visible'), 'outline-offset'), 'focus rule unchanged').toBe('-2px');
+    expect(Object.values(import.meta.glob<string>('../ui/cards/CostumeCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '', 'aria-pressed stays').toContain('aria-pressed={choice.chosen}');
+  });
+  it('the demo status lines sit in their own small dim block with a gap above', () => {
+    const css = glassCss();
+    const status = rule(css, '.demo-status');
+    expect(declared(status, 'margin-top'), 'gap above').toBe('var(--gap)');
+    expect(declared(status, 'color'), 'dim text').toBe('var(--text-dim)');
+    expect(Number.parseFloat(declared(status, 'font-size') ?? '1'), 'smaller than body text').toBeLessThan(1);
+    expect(declared(rule(css, '.demo-status p'), 'color'), 'lines are dim').toBe('var(--text-dim)');
+    expect(declared(rule(css, '.demo-status p'), 'margin'), 'tight lines').toBe('0');
+    const block = /<div className="demo-status">([^]*?)<\/div>/.exec(demoSource)?.[1] ?? '';
+    expect(block, 'engine tier line').toContain('Engine tier:');
+    expect(block, 'ignored reminders line').toContain('Ignored reminders:');
+    expect(block, 'background tab note').toContain('Ticking pauses in background tabs.');
+  });
+  it('the footer text is not smaller than the body text', () => {
+    const css = glassCss();
+    const size = declared(rule(css, '.page-footer'), 'font-size');
+    expect(size, 'footer sets its size').toMatch(/^[\d.]+rem$/);
+    expect(Number.parseFloat(size ?? '0'), 'at least 1rem').toBeGreaterThanOrEqual(1);
+    expect(declared(rule(css, '.stage'), 'font-size'), 'the page does not shrink the text').toBeNull();
+    const index = Object.values(indexFiles)[0] ?? '';
+    expect(declared(rule(index, 'body'), 'font-size'), 'body keeps the default size').toBeNull();
   });
 });
 const tsxFiles = import.meta.glob<string>('../ui/**/*.tsx', { query: '?raw', import: 'default', eager: true });
@@ -470,7 +541,7 @@ describe('glass.css toast', () => {
       expect(rule(css, selector), `${selector} does not use the page accent`).not.toContain('var(--accent)');
     }
   });
-  it('toast host stacks bottom to top below 900px, newest on top from 900px, and leaves room beside the demo page; head-crop ghosts do not scale', () => {
+  it('toast host stacks bottom to top below 900px, newest on top from 900px, and leaves room beside the page whenever in-page toasts show; head-crop ghosts do not scale', () => {
     const css = glassCss();
     const host = rule(css, '.toast-host');
     expect(declared(host, 'position'), 'host position').toBe('fixed');

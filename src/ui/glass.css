@@ -140,7 +140,7 @@
   position: relative;
 }
 
-/* Ghost: two stacked svgs in one grid cell. 160 px wide, 180 px from 700 px. */
+/* Ghost: two stacked svgs in one grid cell. 160 px wide, 180 px from 700 px, 240 px from 1100 px. */
 .ghost {
   display: grid;
   width: 160px;
@@ -192,20 +192,24 @@
   cursor: pointer;
 }
 
-/* Fields: the same dark fill, rim and pill as the buttons. No backdrop-filter, no white default field. */
+/* Fields: a lighter, sunken fill and a stronger rim than the buttons, so they read as inputs. No backdrop-filter, no white default field. */
 input:not([type='checkbox']) {
   color: var(--text);
-  background-color: var(--control-fill);
+  background-color: var(--field-fill);
   background-image: linear-gradient(to bottom, var(--sheen), transparent 50%);
   border-width: 1px;
   border-style: solid;
-  border-color: color-mix(in srgb, var(--rim) var(--control-rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--control-rim-mix), transparent);
+  border-color: color-mix(in srgb, var(--rim) var(--field-rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--field-rim-mix), transparent) color-mix(in srgb, var(--rim) var(--field-rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--field-rim-mix), transparent);
   border-radius: var(--radius-pill);
   box-shadow:
     inset 0 2px 4px var(--inner-dark),
     inset 0 -1px 0 var(--inner-light);
   padding: 0.5rem var(--pad);
   font: inherit;
+}
+input:not([type='checkbox'])::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
 }
 
 /* Switches: a dark round box, filled with an inset dot when on (a shape cue as well as a colour cue). */
@@ -245,6 +249,11 @@ input[type='checkbox']:checked {
 @media (min-width: 700px) {
   .ghost {
     width: 180px;
+  }
+}
+@media (min-width: 1100px) {
+  .ghost {
+    width: 240px;
   }
 }
 
@@ -421,6 +430,9 @@ input[type='checkbox']:checked {
 }
 
 .costume-segment[aria-pressed='true'] {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--accent) var(--chosen-mix), transparent), color-mix(in srgb, var(--accent) var(--chosen-mix), transparent)),
+    linear-gradient(to bottom, var(--sheen), transparent 50%);
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 /* Toasts: solid cards in the corner, stacked in issue order. The accent is set per toast as --toast-accent. */
@@ -482,11 +494,22 @@ input[type='checkbox']:checked {
   margin-top: var(--gap);
   padding: var(--pad) 0;
   text-align: center;
+  font-size: 1rem;
   color: var(--text-dim);
 }
 .page-footer a {
   color: var(--text-dim);
   text-decoration: underline;
+}
+/* Demo status lines: their own small block under the log, with a gap above. */
+.demo-status {
+  margin-top: var(--gap);
+  font-size: 0.875rem;
+  color: var(--text-dim);
+}
+.demo-status p {
+  margin: 0;
+  color: var(--text-dim);
 }
 /* Toasts from 900 px: a column at the top right, newest on top. Below 900 px they stay at the bottom right. */
 @media (min-width: 900px) {
