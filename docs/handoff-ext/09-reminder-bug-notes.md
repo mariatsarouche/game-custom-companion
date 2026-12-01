@@ -15,8 +15,8 @@ No information or warning message, notification centre empty.
 - Random use (typing, idle gaps, settings changes, reloads): every first rise to a tier inside a
   run produced its message.
 - New test extension.integration.test.ts runs the real activate() with a mocked vscode and fake
-  timers. On the committed code (HEAD before this task) its two message tests PASS and its four
-  logging tests FAIL (no output channel).
+  timers. On the committed code (HEAD before this task) its two message tests PASS and its logging
+  tests FAIL (no output channel). Final file: 7 tests, 5 of them fail on the pre-fix code.
 
 ## Result
 No code defect found in the path from the engine's reminder events to the message calls.
