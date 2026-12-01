@@ -121,3 +121,15 @@ Recorded 2026-11-29, newest last.
   no process; a restart keeps the Library, Goals, Notifications and Costume). Extra: midnight rollover,
   today reset to 0 and the week kept yesterday's minutes. No console errors, no [Costume Companion]
   warning lines. With 4e item 4 (D23) and 4d (D19 to D21), every manual step of Task 4 has passed.
+- D25 (2026-12-01). Task 5 (packaging, 1-hour cap; started 22:15 UTC, built by 22:27). The electron-builder
+  config is in desktop/package.json ("build" field): productName "Costume Companion", executableName
+  costume-companion, output release/ (git-ignored), resources build/ (icon.png, the 512 px ghost),
+  files main.cjs, preload.cjs, lib/**/*.cjs (no tests), app/**/*, package.json; default asar; Linux
+  target deb, category Utility, maintainer Maria Tsarouchi; top-level license MIT, homepage, and
+  desktopName costume-companion.desktop with linux.syncDesktopName (electron-builder warned that
+  without it the panel may not link the window to the menu entry). No dependency added or changed.
+  `npx electron-builder --linux --dir` ran first (release/linux-unpacked), then `npm run dist` (the .deb).
+  In the cloud sandbox the bundled fpm needs libcrypt.so.1, which Amazon Linux 2023 does not have, so the
+  .deb was built here with USE_SYSTEM_FPM=true and fpm 1.18.0 installed as a gem outside the repo (sandbox
+  only; on Linux Mint the bundled fpm works and no env var is needed). Not run here: the app itself (no GTK),
+  so the manual steps E and F decide.

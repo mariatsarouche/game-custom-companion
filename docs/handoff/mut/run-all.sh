@@ -43,4 +43,5 @@ run desktop/main.cjs               desktop/lib/window.config.test.mjs  main-conf
 run desktop/main.cjs               desktop/lib                         main-behaviour.json
 run index.desktop.html             desktop/lib                         csp.json
 run desktop/package.json           desktop/lib/window.config.test.mjs  package-scripts.json
+run desktop/package.json           desktop/lib/package.config.test.mjs package-build.json
 exit $failed

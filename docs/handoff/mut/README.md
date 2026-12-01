@@ -63,6 +63,7 @@ If you change a source file, a pattern may stop matching. The runner then says s
 | main-behaviour.json | desktop/main.cjs | all of desktop/lib | 85 |
 | csp.json | index.desktop.html | all of desktop/lib | 17 |
 | package-scripts.json | desktop/package.json | desktop/lib/window.config.test.mjs | 6 |
+| package-build.json | desktop/package.json | desktop/lib/package.config.test.mjs | 13 |
 
 ## Expected survivors (all equivalent mutants, with the reasoning accepted in the verdicts)
 
