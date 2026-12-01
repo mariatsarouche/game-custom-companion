@@ -24,9 +24,12 @@ marker, and also refuses if the current folder or any parent folder has a `.git`
 `desktop/` is refused too, and so is a file path that leaves the copy. Setting `MUT_IN_COPY=1` by hand does not help: `mutate.cjs`
 checks the marker, not the variable.
 
-Interrupted runs: `mutate.cjs` restores the mutated file at a normal end, after an uncaught error and on SIGINT between two mutants.
-A hard kill (SIGKILL, SIGHUP) cannot be handled and leaves the copy mutated; that is harmless, because the copy is a throw-away folder
-and the real tree was never touched.
+Interrupted runs: `mutate.cjs` restores the mutated file at a normal end and after an uncaught error (its `exit` handler). It does
+**not** restore on a signal in the middle of a run: the mutant loop is synchronous, so the SIGINT and SIGTERM handlers cannot run until the
+loop has ended, and a hard kill (SIGKILL, SIGHUP) cannot be handled at all. This is harmless for the files, because the mutated file is in
+a throw-away copy and the real tree was never touched. It matters for the results: if Ctrl-C reaches the vitest child (same process
+group), that child ends with a signal, the run sees a non-zero exit, and the mutant is printed as `KILLED` with a `?` in the Tests column.
+A `KILLED` line like that is not evidence. Run the spec again without interrupting it.
 
 ## How a run works
 
@@ -35,7 +38,7 @@ suite would make every mutant look killed. Then it reads a spec (a JSON array of
 target file (`from` must occur exactly once, otherwise the entry is reported as `PATTERN NOT UNIQUE OR MISSING` and counted
 as a survivor), runs `npx vitest run <filter>`, and prints `KILLED` (the tests failed) or `SURVIVED` (they passed), the
 Tests line and `skipped 0` (no "N skipped" in the vitest output). At the end it restores the file in the copy with `cp` and compares
-it with `cmp` (`restore cmp exit=0`). It also restores the file if it is interrupted. Backups go to a fresh folder under the
+it with `cmp` (`restore cmp exit=0`). It restores the file at a normal end and after an uncaught error, not on a signal (see "Interrupted runs" above). Backups go to a fresh folder under the
 OS temp directory. It does not use git.
 
 If you change a source file, a pattern may stop matching. The runner then says so; update the spec.

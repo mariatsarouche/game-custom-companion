@@ -18,9 +18,14 @@
 //   3. runs `npx vitest run <filter>` and reads the exit code and the summary,
 //   4. prints KILLED (tests failed) or SURVIVED (tests passed), the Tests line, and "skipped 0"
 //      when vitest printed no "N skipped" summary.
-// At the end it restores the file with cp and compares it with cmp. A normal end, an uncaught error and a
-// SIGINT between two mutants restore the file; a hard kill (SIGKILL, SIGHUP) cannot, and that does not matter
-// because the file is in a copy that is deleted. Backups live in a fresh directory under the OS temp folder.
+// At the end it restores the file with cp and compares it with cmp. A normal end and an uncaught error restore
+// the file (process 'exit' handler). Signals do NOT restore it mid-run: the mutant loop is synchronous (spawnSync),
+// so the SIGINT and SIGTERM handlers cannot run until the whole loop has ended; and a hard kill (SIGKILL, SIGHUP)
+// cannot be handled at all. That does not matter: the file is in a copy that is deleted, and the real tree is never
+// touched. One effect to know: when Ctrl-C reaches the vitest child (same process group), that child ends with a
+// signal, the run reads a non-zero exit, and the mutant is printed as KILLED with a "?" in the Tests column. Such a
+// KILLED line is not evidence; run the spec again without interrupting it.
+// Backups live in a fresh directory under the OS temp folder.
 // It never touches git. It only writes the mutated file inside the copy it runs in.
 
 const fs = require('node:fs');
