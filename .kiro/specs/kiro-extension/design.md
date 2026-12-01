@@ -44,9 +44,8 @@ Nothing under `src/` is edited.
   (Monday week start), same rules as `webLocalTime`.
 
 ## Status bar
-- Text: `$(ghost) N min` when the `ghost` codicon exists, else `👻 N min`. N is today's
-  minutes (floor). Codicon check: a `hasCodicon('ghost')` flag decided once in `statusView`
-  from a known-codicon list injected by `extension.ts`. If unsure, the emoji is used.
+- Text: `👻 N min`. N is today's minutes (floor). Checked against @vscode/codicons
+  0.0.46-24 (639 icons): there is no `ghost` codicon, so `$(ghost)` is not used.
 - Colour: the override (valid `#rgb` or `#rrggbb`) wins, else the costume colour:
   coven `#8a63d2`, prism `#00e5ff`, christmas `#c8102e`. Only coven exists as a pack today;
   the other two live in the table so adding the pack needs no change here.
@@ -68,13 +67,13 @@ written with `workspace.getConfiguration().update(..., Global)`. Scope note: thi
 ## Packaging
 `esbuild.mjs` bundles `src/extension.ts` to `dist/extension.js` (CJS, node18, external vscode,
 minify off for readable review). `vsce package --no-dependencies` outputs
-`extension/costume-companion-<version>.vsix`. The icon is rendered once with an `npx` tool
-and the PNG is committed; the tool is not a dependency.
+`extension/costume-companion-<version>.vsix`. The icon is rendered once with `npx` (resvg)
+and the PNG is committed; the tool is not a dependency. `*.vsix` is gitignored and force-added once in Task 7.
 
 ## Risks
 - Importing `src/core` from `extension/` crosses the folder boundary. esbuild resolves it;
   `tsc` for the extension needs `include` of `../src/core`. Core stays unchanged and pure.
 - Root eslint and vitest will also see `extension/`. Extension code must pass the root
   lint rules and tests must not need real `vscode`.
-- Kiro IDE: `ghost` codicon does not exist in the VS Code codicon set as far as known; the
-  emoji fallback is expected to be the common case.
+- Icon: ghost.svg has a cream body and black outline. Render with resvg, crop to the drawn
+  ghost, centre on a square, transparent background, and look at the render before commit.

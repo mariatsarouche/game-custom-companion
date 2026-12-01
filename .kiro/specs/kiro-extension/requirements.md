@@ -17,7 +17,7 @@ R2 Activity. Coding time counts while the window is focused AND a text edit happ
 last 2 minutes. No activity for the Break length counts as a break. Activity feeds the
 engine through a small adapter. The clock is injected so tests control time.
 
-R3 Status bar. Text is `$(ghost) 42 min` if the `ghost` codicon exists, otherwise `👻 42 min`.
+R3 Status bar. Text is `👻 42 min` (the `ghost` codicon does not exist in @vscode/codicons, checked).
 Text colour per costume: coven `#8a63d2`, prism cyan, christmas holly red. Background: none at
 tier 0, `statusBarItem.warningBackground` at tier 1, `statusBarItem.errorBackground` at tier 2.
 Tooltip: today, continuous, mood word.
@@ -37,7 +37,7 @@ engine document). No network, no telemetry, no file writes outside globalState.
 R7 Icon. 128x128 PNG of `src/ui/ghost/ghost.svg`, centred on a square, rendered with a
 dev-time tool run through `npx`.
 
-R8 README. `extension/README.md` covers install via "Extensions: Install from VSIX", the
+R8 README. `extension/README.md` covers install via "Extensions: Install from VSIX", the up-to-2-minutes overcount after the last edit, the
 settings, and the limits (no sound, no ghost art in the editor yet).
 
 R9 Tests. vitest tests for the activity adapter, the status bar logic and the settings, with

@@ -151,3 +151,6 @@ vite.config.ts.timestamp-*
 .idea/
 
 .vitest/
+
+# Extension package: committed once in Task 7 with git add -f
+*.vsix
