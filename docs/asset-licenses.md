@@ -8,6 +8,8 @@ No third-party trademarks, no copyrighted music, no Kiro artwork.
 |---|---|---|---|---|---|
 | src/packs/character/coven/snd/tier1.mp3 | "Ghost", https://opengameart.org/content/ghost | Ogrebane | CC0 1.0 | converted from WAV to MP3, mono, volume lowered to 70% | 2026-11-26 |
 | src/packs/character/coven/snd/tier2.mp3 | "Ghostly Cackle Laugh 1", https://opengameart.org/content/ghostly-cackle-laugh-1 | Nocturnal_Vanguard (AuraVoice) | CC0 1.0 | converted from OGG to MP3, mono | 2026-11-26 |
+| src/packs/character/prism/snd/tier1.mp3 | "Wind Chimes" (wind_chimes_loop_1.ogg), https://opengameart.org/content/wind-chimes | pmiller | CC0 1.0 | first 3 s cut, fade in and out, loudness normalised, OGG to MP3; for the Prism pack, not used yet | 2026-12-02 |
+| src/packs/character/prism/snd/tier2.mp3 | "Wind Chimes" (wind_chimes_loop_3.ogg), https://opengameart.org/content/wind-chimes | pmiller | CC0 1.0 | first 3 s cut, fade in and out, loudness normalised, OGG to MP3; for the Prism pack, not used yet | 2026-12-02 |
 
 ## Images
 | File | Origin | Author | Licence | Changes | Date |
