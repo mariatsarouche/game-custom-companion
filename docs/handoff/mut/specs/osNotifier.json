@@ -1,13 +1,13 @@
 [
  {
-  "name": "title is not the tier name",
-  "from": "title: tierName(n.tier)",
-  "to": "title: String(n.tier)"
+  "name": "title is the tier name again (D21 undone)",
+  "from": "title: OS_NOTIFICATION_TITLE,",
+  "to": "title: String(n.tier),"
  },
  {
-  "name": "title is fixed",
-  "from": "title: tierName(n.tier)",
-  "to": "title: 'Reminder'"
+  "name": "title constant changed",
+  "from": "export const OS_NOTIFICATION_TITLE = 'Costume Companion';",
+  "to": "export const OS_NOTIFICATION_TITLE = 'Reminder';"
  },
  {
   "name": "body ignores the line",
@@ -101,13 +101,13 @@
  },
  {
   "name": "notification created without a body",
-  "from": "new notification(title, { body })",
-  "to": "new notification(title)"
+  "from": "new notification(title, { body, icon: OS_NOTIFICATION_ICON })",
+  "to": "new notification(title, { icon: OS_NOTIFICATION_ICON })"
  },
  {
   "name": "notification created with swapped title and body",
-  "from": "new notification(title, { body })",
-  "to": "new notification(body, { body: title })"
+  "from": "new notification(title, { body, icon: OS_NOTIFICATION_ICON })",
+  "to": "new notification(body, { body: title, icon: OS_NOTIFICATION_ICON })"
  },
  {
   "name": "click handler not set",
@@ -128,5 +128,20 @@
   "name": "failure handler rethrows",
   "from": "        // A failed notification never blocks the toast, which has already been shown.\n",
   "to": "        throw new Error('x');\n"
+ },
+ {
+  "name": "I1 icon not passed",
+  "from": "new notification(title, { body, icon: OS_NOTIFICATION_ICON })",
+  "to": "new notification(title, { body })"
+ },
+ {
+  "name": "I2 icon is another url",
+  "from": "export const OS_NOTIFICATION_ICON: string = ghostIconUrl;",
+  "to": "export const OS_NOTIFICATION_ICON: string = 'other.png';"
+ },
+ {
+  "name": "I3 icon passed as the title",
+  "from": "new notification(title, { body, icon: OS_NOTIFICATION_ICON })",
+  "to": "new notification(OS_NOTIFICATION_ICON, { body, icon: OS_NOTIFICATION_ICON })"
  }
 ]

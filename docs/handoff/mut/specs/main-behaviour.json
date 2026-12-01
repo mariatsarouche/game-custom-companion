@@ -383,5 +383,15 @@
   "name": "web: isWebUrl one slash is enough",
   "from": "/^https?:\\/\\//i.test(url)",
   "to": "/^https?:\\//i.test(url)"
+ },
+ {
+  "name": "A1 autoplayPolicy removed",
+  "from": "      autoplayPolicy: 'no-user-gesture-required',\n",
+  "to": ""
+ },
+ {
+  "name": "A2 autoplayPolicy needs a gesture",
+  "from": "autoplayPolicy: 'no-user-gesture-required',",
+  "to": "autoplayPolicy: 'user-gesture-required',"
  }
 ]

@@ -35,13 +35,15 @@ async function main(): Promise<void> {
     notification: typeof Notification === 'undefined' ? undefined : Notification,
     hasFocus: () => document.hasFocus(),
     focusWindow: () => window.focus(),
+    warn: (message) => console.warn(message),
     audio: createBrowserAudio({
       // Cast: the DOM onended receives an Event and the AudioCtx type does not declare it.
       AudioContext: window.AudioContext as unknown as new () => AudioCtx,
       fetch: window.fetch.bind(window),
     }),
   });
-  // Sound is allowed only after a user gesture: unlock on the first click or key press (same as the web page).
+  // buildDesktopApp already unlocked the sound at start. These listeners are the fallback: the first click or
+  // key press calls the same unlock again, which resumes the audio context if it started suspended.
   const unlock = (): void => {
     window.removeEventListener('pointerdown', unlock);
     window.removeEventListener('keydown', unlock);

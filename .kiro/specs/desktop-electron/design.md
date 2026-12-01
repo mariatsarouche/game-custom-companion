@@ -127,8 +127,9 @@ are emitted with the clock's now(). When the bridge is missing it does nothing.
 
 osNotifier.ts wraps the themed notifier. After the inner notifier runs (the in-page
 toast), when the window is not focused (document.hasFocus() is false) and the
-permission is granted, it creates a Notification with tierName(tier) as the title and
-the line as the body, and sets onclick to window.focus() (and showWindow() if that
+permission is granted, it creates a Notification with the title "Costume Companion",
+the line as the body and the 256 px ghost PNG (src/adapters/desktop/ghost-icon-256.png,
+rendered from src/ui/ghost/ghost.svg) as the icon (D21), and sets onclick to window.focus() (and showWindow() if that
 function exists). It requests permission once on start. Permission denied or any
 error means toast only. Muted and notifications disabled are handled before this
 point (sound rules and the engine).

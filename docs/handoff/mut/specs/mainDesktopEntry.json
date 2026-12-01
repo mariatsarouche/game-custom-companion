@@ -103,5 +103,20 @@
   "name": "Z3 jitless imported after buildDesktopApp",
   "from": "import { buildDesktopApp } from './buildDesktopApp';\n",
   "to": "import { buildDesktopApp } from './buildDesktopApp';\nimport '../adapters/desktop/zodJitless';\n"
+ },
+ {
+  "name": "E1 warn not passed",
+  "from": "    warn: (message) => console.warn(message),\n",
+  "to": ""
+ },
+ {
+  "name": "E2 warn goes to console.log",
+  "from": "warn: (message) => console.warn(message),",
+  "to": "warn: (message) => console.log(message),"
+ },
+ {
+  "name": "E3 warn is a no-op",
+  "from": "warn: (message) => console.warn(message),",
+  "to": "warn: () => {},"
  }
 ]

@@ -53,6 +53,8 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       backgroundThrottling: false,
+      // Sound without a click or key press: the app plays reminders while it runs in the background (D21).
+      autoplayPolicy: 'no-user-gesture-required',
     },
   });
 

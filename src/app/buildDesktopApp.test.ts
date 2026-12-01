@@ -4,7 +4,7 @@ import type { OsNotificationCtor, OsNotificationHandle } from '../adapters/deskt
 import type { KeyValueStore } from '../adapters/web/keyValueStore';
 import { STORAGE_KEYS } from '../adapters/web/webStorage';
 import type { Scheduler } from '../ports/Scheduler';
-import { tierName } from '../ui/format';
+import { OS_NOTIFICATION_ICON } from '../adapters/desktop/osNotifier';
 import { buildDesktopApp } from './buildDesktopApp';
 import { collectPacks } from './collectPacks';
 import { SeededRng } from '../core/rng';
@@ -45,15 +45,15 @@ function fakeBridge() {
 }
 
 function fakeNotification(permission = 'granted') {
-  const created: { title: string; body?: string; handle: OsNotificationHandle }[] = [];
+  const created: { title: string; body?: string; icon?: string; handle: OsNotificationHandle }[] = [];
   class FakeNotification implements OsNotificationHandle {
     static permission = permission;
     static requestPermission(): Promise<string> {
       return Promise.resolve(FakeNotification.permission);
     }
     onclick: (() => void) | null = null;
-    constructor(title: string, options?: { body?: string }) {
-      created.push({ title, body: options?.body, handle: this });
+    constructor(title: string, options?: { body?: string; icon?: string }) {
+      created.push({ title, body: options?.body, icon: options?.icon, handle: this });
     }
   }
   return { ctor: FakeNotification as unknown as OsNotificationCtor, created };
@@ -118,6 +118,7 @@ describe('buildDesktopApp: capabilities and demo (R7.1)', () => {
     const entry = Object.values(entrySources)[0] ?? '';
     expect(entry).toContain('hasFocus: () => document.hasFocus(),');
     expect(entry).toContain('focusWindow: () => window.focus(),');
+    expect(entry).toContain('warn: (message) => console.warn(message),');
     expect(entry).toMatch(/notification:\s*typeof Notification === 'undefined' \? undefined : Notification,/);
     expect(entry).toContain('realNow: () => Date.now(),');
     expect(entry).toContain('randomUUID: globalThis.crypto?.randomUUID?.bind(globalThis.crypto),');
@@ -169,14 +170,15 @@ describe('buildDesktopApp: the real process watcher (R5.1)', () => {
 describe('buildDesktopApp: reminders (R6)', () => {
   const reminder = { reminderId: 'r1', tier: 1 as const, at: START, gameNames: ['Spooky Game'] };
 
-  it('an unfocused window gets the toast and an OS notification with the themed title and line', async () => {
+  it('an unfocused window gets the toast and an OS notification titled "Costume Companion" with the themed line and the ghost icon', async () => {
     const { app, os } = await build();
     app.platform.notifier.notify(reminder);
     const toasts = app.toasts.list();
     expect(toasts.length).toBe(1);
     expect(os.created.length).toBe(1);
-    expect(os.created[0].title).toBe(tierName(toasts[0].tier));
+    expect(os.created[0].title).toBe('Costume Companion');
     expect(os.created[0].body).toBe(toasts[0].message ?? toasts[0].gameNames.join(', '));
+    expect(os.created[0].icon).toBe(OS_NOTIFICATION_ICON);
     expect(typeof toasts[0].message).toBe('string');
   });
 
@@ -274,12 +276,27 @@ describe('buildDesktopApp: storage, clock, audio (R7.2)', () => {
     expect(() => app.unlockAudio()).not.toThrow();
   });
 
-  it('unlockAudio creates the audio context of the injected audio port, once the sound player is unlocked', async () => {
+  it('the sound is unlocked at start: the audio context is created during the build, without any gesture', async () => {
     const createContext = vi.fn(() => null);
     const { app } = await build({ audio: { createContext, fetchBytes: () => Promise.reject(new Error('x')) } });
-    expect(createContext).not.toHaveBeenCalled();
+    expect(createContext).toHaveBeenCalledTimes(1);
+    app.unlockAudio();
+    // The fallback unlock (first gesture) tries again only while there is no context; here createContext gave none.
+    expect(createContext).toHaveBeenCalledTimes(2);
+  });
+
+  it('the fallback unlock after a gesture reuses the context created at start and resumes it', async () => {
+    const resume = vi.fn(() => Promise.resolve());
+    const base = fakeAudio().audio.createContext();
+    if (base === null) throw new Error('no fake context');
+    const context = { ...base, resume };
+    const createContext = vi.fn((): typeof context => context);
+    const { app } = await build({ audio: { createContext, fetchBytes: () => Promise.reject(new Error('x')) } });
+    expect(createContext).toHaveBeenCalledTimes(1);
+    expect(resume).toHaveBeenCalledTimes(1);
     app.unlockAudio();
     expect(createContext).toHaveBeenCalledTimes(1);
+    expect(resume).toHaveBeenCalledTimes(2);
   });
 
   it('exposes what App needs and nothing of the web demo', async () => {
@@ -494,7 +511,8 @@ describe('buildDesktopApp: the same behaviour as buildWebApp where the code is c
     const toast = app.toasts.list()[0];
     expect(toast.tier).toBe(1);
     expect(os.created.length).toBe(1);
-    expect(os.created[0].title).toBe('scary');
+    expect(os.created[0].title).toBe('Costume Companion');
+    expect(os.created[0].icon).toBe(OS_NOTIFICATION_ICON);
     expect(os.created[0].body).toBe('L1 Doom');
     const logged = app.log.list().map((e) => e.type);
     expect(logged).toContain('ReminderIssued');
@@ -540,11 +558,68 @@ describe('buildDesktopApp: the same behaviour as buildWebApp where the code is c
     expect(warnings.length).toBe(1);
   });
 
-  it('before unlockAudio a reminder plays nothing', async () => {
+  it('with no click or key press at all (4d check C), the tier 1 reminder plays its sound', async () => {
     const sound = fakeAudio();
     const { app } = await playedApp(99, { audio: sound.audio });
     await settle();
     expect(app.toasts.list().length).toBe(1);
-    expect(sound.started).toStrictEqual([]);
+    expect(sound.started).toStrictEqual(['/s/t1.mp3']);
+  });
+
+  it('with no gesture, tier 1 and tier 2 reminders play their sounds in order', async () => {
+    const sound = fakeAudio();
+    const { app, nowRef, tickers } = await playedApp(99, { audio: sound.audio });
+    await settle();
+    expect(sound.started).toStrictEqual(['/s/t1.mp3']);
+    for (let i = 0; i < 26; i++) {
+      nowRef.value += 60_000;
+      tickers[0]?.();
+    }
+    await settle();
+    expect(app.toasts.list().map((t) => t.tier)).toStrictEqual([1, 2]);
+    expect(sound.started).toStrictEqual(['/s/t1.mp3', '/s/t2.mp3']);
+  });
+});
+
+describe('buildDesktopApp: warnings go to the desktop logger', () => {
+  it('a STORAGE_FALLBACK at start reaches warn', async () => {
+    const failing: KeyValueStore = {
+      getItem() {
+        throw new Error('no');
+      },
+      setItem() {
+        throw new Error('no');
+      },
+      removeItem() {
+        throw new Error('no');
+      },
+    };
+    const warned: string[] = [];
+    await buildDesktopApp({
+      store: failing,
+      realNow: () => START,
+      scheduler,
+      bridge: undefined,
+      notification: undefined,
+      hasFocus: () => false,
+      focusWindow: () => {},
+      warn: (m) => warned.push(m),
+    });
+    expect(warned).toStrictEqual(['[Costume Companion] STORAGE_FALLBACK: storage unavailable; using memory for this run']);
+  });
+
+  it('a sound failure during play reaches warn, once, with its reason', async () => {
+    const warned: string[] = [];
+    const failing: AudioPort = { createContext: fakeAudio().audio.createContext, fetchBytes: () => Promise.reject(new Error('HTTP 404 for x')) };
+    await playedApp(99, { audio: failing, warn: (m) => warned.push(m) });
+    await settle();
+    expect(warned).toStrictEqual(['[Costume Companion] SOUND_FAILED: Sound failed: HTTP 404 for x']);
+  });
+
+  it('a clean start warns nothing, and without a warn function nothing breaks', async () => {
+    const warned: string[] = [];
+    await build({ warn: (m) => warned.push(m) });
+    expect(warned).toStrictEqual([]);
+    await expect(build()).resolves.toBeDefined();
   });
 });

@@ -84,3 +84,16 @@ Recorded 2026-11-29, newest last.
   false kill with a "?" in the Tests column). No more code changes to the mutation scripts; they run
   only in a throw-away copy. Option A on N9 (two tests) was accepted by the user. audit-02 and
   audit-03 will not be sent and are skipped.
+- D21 (2026-12-01). Item 6 of 4d (no tier sound): cause found by the user's check C (no click, silent;
+  one click, sound). Fix from the desktop side only: buildDesktopApp unlocks the sound at start (the
+  same unlock as before; the first-gesture listeners in main.desktop.tsx stay as the fallback);
+  desktop/main.cjs pins webPreferences.autoplayPolicy 'no-user-gesture-required'; in-app warnings go
+  to console.warn through a desktop-side helper (src/adapters/desktop/consoleWarnings.ts). No change to
+  src/adapters/web or src/ui; webSoundPlayer.ts unchanged; the web dist stays byte-identical. Item 8:
+  the OS notification title is "Costume Companion" (Mint does not show the app name), body unchanged;
+  R6.2 and the design are updated to match. Item 8b: the notification icon is the plain ghost, rendered
+  from src/ui/ghost/ghost.svg (viewBox cropped to the drawing and made square: "2.8 60.7 203.5 203.5") with
+  npx @resvg/resvg-js-cli at 256 px (src/adapters/desktop/ghost-icon-256.png) and 512 px
+  (desktop/build/icon.png, electron-builder's default Linux icon path, for Task 5). Only the PNGs are
+  committed. The run-all.sh line for the zod spec stays (the user's word); one more line for the
+  consoleWarnings spec follows the same pattern.

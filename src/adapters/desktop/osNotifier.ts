@@ -1,5 +1,11 @@
 import type { Notifier, ReminderNotification } from '../../ports/Notifier';
-import { tierName } from '../../ui/format';
+// The ghost (src/ui/ghost/ghost.svg) rendered to a 256 x 256 PNG; Vite turns the import into the asset URL.
+import ghostIconUrl from './ghost-icon-256.png';
+
+/** The title of every operating-system notification: the app name, because Mint does not show it (D21). */
+export const OS_NOTIFICATION_TITLE = 'Costume Companion';
+/** The icon of every operating-system notification: the plain ghost. */
+export const OS_NOTIFICATION_ICON: string = ghostIconUrl;
 
 /** What an operating-system notification shows. */
 export interface OsNotificationContent {
@@ -14,7 +20,7 @@ export interface OsNotificationHandle {
 
 /** The part of the browser Notification constructor this adapter uses. Injected so tests need no browser. */
 export interface OsNotificationCtor {
-  new (title: string, options?: { body?: string }): OsNotificationHandle;
+  new (title: string, options?: { body?: string; icon?: string }): OsNotificationHandle;
   readonly permission: string;
   requestPermission(): Promise<string>;
 }
@@ -31,11 +37,11 @@ export interface OsNotifierDeps {
 }
 
 /**
- * The title is the tier name (the same tierName the toast shows) and the body is the reminder line.
- * Without a line (no character pack) the body is the names of the running games.
+ * The title is the app name and the body is the reminder line (D21). Without a line (no character pack)
+ * the body is the names of the running games.
  */
 export function buildOsNotification(n: ReminderNotification): OsNotificationContent {
-  return { title: tierName(n.tier), body: n.message ?? n.gameNames.join(', ') };
+  return { title: OS_NOTIFICATION_TITLE, body: n.message ?? n.gameNames.join(', ') };
 }
 
 /**
@@ -65,7 +71,7 @@ export function createOsNotifier({ inner, notification, hasFocus, focusWindow }:
         if (hasFocus()) return;
         if (notification.permission !== 'granted') return;
         const { title, body } = buildOsNotification(n);
-        const shown = new notification(title, { body });
+        const shown = new notification(title, { body, icon: OS_NOTIFICATION_ICON });
         shown.onclick = () => {
           try {
             focusWindow();

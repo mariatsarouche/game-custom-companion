@@ -115,8 +115,9 @@ Check: auto (tests of the matcher and the two-poll rule); manual.
 1. WHEN a reminder is issued, THE SYSTEM SHALL always show the in-page toast.
 2. WHEN a reminder is issued and the window is not focused (hidden, minimised or in
    the background), THE SYSTEM SHALL also show an operating-system notification whose
-   title is the tier name (the existing tierName function) and whose body is the
-   reminder line. WHEN the window is focused, only the toast shows.
+   title is the app name, "Costume Companion" (D21; the toast keeps the tier name),
+   whose icon is the plain ghost, and whose body is the reminder line. WHEN the window
+   is focused, only the toast shows.
 3. WHEN the user clicks the notification, THE SYSTEM SHALL show and focus the window.
 4. WHEN Muted or Notifications enabled is off, THE SYSTEM SHALL follow the same rules
    as the web build. The engine issues no reminders when notifications are disabled.

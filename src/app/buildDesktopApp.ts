@@ -1,3 +1,4 @@
+import { forwardWarnings } from '../adapters/desktop/consoleWarnings';
 import { createDesktopProcessWatcher } from '../adapters/desktop/desktopProcessWatcher';
 import type { DesktopBridge } from '../adapters/desktop/bridge';
 import { createOsNotifier } from '../adapters/desktop/osNotifier';
@@ -42,6 +43,8 @@ export interface BuildDesktopAppDeps {
   hasFocus: () => boolean;
   /** window.focus(). Called when the user clicks an operating-system notification. */
   focusWindow: () => void;
+  /** Where every in-app warning goes (console.warn in the entry), because the desktop shows no log. */
+  warn?: (message: string) => void;
 }
 
 export type DesktopApp = AppProps & { unlockAudio: () => void };
@@ -60,7 +63,8 @@ const SILENT_AUDIO: AudioPort = {
  * - the in-page toast notifier is wrapped by the operating-system notifier INSIDE the theme runtime,
  *   so the notification carries the themed tier and the composed reminder line,
  * - the clock is real time: the web demo clock only adds a fast-forward offset, which nothing on the
- *   desktop can set.
+ *   desktop can set,
+ * - sound is unlocked at start, without waiting for a gesture, and every warning goes to `warn`.
  * buildWebApp is not touched, so the web build is unchanged.
  */
 export async function buildDesktopApp(deps: BuildDesktopAppDeps): Promise<DesktopApp> {
@@ -134,6 +138,13 @@ export async function buildDesktopApp(deps: BuildDesktopAppDeps): Promise<Deskto
     log.append(event);
   }
   const shell = createShell({ engine, platform, scheduler, log });
+  // The desktop has no Demo card, so the log is not visible in the page: send each warning to the logger.
+  if (deps.warn !== undefined) forwardWarnings(log, deps.warn);
+  // The desktop app runs in the background and often gets no click or key press before the first
+  // reminder (4d check C). Electron allows sound without a gesture (autoplayPolicy is pinned in
+  // desktop/main.cjs), so unlock the sound now. The entry keeps the first-gesture listeners as a fallback;
+  // they call the same unlock, which resumes the audio context if it started suspended.
+  sound.unlock();
   return {
     platform,
     shell,

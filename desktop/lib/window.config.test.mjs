@@ -27,6 +27,7 @@ describe('main.cjs: window options (R2.2, R2.6)', () => {
     expect(prefs).toMatch(/nodeIntegration:\s*false/);
     expect(prefs).toMatch(/sandbox:\s*true/);
     expect(prefs).toMatch(/backgroundThrottling:\s*false/);
+    expect(prefs).toMatch(/autoplayPolicy:\s*'no-user-gesture-required'/);
   });
 
   it('no weakening option anywhere in main.cjs', () => {

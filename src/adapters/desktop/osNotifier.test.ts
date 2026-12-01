@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Notifier, ReminderNotification } from '../../ports/Notifier';
-import { buildOsNotification, createOsNotifier } from './osNotifier';
+import { buildOsNotification, createOsNotifier, OS_NOTIFICATION_ICON, OS_NOTIFICATION_TITLE } from './osNotifier';
 import type { OsNotificationCtor, OsNotificationHandle } from './osNotifier';
 
 const reminder = (over: Partial<ReminderNotification> = {}): ReminderNotification => ({
@@ -14,7 +14,7 @@ const reminder = (over: Partial<ReminderNotification> = {}): ReminderNotificatio
 
 /** A fake Notification constructor that records what was created. */
 function fakeNotification(permission: string, options: { requestResult?: string; throwOnCreate?: boolean; rejectRequest?: boolean } = {}) {
-  const created: { title: string; options: { body?: string } | undefined; handle: OsNotificationHandle }[] = [];
+  const created: { title: string; options: { body?: string; icon?: string } | undefined; handle: OsNotificationHandle }[] = [];
   const state = { permission, requests: 0 };
   class FakeNotification implements OsNotificationHandle {
     static get permission(): string {
@@ -30,7 +30,7 @@ function fakeNotification(permission: string, options: { requestResult?: string;
       });
     }
     onclick: (() => void) | null = null;
-    constructor(title: string, opts?: { body?: string }) {
+    constructor(title: string, opts?: { body?: string; icon?: string }) {
       if (options.throwOnCreate === true) throw new Error('daemon missing');
       created.push({ title, options: opts, handle: this });
     }
@@ -53,24 +53,37 @@ function setup(options: { focused?: boolean; permission?: string; notification?:
   return { notifier, inner, fake, focusWindow, order, setFocused: (v: boolean) => (focused = v) };
 }
 
-describe('buildOsNotification (R6.2)', () => {
-  it('the title is the tier name and the body is the reminder line', () => {
-    expect(buildOsNotification(reminder({ tier: 0, message: 'Boo.' }))).toEqual({ title: 'spooky', body: 'Boo.' });
-    expect(buildOsNotification(reminder({ tier: 1, message: 'Line one' }))).toEqual({ title: 'scary', body: 'Line one' });
-    expect(buildOsNotification(reminder({ tier: 2, message: 'Line two' }))).toEqual({ title: 'nightmare', body: 'Line two' });
+describe('buildOsNotification (R6.2, D21)', () => {
+  it('the title is always "Costume Companion", whatever the tier', () => {
+    expect(OS_NOTIFICATION_TITLE).toBe('Costume Companion');
+    for (const tier of [0, 1, 2] as const) {
+      expect(buildOsNotification(reminder({ tier, message: 'x' })).title).toBe('Costume Companion');
+    }
+  });
+
+  it('the body is the reminder line, unchanged', () => {
+    expect(buildOsNotification(reminder({ tier: 0, message: 'Boo.' }))).toEqual({ title: 'Costume Companion', body: 'Boo.' });
+    expect(buildOsNotification(reminder({ tier: 2, message: 'Line two' }))).toEqual({ title: 'Costume Companion', body: 'Line two' });
   });
 
   it('without a line the body is the running game names', () => {
     const n = reminder({ gameNames: ['One', 'Two'] });
     delete n.message;
-    expect(buildOsNotification(n)).toEqual({ title: 'scary', body: 'One, Two' });
+    expect(buildOsNotification(n)).toEqual({ title: 'Costume Companion', body: 'One, Two' });
     const none = reminder({ gameNames: [] });
     delete none.message;
-    expect(buildOsNotification(none)).toEqual({ title: 'scary', body: '' });
+    expect(buildOsNotification(none)).toEqual({ title: 'Costume Companion', body: '' });
   });
 
   it('an empty line is still the line', () => {
     expect(buildOsNotification(reminder({ message: '' })).body).toBe('');
+  });
+});
+
+describe('the notification icon (D21)', () => {
+  it('is the 256 px ghost PNG imported through Vite', () => {
+    expect(typeof OS_NOTIFICATION_ICON).toBe('string');
+    expect(OS_NOTIFICATION_ICON).toMatch(/ghost-icon-256(-[\w-]+)?\.png$/);
   });
 });
 
@@ -83,16 +96,17 @@ describe('createOsNotifier: when the window is not focused (R6.2)', () => {
     expect(inner.notify).toHaveBeenCalledWith(n);
     expect(order).toEqual(['toast']);
     expect(fake?.created.length).toBe(1);
-    expect(fake?.created[0].title).toBe('scary');
-    expect(fake?.created[0].options).toEqual({ body: 'Take a break, mortal.' });
+    expect(fake?.created[0].title).toBe('Costume Companion');
+    expect(fake?.created[0].options).toEqual({ body: 'Take a break, mortal.', icon: OS_NOTIFICATION_ICON });
   });
 
   it('shows one OS notification per reminder', () => {
     const { notifier, fake } = setup();
     notifier.notify(reminder({ reminderId: 'a', tier: 0, message: 'one' }));
     notifier.notify(reminder({ reminderId: 'b', tier: 2, message: 'two' }));
-    expect(fake?.created.map((c) => c.title)).toEqual(['spooky', 'nightmare']);
+    expect(fake?.created.map((c) => c.title)).toEqual(['Costume Companion', 'Costume Companion']);
     expect(fake?.created.map((c) => c.options?.body)).toEqual(['one', 'two']);
+    expect(fake?.created.map((c) => c.options?.icon)).toEqual([OS_NOTIFICATION_ICON, OS_NOTIFICATION_ICON]);
   });
 });
 

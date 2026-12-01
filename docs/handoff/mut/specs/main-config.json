@@ -188,5 +188,15 @@
   "name": "message not filtered",
   "from": "names.filter((n) => typeof n === 'string' && n.length <= MAX_NAME_LENGTH).slice(0, MAX_NAMES)",
   "to": "names"
+ },
+ {
+  "name": "A1 autoplayPolicy removed",
+  "from": "      autoplayPolicy: 'no-user-gesture-required',\n",
+  "to": ""
+ },
+ {
+  "name": "A2 autoplayPolicy needs a gesture",
+  "from": "autoplayPolicy: 'no-user-gesture-required',",
+  "to": "autoplayPolicy: 'user-gesture-required',"
  }
 ]

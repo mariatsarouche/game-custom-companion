@@ -22,6 +22,8 @@ No third-party trademarks, no copyrighted music, no Kiro artwork.
 | src/packs/character/coven/accessory.svg | Own design (witch hat), hand-drawn in Inkscape; replaces the placeholder hat | Maria Tsarouchi | original, MIT with the repo | Optimized SVG, Inkscape comment removed | 2026-11-30 |
 | docs/art/coven-hat.svg | Own drawing (Coven witch hat, editable master), hand-drawn in Inkscape | Maria Tsarouchi | original, MIT with the repo | none | 2026-11-30 |
 | docs/art/xmas-hat.svg | Own drawing (Christmas hat, editable master), hand-drawn in Inkscape | Maria Tsarouchi | original, MIT with the repo | none | 2026-11-30 |
+| src/adapters/desktop/ghost-icon-256.png | Own work, derived from src/ui/ghost/ghost.svg: the plain ghost (no hat, its own colours), centred on a square transparent canvas, rendered at 256 x 256 with resvg (npx @resvg/resvg-js-cli, dev-time only, not a dependency). Desktop notification icon | Maria Tsarouchi | original, MIT with the repo | rendered to PNG; viewBox cropped to the drawing and made square | 2026-12-01 |
+| desktop/build/icon.png | Own work, derived from src/ui/ghost/ghost.svg: the same render at 512 x 512, for the Task 5 .deb icon | Maria Tsarouchi | original, MIT with the repo | rendered to PNG; viewBox cropped to the drawing and made square | 2026-12-01 |
 | docs/art/xmas-hat-accessory.svg | Own drawing (Christmas hat only, kept for a later theme, not used yet), hand-drawn in Inkscape | Maria Tsarouchi | original, MIT with the repo | Inkscape comment and xml:space attribute removed | 2026-11-30 |
 
 ## Lines (notification text)

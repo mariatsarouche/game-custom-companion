@@ -243,6 +243,7 @@ describe('main.cjs behaviour: start (R2.1, R2.2)', () => {
       nodeIntegration: false,
       sandbox: true,
       backgroundThrottling: false,
+      autoplayPolicy: 'no-user-gesture-required',
     });
     expect(win(world).loaded).toEqual([APP_PAGE]);
   });
