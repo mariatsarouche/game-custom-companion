@@ -3,6 +3,7 @@ import type { LineState } from '../../src/core/lines';
 import type { Rng } from '../../src/core/rng';
 import type { CharacterPack, ModifierPack } from '../../src/core/themes';
 import type { EngineEvent, Ms, OutgoingEvent, Snapshot } from '../../src/core/types';
+import type { Log } from './log';
 import type { Settings } from './settings';
 
 export const REMINDER_TITLE = 'Costume Companion';
@@ -25,6 +26,8 @@ export interface RemindersDeps {
   getSnapshot: () => Pick<Snapshot, 'continuousMinutes' | 'notificationSettings'>;
   dispatch: (event: EngineEvent) => unknown;
   now: () => Ms;
+  /** Optional diagnostics. */
+  log?: Log;
 }
 
 export interface Reminders {
@@ -37,16 +40,31 @@ export function createReminders(deps: RemindersDeps): Reminders {
 
   function show(reminderId: string, tier: 1 | 2, text: string): void {
     const message = `${REMINDER_TITLE}: ${text}`;
-    const shown =
-      tier === 1
-        ? deps.messages.showInformationMessage(message, ACK_BUTTON)
-        : deps.messages.showWarningMessage(message, ACK_BUTTON);
+    const kind = tier === 1 ? 'information' : 'warning';
+    let shown: PromiseLike<string | undefined>;
+    try {
+      shown =
+        tier === 1
+          ? deps.messages.showInformationMessage(message, ACK_BUTTON)
+          : deps.messages.showWarningMessage(message, ACK_BUTTON);
+    } catch (error) {
+      deps.log?.info(`reminder ${reminderId}: show ${kind} message threw: ${String(error)}`);
+      return;
+    }
+    deps.log?.info(`reminder ${reminderId}: ${kind} message shown: ${message}`);
     // Not awaited: a message the user leaves open must never block the tick loop.
     void Promise.resolve(shown).then(
       (choice) => {
-        if (choice === ACK_BUTTON) deps.dispatch({ type: 'ReminderAcknowledged', reminderId, at: deps.now() });
+        if (choice === ACK_BUTTON) {
+          deps.dispatch({ type: 'ReminderAcknowledged', reminderId, at: deps.now() });
+          deps.log?.info(`reminder ${reminderId}: Got it`);
+        } else {
+          deps.log?.info(`reminder ${reminderId}: dismissed`);
+        }
       },
-      () => undefined,
+      (error: unknown) => {
+        deps.log?.info(`reminder ${reminderId}: ${kind} message failed: ${String(error)}`);
+      },
     );
   }
 
@@ -55,11 +73,17 @@ export function createReminders(deps: RemindersDeps): Reminders {
       for (const event of events) {
         if (event.type !== 'ReminderIssued') continue;
         const snapshot = deps.getSnapshot();
-        if (!snapshot.notificationSettings.enabled) continue;
+        if (!snapshot.notificationSettings.enabled) {
+          deps.log?.info(`reminder ${event.reminderId}: not shown, notifications are disabled`);
+          continue;
+        }
         const settings = deps.getSettings();
         const character = deps.characters.find((c) => c.id === settings.costume) ?? deps.characters[0];
         const modifier = deps.modifiers.find((m) => m.id === settings.scareLevel);
-        if (character === undefined || modifier === undefined) continue;
+        if (character === undefined || modifier === undefined) {
+          deps.log?.info(`reminder ${event.reminderId}: not shown, no costume or scare level pack`);
+          continue;
+        }
         const result = composeReminder({
           character,
           modifier,
@@ -70,7 +94,10 @@ export function createReminders(deps: RemindersDeps): Reminders {
           minutes: snapshot.continuousMinutes,
         });
         lines = result.state;
-        if (result.message === null || result.tier === 0) continue;
+        if (result.message === null || result.tier === 0) {
+          deps.log?.info(`reminder ${event.reminderId}: not shown, no line for tier ${result.tier}`);
+          continue;
+        }
         show(event.reminderId, result.tier, result.message);
       }
     },

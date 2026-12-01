@@ -120,8 +120,8 @@ describe('cc-ghost font icon', () => {
     expect(d.match(/M/g)).toHaveLength(3); // body + two eyes
   });
 
-  it('the package is version 0.0.2 and ships the font', () => {
-    expect(manifest.version).toBe('0.0.2');
+  it('the package is version 0.0.3 and ships the font', () => {
+    expect(manifest.version).toBe('0.0.3');
     expect(readFileSync(new URL('.vscodeignore', root), 'utf8')).toContain('!fonts/cc-ghost.woff');
   });
 });

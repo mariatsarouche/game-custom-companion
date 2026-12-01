@@ -7,15 +7,20 @@ import { createActivityTracker } from './activity';
 import { registerActivitySources } from './activitySources';
 import { CHOOSE_COSTUME_COMMAND, chooseCostume } from './commands';
 import { createHost } from './host';
+import { createLog } from './log';
 import { resolveSettings, SETTINGS_SECTION } from './settings';
 import { createReminders } from './reminders';
 import { createStatusItems } from './statusItems';
 import { buildStatusView } from './statusView';
 
 const POLL_MS = 15_000;
+export const OUTPUT_CHANNEL_NAME = 'Costume Companion';
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
   const clock = new SystemClock();
+  const channel = vscode.window.createOutputChannel(OUTPUT_CHANNEL_NAME);
+  context.subscriptions.push(channel);
+  const log = createLog(channel, () => clock.now());
   const tracker = createActivityTracker({ clock, focused: vscode.window.state.focused });
   const host = await createHost({
     clock,
@@ -25,6 +30,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     memento: context.globalState,
     tracker,
   });
+  log.events(host.engine.startupEvents, 'startup');
 
   const status = createStatusItems(
     {
@@ -42,14 +48,22 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     status.render(view);
   };
 
-  host.applySettings(settings);
+  const apply = (): void => {
+    log.events(host.applySettings(settings), 'settings');
+    const g = settings.goals;
+    log.info(
+      `settings: costume ${settings.costume}, scare level ${settings.scareLevel}, daily limit ${g.dailyLimitMinutes}, ` +
+        `max continuous ${g.maxContinuousMinutes}, break ${g.breakMinutes}, idle ${settings.idleMinutes} min`,
+    );
+  };
+  apply();
   refresh();
 
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (!e.affectsConfiguration(SETTINGS_SECTION)) return;
       settings = readSettings();
-      host.applySettings(settings);
+      apply();
       refresh();
     }),
     vscode.commands.registerCommand(CHOOSE_COSTUME_COMMAND, () =>
@@ -93,13 +107,21 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     getSnapshot: () => host.engine.getSnapshot(),
     dispatch: (event) => host.engine.dispatch(event),
     now: () => clock.now(),
+    log,
   });
 
   const timer = setInterval(() => {
-    reminders.handle(host.poll());
-    refresh();
+    try {
+      const events = host.poll();
+      log.events(events, 'tick');
+      reminders.handle(events);
+      refresh();
+    } catch (error) {
+      log.info(`tick failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
+    }
   }, POLL_MS);
   context.subscriptions.push({ dispose: () => clearInterval(timer) });
+  log.info(`activated, version ${String(context.extension?.packageJSON?.version ?? 'unknown')}`);
 }
 
 export function deactivate(): void {
