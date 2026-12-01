@@ -8,6 +8,7 @@ import type { ActivityTracker } from './activity';
 import { createGlobalStateStorage } from './globalStateStorage';
 import type { MementoLike } from './globalStateStorage';
 import { loadBundledPacks } from './packs';
+import type { Settings } from './settings';
 
 const CODING_EXECUTABLE = 'coding';
 const CODING_NAME = 'coding';
@@ -28,6 +29,8 @@ export interface Host {
   modifiers: readonly ModifierPack[];
   /** Syncs the session with the tracker, then ticks the engine. Returns the outgoing events. */
   poll(): OutgoingEvent[];
+  /** Sends the goals and the pack choice to the engine. Only changed values are dispatched. */
+  applySettings(settings: Settings): OutgoingEvent[];
 }
 
 export async function createHost(deps: HostDeps): Promise<Host> {
@@ -60,5 +63,23 @@ export async function createHost(deps: HostDeps): Promise<Host> {
     return engine.tick();
   }
 
-  return { engine, gameId, characters: packs.characters, modifiers: packs.modifiers, poll };
+  function applySettings(settings: Settings): OutgoingEvent[] {
+    const snap = engine.getSnapshot();
+    const events: OutgoingEvent[] = [];
+    const g = snap.goals;
+    const want = settings.goals;
+    if (
+      g.dailyLimitMinutes !== want.dailyLimitMinutes ||
+      g.maxContinuousMinutes !== want.maxContinuousMinutes ||
+      g.breakMinutes !== want.breakMinutes
+    ) {
+      events.push(...engine.dispatch({ type: 'GoalsChanged', goals: want }));
+    }
+    if (snap.activePackIds.join(',') !== settings.packIds.join(',')) {
+      events.push(...engine.dispatch({ type: 'ActivePacksChanged', activePackIds: [...settings.packIds] }));
+    }
+    return events;
+  }
+
+  return { engine, gameId, characters: packs.characters, modifiers: packs.modifiers, poll, applySettings };
 }
