@@ -133,3 +133,7 @@ Recorded 2026-11-29, newest last.
   .deb was built here with USE_SYSTEM_FPM=true and fpm 1.18.0 installed as a gem outside the repo (sandbox
   only; on Linux Mint the bundled fpm works and no env var is needed). Not run here: the app itself (no GTK),
   so the manual steps E and F decide.
+- D26 (2026-12-01). Added to the 4e results: item 4 with the window minimised (not closed) also
+  PASS, through the notification's Show button. The user's message repeated the results of D24;
+  verdict 04f (Task 4) and verdict 05 (Task 5 config and builds) already existed, so no new verdict
+  or build was made. Steps E and F of Task 5 are still the user's.
