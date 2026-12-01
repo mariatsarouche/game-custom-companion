@@ -47,7 +47,7 @@ Nothing under `src/` is edited.
 - Text: `👻 N min`. N is today's minutes (floor). Checked against @vscode/codicons
   0.0.46-24 (639 icons): there is no `ghost` codicon, so `$(ghost)` is not used.
 - Colour: the override (valid `#rgb` or `#rrggbb`) wins, else the costume colour:
-  coven `#8a63d2`, prism `#00e5ff`, christmas `#c8102e`. Only coven exists as a pack today;
+  coven `#8a63d2`, prism `#00e5ff`, xmas `#c8102e`. Only coven exists as a pack today;
   the other two live in the table so adding the pack needs no change here.
 - Background: tier 0 none, tier 1 `ThemeColor('statusBarItem.warningBackground')`,
   tier 2 `ThemeColor('statusBarItem.errorBackground')`.

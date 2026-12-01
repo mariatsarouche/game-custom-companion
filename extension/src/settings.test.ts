@@ -74,8 +74,8 @@ describe('costume colours', () => {
   it('has the colours of the three costumes', () => {
     expect(costumeColour('coven')).toBe('#8a63d2');
     expect(costumeColour('prism')).toBe('#00e5ff');
-    expect(costumeColour('christmas')).toBe('#c8102e');
-    expect(Object.keys(COSTUME_COLOURS).sort()).toEqual(['christmas', 'coven', 'prism']);
+    expect(costumeColour('xmas')).toBe('#c8102e');
+    expect(Object.keys(COSTUME_COLOURS).sort()).toEqual(['coven', 'prism', 'xmas']);
   });
   it('falls back for an unknown costume', () => {
     expect(costumeColour('zzz')).toBe('#8a63d2');

@@ -18,7 +18,7 @@ last 2 minutes. No activity for the Break length counts as a break. Activity fee
 engine through a small adapter. The clock is injected so tests control time.
 
 R3 Status bar. Text is `👻 42 min` (the `ghost` codicon does not exist in @vscode/codicons, checked).
-Text colour per costume: coven `#8a63d2`, prism cyan, christmas holly red. Background: none at
+Text colour per costume: coven `#8a63d2`, prism cyan, xmas holly red (pack id xmas). Background: none at
 tier 0, `statusBarItem.warningBackground` at tier 1, `statusBarItem.errorBackground` at tier 2.
 Tooltip: today, continuous, mood word.
 

@@ -8,8 +8,25 @@ import type { Settings } from './settings';
 
 export const REMINDER_TITLE = 'Costume Companion';
 export const ACK_BUTTON = 'Got it';
-/** The synthetic game name the lines see in {game}. */
-const GAME_NAMES = ['coding'];
+/** What {game} reads as in a message. */
+export const GAME_TEXT = 'your code';
+/**
+ * The lines are filled with this marker as the game name, then the marker is replaced by GAME_TEXT,
+ * capitalised where it starts a sentence. A private-use character never appears in pack lines.
+ */
+const GAME_MARKER = '\uE000';
+const GAME_NAMES = [GAME_MARKER];
+
+/**
+ * Puts GAME_TEXT where the marker is: "Your code" at the start of the text or after . ! or ? and a
+ * space, "your code" anywhere else.
+ */
+export function placeGameText(text: string): string {
+  const capital = GAME_TEXT.charAt(0).toUpperCase() + GAME_TEXT.slice(1);
+  return text.replace(/\uE000/g, (_match, offset: number) =>
+    /(^|[.!?]\s+)$/.test(text.slice(0, offset)) ? capital : GAME_TEXT,
+  );
+}
 
 /** The vscode.window calls used for reminders. */
 export interface MessageApi {
@@ -99,7 +116,7 @@ export function createReminders(deps: RemindersDeps): Reminders {
           deps.log?.info(`reminder ${event.reminderId}: not shown, no line for tier ${result.tier}`);
           continue;
         }
-        show(event.reminderId, result.tier, result.message);
+        show(event.reminderId, result.tier, placeGameText(result.message));
       }
     },
   };

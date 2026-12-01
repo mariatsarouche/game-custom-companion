@@ -28,7 +28,7 @@ describe('status view', () => {
   it('colours the text per costume', () => {
     expect(buildStatusView(snap(1, 1, 0), base, MODIFIERS).color).toBe('#8a63d2');
     expect(buildStatusView(snap(1, 1, 0), { ...base, costume: 'prism' }, MODIFIERS).color).toBe('#00e5ff');
-    expect(buildStatusView(snap(1, 1, 0), { ...base, costume: 'christmas' }, MODIFIERS).color).toBe('#c8102e');
+    expect(buildStatusView(snap(1, 1, 0), { ...base, costume: 'xmas' }, MODIFIERS).color).toBe('#c8102e');
   });
 
   it('the colour override beats the costume colour', () => {

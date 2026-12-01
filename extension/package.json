@@ -2,7 +2,7 @@
   "name": "costume-companion",
   "displayName": "Costume Companion",
   "description": "A ghost that counts your coding time and reminds you to take a break.",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "publisher": "costume-companion",
   "license": "MIT",
   "private": true,

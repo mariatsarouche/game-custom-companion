@@ -5,7 +5,7 @@ you have been at it too long. It is the editor version of the Costume Companion 
 
 ## Install
 
-1. Get `costume-companion-0.0.4.vsix` (in the `extension/` folder of the repository).
+1. Get `costume-companion-0.0.5.vsix` (in the `extension/` folder of the repository).
 2. In Kiro or VS Code open the Command Palette and run **Extensions: Install from VSIX...**.
 3. Pick the `.vsix` file. The ghost appears at the right of the status bar.
 
@@ -30,7 +30,7 @@ Needs Kiro or VS Code 1.90 or newer.
   costume.
 - **Reminders.** At 75% of your longest stretch (or daily limit) you get an information message,
   at 100% a warning message, each with a line from the costume. Text looks like
-  `Costume Companion: <line>`. Each level reminds once per stretch, also across a window reload;
+  `Costume Companion: <line>`, where the line calls your work "your code". Each level reminds once per stretch, also across a window reload;
   a message only comes while time is being counted. Press **Got it** to acknowledge; two ignored
   reminders push the level up by one, as in the app.
 

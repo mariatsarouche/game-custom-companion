@@ -127,6 +127,7 @@ describe('activate() with a mocked vscode', () => {
     expect(fake.messages.map((m) => m.kind)).toEqual(['info']);
     expect(fake.messages[0].message.startsWith('Costume Companion: ')).toBe(true);
     expect(fake.messages[0].items).toEqual(['Got it']);
+    expect(fake.messages[0].message).not.toContain('coding');
     await codeFor(3); // past 10 minutes -> tier 2
     expect(fake.messages.map((m) => m.kind)).toEqual(['info', 'warning']);
     // The status bar reached the error background in the same run.

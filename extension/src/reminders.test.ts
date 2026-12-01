@@ -6,7 +6,7 @@ import type { OutgoingEvent } from '../../src/core/types';
 import { createActivityTracker } from './activity';
 import { createHost } from './host';
 import { loadBundledPacks } from './packs';
-import { ACK_BUTTON, createReminders, REMINDER_TITLE } from './reminders';
+import { ACK_BUTTON, createReminders, GAME_TEXT, placeGameText, REMINDER_TITLE } from './reminders';
 import type { MessageApi } from './reminders';
 import { resolveSettings } from './settings';
 
@@ -48,7 +48,7 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 const fromPool = (message: string, pool: readonly string[] | undefined) =>
   (pool ?? []).some(
     (line) =>
-      message === `${REMINDER_TITLE}: ${line.replace(/\{game\}/g, 'coding').replace(/\{minutes\}/g, '95')}`,
+      message === `${REMINDER_TITLE}: ${line.replace(/\{game\}/g, 'your code').replace(/(^|[.!?] )your code/g, '$1Your code').replace(/\{minutes\}/g, '95')}`,
   );
 
 describe('reminders', () => {
@@ -116,6 +116,57 @@ describe('reminders', () => {
     const s = setup();
     for (let i = 0; i < 5; i += 1) s.reminders.handle([issued(1, `r${i}`)]);
     expect(new Set(s.calls.map((c) => c.message)).size).toBe(5);
+  });
+});
+
+describe('the game name in messages', () => {
+  const tier1 = covenLines.tier1 ?? [];
+  const candles = tier1.findIndex((l) => l.startsWith('The candles flicker. {game} has had you'));
+  const psst = tier1.findIndex((l) => l.startsWith("Psst. The coven noticed you've been at {game}"));
+
+  /** Shows tier 1 reminders until the given line comes up (the picker never repeats within 5). */
+  function messageFor(index: number): string {
+    const s = setup();
+    for (let i = 0; i < 40; i += 1) {
+      s.reminders.handle([issued(1, `r${i}`)]);
+      const text = s.calls[s.calls.length - 1].message;
+      const line = tier1[index].split('{game}')[1].replace('{minutes}', '95');
+      if (text.endsWith(line)) return text;
+    }
+    throw new Error(`line ${index} never picked`);
+  }
+
+  it('the real coven lines used here exist', () => {
+    expect(candles).toBeGreaterThanOrEqual(0);
+    expect(psst).toBeGreaterThanOrEqual(0);
+    expect(GAME_TEXT).toBe('your code');
+  });
+
+  it('after ". " it starts a sentence: "Your code has had you"', () => {
+    expect(messageFor(candles)).toBe('Costume Companion: The candles flicker. Your code has had you for 95 minutes, darling.');
+  });
+
+  it('mid-sentence it stays lower case: "been at your code"', () => {
+    expect(messageFor(psst)).toBe("Costume Companion: Psst. The coven noticed you've been at your code for 95 minutes.");
+  });
+
+  it('no message ever says "coding" or leaves the marker', () => {
+    const s = setup();
+    for (let i = 0; i < 30; i += 1) s.reminders.handle([issued(((i % 2) + 1) as 1 | 2, `r${i}`)]);
+    for (const c of s.calls) {
+      expect(c.message).not.toContain('coding');
+      expect(c.message).not.toContain('\uE000');
+    }
+  });
+
+  it('placeGameText: start of text, after . ! ? and a space, and mid-sentence', () => {
+    expect(placeGameText('\uE000 will wait.')).toBe('Your code will wait.');
+    expect(placeGameText('Stop. \uE000 waits.')).toBe('Stop. Your code waits.');
+    expect(placeGameText('Stop!  \uE000 waits.')).toBe('Stop!  Your code waits.');
+    expect(placeGameText('Done? \uE000 waits.')).toBe('Done? Your code waits.');
+    expect(placeGameText('Whisper: \uE000 waits, and \uE000 too.')).toBe('Whisper: your code waits, and your code too.');
+    expect(placeGameText('Stop.\uE000')).toBe('Stop.your code');
+    expect(placeGameText('step away from \uE000 before')).toBe('step away from your code before');
   });
 });
 
