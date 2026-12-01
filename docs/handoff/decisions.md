@@ -113,3 +113,11 @@ Recorded 2026-11-29, newest last.
   Mint, press Show on the notification to bring the window back." (README.md was on the allowed list
   for Task 6c only; this line is the user's explicit instruction.) 4e items 2 (focused, toast only)
   and 5 (Issues panel, no eval report) are still not tested.
+- D24 (2026-12-01). Manual steps, all PASS (the user's run): 4d check 2 (fake source: session in about
+  5 s, idle about 10 s after emptying the file); 4e item 2 (focused: toast and sound, no OS
+  notification; the first try had the terminal focused, redone with a delayed echo and a click in the
+  page); 4e item 5 (Issues panel: "No issues detected"); 4f with the real game "kiss" (session start,
+  tier 1 and tier 2 with toast, sound and OS notification, idle after quitting the game; Ctrl+Q leaves
+  no process; a restart keeps the Library, Goals, Notifications and Costume). Extra: midnight rollover,
+  today reset to 0 and the week kept yesterday's minutes. No console errors, no [Costume Companion]
+  warning lines. With 4e item 4 (D23) and 4d (D19 to D21), every manual step of Task 4 has passed.
