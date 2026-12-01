@@ -7,6 +7,7 @@ import { createActivityTracker } from './activity';
 import { CHOOSE_COSTUME_COMMAND, chooseCostume } from './commands';
 import { createHost } from './host';
 import { resolveSettings, SETTINGS_SECTION } from './settings';
+import { buildStatusView } from './statusView';
 
 const POLL_MS = 15_000;
 
@@ -22,13 +23,30 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     tracker,
   });
 
+  const item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+  item.name = 'Costume Companion';
+  context.subscriptions.push(item);
   const characterIds = host.characters.map((c) => c.id);
   const readSettings = () => resolveSettings(vscode.workspace.getConfiguration(SETTINGS_SECTION), characterIds);
-  host.applySettings(readSettings());
+  let settings = readSettings();
+  const refresh = (): void => {
+    const view = buildStatusView(host.engine.getSnapshot(), settings, host.modifiers);
+    item.text = view.text;
+    item.tooltip = view.tooltip;
+    item.color = view.color;
+    item.backgroundColor = view.background === null ? undefined : new vscode.ThemeColor(view.background);
+    item.show();
+  };
+
+  host.applySettings(settings);
+  refresh();
 
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration(SETTINGS_SECTION)) host.applySettings(readSettings());
+      if (!e.affectsConfiguration(SETTINGS_SECTION)) return;
+      settings = readSettings();
+      host.applySettings(settings);
+      refresh();
     }),
     vscode.commands.registerCommand(CHOOSE_COSTUME_COMMAND, () =>
       chooseCostume(
@@ -54,6 +72,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   const timer = setInterval(() => {
     host.poll();
+    refresh();
   }, POLL_MS);
   context.subscriptions.push({ dispose: () => clearInterval(timer) });
 }
