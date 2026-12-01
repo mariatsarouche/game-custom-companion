@@ -673,3 +673,209 @@ describe('P11 determinism', () => {
     assertLive(await runProperty(fullOpsArb));
   });
 });
+// ---- GameUpdated: ids, sessions and totals survive any update; invalid updates change nothing ----
+describe('GameUpdated property', () => {
+  const U_T0: Ms = 640_800_000;
+  const U_MIN = 60_000;
+  const EXES = ['doom.exe', 'Quake.EXE', 'a', ' doom.exe '] as const;
+  interface Scenario {
+    games: { name: string; exe: string }[];
+    plans: { kind: 'none' | 'open' | 'closed'; minutes: number }[];
+    removed: number;
+    updates: { target: number; name: string; exe: string; useOtherExe: boolean }[];
+  }
+  const nameArb = fc.oneof(
+    fc.constantFrom('Doom', ' Quake ', 'A', 'Zed Zed'),
+    fc.string({ minLength: 1, maxLength: 8 }).filter((s) => s.trim() !== ''),
+    fc.constantFrom('', ' ', '   ', '\t'),
+  );
+  const exeArb = fc.oneof(
+    fc.constantFrom(...EXES),
+    fc.string({ minLength: 1, maxLength: 8 }).filter((s) => s.trim() !== ''),
+    fc.constantFrom('', ' ', '  '),
+  );
+  const scenarioArb: fc.Arbitrary<Scenario> = fc.integer({ min: 1, max: 4 }).chain((n) =>
+    fc.record({
+      games: fc.array(fc.record({ name: nameArb.filter((s) => s.trim() !== ''), exe: fc.constantFrom(...EXES) }), { minLength: n, maxLength: n }),
+      plans: fc.array(
+        fc.record({ kind: fc.constantFrom('none', 'open', 'closed'), minutes: fc.integer({ min: 0, max: 90 }) }),
+        { minLength: n, maxLength: n },
+      ),
+      removed: fc.integer({ min: -1, max: n - 1 }),
+      updates: fc.array(
+        fc.record({ target: fc.integer({ min: 0, max: n }), name: nameArb, exe: exeArb, useOtherExe: fc.boolean() }),
+        { minLength: 1, maxLength: 6 },
+      ),
+    }),
+  );
+  interface Step {
+    before: Snapshot;
+    after: Snapshot;
+    out: OutgoingEvent[];
+    targetId: string;
+    name: string;
+    exe: string;
+    valid: boolean;
+    conflict: boolean;
+    targetOpen: boolean;
+    targetRemoved: boolean;
+  }
+  async function runScenario(s: Scenario): Promise<Step[]> {
+    const clock = new SimulatedClock(U_T0);
+    let n = 0;
+    const engine = await createEngine({
+      clock,
+      rng: new SeededRng(1),
+      storage: createMemoryStorage(),
+      localTime: fixedOffsetLocalTime(0),
+      ids: () => `id-${++n}`,
+      knownPackIds: ['p-default'],
+      defaultPackId: 'p-default',
+    });
+    for (const g of s.games) engine.dispatch({ type: 'GameAdded', game: { name: g.name, source: 'manual', executable: g.exe } });
+    s.plans.forEach((plan, i) => {
+      const id = `id-${i + 1}`;
+      if (plan.kind === 'none') return;
+      engine.dispatch({ type: 'GameStarted', gameId: id, at: U_T0 });
+      clock.set(U_T0 + plan.minutes * U_MIN);
+      if (plan.kind === 'closed') engine.dispatch({ type: 'GameStopped', gameId: id, at: U_T0 + plan.minutes * U_MIN });
+    });
+    if (s.removed >= 0) engine.dispatch({ type: 'GameRemoved', gameId: `id-${s.removed + 1}` });
+    const steps: Step[] = [];
+    for (const u of s.updates) {
+      const before = engine.getSnapshot();
+      const targetId = u.target < s.games.length ? `id-${u.target + 1}` : 'unknown-id';
+      const others = before.games.filter((g) => g.id !== targetId && g.removedAt === undefined);
+      const exe = u.useOtherExe && others[0]?.executable !== undefined ? others[0].executable.toUpperCase() : u.exe;
+      const out = engine.dispatch({ type: 'GameUpdated', gameId: targetId, name: u.name, executable: exe });
+      const after = engine.getSnapshot();
+      const target = before.games.find((g) => g.id === targetId);
+      const valid = target !== undefined && target.removedAt === undefined && u.name.trim() !== '' && exe.trim() !== '';
+      const key = exe.trim().toLowerCase();
+      const conflict = valid && others.some((g) => (g.executable ?? '').trim().toLowerCase() === key);
+      steps.push({
+        before,
+        after,
+        out,
+        targetId,
+        name: u.name,
+        exe,
+        valid,
+        conflict,
+        targetOpen: before.openSessions.some((o) => o.gameId === targetId),
+        targetRemoved: target?.removedAt !== undefined,
+      });
+    }
+    return steps;
+  }
+  /** Throws when the step breaks an invariant. The generator and the engine both feed it. */
+  function checkStep(step: Step): void {
+    const { before, after, out } = step;
+    expect(after.games.map((g) => g.id), 'ids and their order survive').toStrictEqual(before.games.map((g) => g.id));
+    expect(after.openSessions, 'open sessions survive').toStrictEqual(before.openSessions);
+    expect(after.totals, 'totals survive').toStrictEqual(before.totals);
+    expect(after.continuousMinutes).toBe(before.continuousMinutes);
+    expect(after.tier).toBe(before.tier);
+    const warnings = out.filter((e) => e.type === 'Warning').map((e) => (e.type === 'Warning' ? e.code : ''));
+    if (!step.valid) {
+      expect(after.games, 'an invalid update changes nothing').toStrictEqual(before.games);
+      expect(warnings, 'and warns').toStrictEqual(['INVALID_EVENT']);
+      return;
+    }
+    const target = after.games.find((g) => g.id === step.targetId);
+    expect(target?.name, 'trimmed name').toBe(step.name.trim());
+    expect(target?.executable, 'trimmed executable').toBe(step.exe.trim());
+    expect(target?.source, 'source kept').toBe('manual');
+    expect(
+      after.games.filter((g) => g.id !== step.targetId),
+      'the other games are untouched',
+    ).toStrictEqual(before.games.filter((g) => g.id !== step.targetId));
+    expect(warnings, 'a shared executable is reported, nothing else is').toStrictEqual(step.conflict ? ['EXECUTABLE_CONFLICT'] : []);
+  }
+  it('ids, sessions and totals survive any update, and an invalid update changes nothing', async () => {
+    await fc.assert(
+      fc.asyncProperty(scenarioArb, async (scenario) => {
+        for (const step of await runScenario(scenario)) checkStep(step);
+      }),
+      { numRuns: 200 },
+    );
+  }, PROPERTY_TIMEOUT_MS);
+  it('guard: hostile and boundary updates are all generated', async () => {
+    const seen: Record<string, number> = {};
+    const count = (key: string, condition: boolean): void => {
+      if (condition) seen[key] = (seen[key] ?? 0) + 1;
+    };
+    const scenarios = fc.sample(scenarioArb, { numRuns: 300, seed: 7 });
+    for (const scenario of scenarios) {
+      for (const step of await runScenario(scenario)) {
+        count('valid', step.valid);
+        count('valid and renamed', step.valid && step.after.games.some((g) => g.id === step.targetId && g.name !== step.before.games.find((b) => b.id === step.targetId)?.name));
+        count('blank name', step.name.trim() === '');
+        count('blank executable', step.exe.trim() === '');
+        count('unknown id', step.targetId === 'unknown-id');
+        count('removed target', step.targetRemoved);
+        count('shared executable', step.conflict);
+        count('target has an open session', step.targetOpen && step.valid);
+        count('totals above zero', step.before.totals.todayMinutes > 0);
+        count('name with outer spaces', step.name !== step.name.trim() && step.name.trim() !== '');
+        count('executable with other case', step.valid && step.exe !== step.exe.toLowerCase());
+      }
+    }
+    for (const key of ['valid', 'valid and renamed', 'blank name', 'blank executable', 'unknown id', 'removed target', 'shared executable', 'target has an open session', 'totals above zero', 'name with outer spaces', 'executable with other case']) {
+      expect(seen[key] ?? 0, key).toBeGreaterThan(0);
+    }
+  }, PROPERTY_TIMEOUT_MS);
+  it('liveness: an engine that ignores GameUpdated is caught', async () => {
+    let caught = 0;
+    let valid = 0;
+    for (const scenario of fc.sample(scenarioArb, { numRuns: 100, seed: 11 })) {
+      for (const step of await runScenario(scenario)) {
+        if (!step.valid) continue;
+        valid += 1;
+        const nothing: Step = { ...step, after: step.before, out: [] };
+        try {
+          checkStep(nothing);
+        } catch {
+          caught += 1;
+        }
+      }
+    }
+    expect(valid, 'valid updates ran').toBeGreaterThan(20);
+    expect(caught, 'a do-nothing engine fails most valid updates').toBeGreaterThan(valid * 0.8);
+  }, PROPERTY_TIMEOUT_MS);
+  it('detection: five broken engines are each caught in at least 18 of 20 seeded runs', async () => {
+    const mutations: Record<string, (step: Step) => Step | null> = {
+      'new id for the target': (step) =>
+        step.valid ? { ...step, after: { ...step.after, games: step.after.games.map((g) => (g.id === step.targetId ? { ...g, id: 'changed' } : g)) } } : null,
+      'open sessions dropped': (step) => (step.before.openSessions.length > 0 ? { ...step, after: { ...step.after, openSessions: [] } } : null),
+      'totals reset': (step) => (step.before.totals.todayMinutes > 0 ? { ...step, after: { ...step.after, totals: { todayMinutes: 0, weekMinutes: 0, perGame: {} } } } : null),
+      'invalid update still applied': (step) =>
+        !step.valid && step.targetId !== 'unknown-id'
+          ? { ...step, after: { ...step.after, games: step.after.games.map((g) => (g.id === step.targetId ? { ...g, name: 'broken' } : g)) } }
+          : null,
+      'name not trimmed': (step) =>
+        step.valid && step.name !== step.name.trim()
+          ? { ...step, after: { ...step.after, games: step.after.games.map((g) => (g.id === step.targetId ? { ...g, name: step.name } : g)) } }
+          : null,
+    };
+    for (const [label, mutate] of Object.entries(mutations)) {
+      let detected = 0;
+      for (let seed = 0; seed < 20; seed += 1) {
+        let caught = false;
+        for (const scenario of fc.sample(scenarioArb, { numRuns: 25, seed })) {
+          for (const step of await runScenario(scenario)) {
+            const broken = mutate(step);
+            if (broken === null) continue;
+            try {
+              checkStep(broken);
+            } catch {
+              caught = true;
+            }
+          }
+        }
+        if (caught) detected += 1;
+      }
+      expect(detected, `${label}: detected in ${detected} of 20 runs`).toBeGreaterThanOrEqual(18);
+    }
+  }, PROPERTY_TIMEOUT_MS * 4);
+});

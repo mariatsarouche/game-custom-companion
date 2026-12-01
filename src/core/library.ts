@@ -152,6 +152,32 @@ export function editGame(
   return { ok: true, library: next, game, conflicts: findConflicts(library, game) };
 }
 
+/**
+ * Rename a game and change its executable (D-29), keeping its id, source, steam app id and sessions.
+ * Same validation as addGame: the name and the executable must be non-empty after trimming (also for a
+ * steam game, whose executable is optional when it is added). Unknown id and removed game are
+ * rejected by editGame. A shared executable does not block the update: the other active games that
+ * share it (trimmed, case-insensitive; the updated game excluded) are returned in `conflicts` (R1.5).
+ */
+export function updateGame(
+  library: readonly Game[],
+  id: string,
+  patch: { name: unknown; executable: unknown },
+): LibraryResult {
+  const existing = library.find((g) => g.id === id);
+  if (existing === undefined) {
+    return { ok: false, errors: [`no game with id '${id}'`] };
+  }
+  if (existing.removedAt !== undefined) {
+    return { ok: false, errors: [`game '${id}' is removed`] };
+  }
+  if (trimmed(patch.executable) === '') {
+    return { ok: false, errors: ['executable must be a non-empty string'] };
+  }
+  const input: Record<string, unknown> = { source: existing.source, name: patch.name, executable: patch.executable };
+  if (existing.steamAppId !== undefined) input.steamAppId = existing.steamAppId;
+  return editGame(library, id, input);
+}
 /** Games that have not been removed (a game is removed iff `removedAt` is set). */
 export function activeGames(library: readonly Game[]): Game[] {
   return library.filter((g) => g.removedAt === undefined);

@@ -107,3 +107,14 @@
   1100 px on every target, because every target shows in-page toasts. Actual: App passed
   inpageToasts only when demoControls was true, so the desktop build let toasts cover the
   right column. The footer keeps its demoControls guard. Requirement: R10.2.
+- D-29 step 1 (edit a game, core). Expected: a GameUpdated action that renames a game and
+  changes its executable with the same validation as GameAdded, keeping id, sessions and
+  totals. Actual: only a pure editGame existed; the engine had no event for it. The request
+  said "executable not used by another active game" and "trailing .exe ignored", but the core
+  neither rejects a shared executable (R1.5: it warns EXECUTABLE_CONFLICT) nor strips .exe; we
+  kept the core's behaviour (decision: defaults). No schema bump: the saved shape is the same.
+  Mutation findings, reported and not fixed: removing updateGame's own "removed" check, and
+  its own "executable non-empty" check, both pass the suite, because editGame and the manual
+  game normalizer reject the same cases. The second one matters only for a steam game (its
+  executable is optional when added); there is no test that a steam game cannot be updated to
+  a blank executable. The warning message text is not pinned (only its code).

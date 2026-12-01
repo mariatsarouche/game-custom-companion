@@ -1,7 +1,7 @@
 import { computeContinuousMinutes, computeRunStart } from './continuous';
 import { computeTier } from './escalation';
 import { validateGoals } from './goals';
-import { addGame, removeGame } from './library';
+import { addGame, removeGame, updateGame } from './library';
 import { loadSavedData, saveSavedData } from './persistence';
 import { acknowledgeReminder, expireReminders, issueReminder, observeRun } from './reminders';
 import type { Rng } from './rng';
@@ -122,6 +122,29 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
               type: 'Warning',
               code: 'INVALID_EVENT',
               message: `Game not added: ${result.errors.join('; ')}`,
+            },
+          ];
+        }
+        state.games = result.library;
+        if (result.conflicts.length > 0) {
+          return [
+            {
+              type: 'Warning',
+              code: 'EXECUTABLE_CONFLICT',
+              message: `Game '${result.game.name}' shares its executable with another game.`,
+            },
+          ];
+        }
+        return [];
+      }
+      case 'GameUpdated': {
+        const result = updateGame(state.games, event.gameId, { name: event.name, executable: event.executable });
+        if (!result.ok) {
+          return [
+            {
+              type: 'Warning',
+              code: 'INVALID_EVENT',
+              message: `Game not updated: ${result.errors.join('; ')}`,
             },
           ];
         }
