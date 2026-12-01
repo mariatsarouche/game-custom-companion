@@ -4,7 +4,8 @@ import type { Game, Snapshot } from '../../core/types';
 import type { DemoControls } from '../../ports/Platform';
 import { floorMinutes } from '../format';
 import { isGameRunning, parseGameForm } from '../forms';
-import { GlassCard } from '../GlassCard';
+import { GlassCard, SavedNote } from '../GlassCard';
+import type { Scheduler } from '../../ports/Scheduler';
 import type { Shell } from '../shell';
 
 export interface LibraryCardProps {
@@ -12,10 +13,12 @@ export interface LibraryCardProps {
   shell: Shell;
   /** Start and Stop show only when the platform has demo controls. */
   demo: DemoControls | undefined;
+  scheduler: Scheduler;
 }
 
 /** The active games with today's minutes, and the form that adds a game or, in edit mode, changes one. */
-export function LibraryCard({ snapshot, shell, demo }: LibraryCardProps) {
+export function LibraryCard({ snapshot, shell, demo, scheduler }: LibraryCardProps) {
+  const [saves, setSaves] = useState(0);
   const [name, setName] = useState('');
   const [executable, setExecutable] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
@@ -61,6 +64,7 @@ export function LibraryCard({ snapshot, shell, demo }: LibraryCardProps) {
     }
     shell.dispatch({ type: 'GameUpdated', gameId, name: parsed.game.name, executable: parsed.game.executable });
     endEdit(gameId);
+    setSaves((count) => count + 1);
   }
   return (
     <GlassCard title="Library" defaultOpen>
@@ -118,6 +122,7 @@ export function LibraryCard({ snapshot, shell, demo }: LibraryCardProps) {
           <input placeholder="game.exe" value={executable} onChange={(e) => setExecutable(e.target.value)} />
         </label>
         <div className="form-actions form-buttons">
+          <SavedNote scheduler={scheduler} saves={saves} />
           {editing === null ? (
             <button type="button" className="glass-button" onClick={addGameFromForm}>
               Add game

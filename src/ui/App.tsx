@@ -81,10 +81,10 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
           </div>
           <div className="page-col">
             <div className="area-library">
-              <LibraryCard snapshot={snapshot} shell={shell} demo={demo} />
+              <LibraryCard snapshot={snapshot} shell={shell} demo={demo} scheduler={scheduler} />
             </div>
             <div className="area-goals">
-              <GoalsCard snapshot={snapshot} shell={shell} />
+              <GoalsCard snapshot={snapshot} shell={shell} scheduler={scheduler} />
             </div>
             {demo !== undefined && wardrobe}
           </div>

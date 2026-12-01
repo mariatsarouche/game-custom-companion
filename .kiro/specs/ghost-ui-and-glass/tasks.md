@@ -294,7 +294,9 @@ ticks the task and commits.
        keeps its minutes, and a new process name is picked up by the
        watcher (start the game in the demo after an edit); remove
        leaves every readout; minutes labelled "today". Goals bad value keeps old
-       goals, good value clears errors. Notifications: enabled and muted are
+       goals, good value clears errors; "Saved ✓" shows next to Save goals and next to
+       the Library form after an edit Save, for about 2 s, fades out (instant with
+       reduced motion), and a quick second save shows it again. Notifications: enabled and muted are
        independent. Costume: each character and modifier; ceiling changes at once;
        choice survives a reload; chosen state is a ring, not an outline. The ghost
        appears three times (room, costume preview, toast avatar) with no id clash.

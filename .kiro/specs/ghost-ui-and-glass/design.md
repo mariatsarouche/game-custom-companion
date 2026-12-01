@@ -163,6 +163,15 @@ used in this spec.
   already exists and is tested. The chosen ones carry aria-pressed.
 - LibraryCard, GoalsCard, NotificationsCard: the existing handlers and parsers moved from
   DevPanel, with the new labels and cleared errors.
+- Saved note (D-29): `SavedNote({ scheduler, saves })` in GlassCard.tsx renders
+  `<span role="status" class="saved-note" data-visible>`. When `saves` goes up it runs
+  `createSavedFlag` from forms.ts (a pure timer over the injected scheduler): state `visible`,
+  after SAVED_NOTE_MS (2000) `fading` (data-visible false, the text kept), after SAVED_FADE_MS
+  (300, the same as the opacity transition in the no-preference block) `idle` (text cleared).
+  The fade time is read when the fade starts and is 0 when motion is not allowed
+  (`savedFadeMs(motionAllowed())`), so under reduced motion the text clears at once. A new save
+  cancels the pending step. GoalsCard and LibraryCard count a save (`setSaves`) after a valid
+  Goals submit and after a valid edit Save; Add game does not.
 - LibraryCard edit mode (D-29): state `editingId`. The game name in each row is a
   `<button class="game-name-button" aria-label="Edit <name>" title="<name>">` (the ": N min
   today" text is plain text after it, in `.game-minutes`); pressing it fills name and

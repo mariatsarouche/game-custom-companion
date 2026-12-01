@@ -142,3 +142,18 @@
   columns stay balanced. Actual: D-32 put it in column 3 on both targets. Done in App.tsx from
   the existing demo prop, with one wardrobe element rendered in one of two places. Requirement:
   R1.3, R1.4.
+- D-29 step 3 ("Saved ✓" feedback). Expected: a small role="status" note next to Save goals and
+  next to the Library form after an edit Save; visible about 2 s, then a 300 ms fade-out
+  (instant with reduced motion); a new save during the fade shows it again. Actual: no feedback.
+  Timing is a pure helper (createSavedFlag) over the injected scheduler, so it is tested with a
+  fake one; the CSS fade is the 300 ms opacity transition inside the no-preference block, and
+  SAVED_FADE_MS is the time the text is kept, pinned equal to the CSS value. The first attempt
+  put a hook in GlassCard.tsx and lint (react-refresh) refused: the component now owns the state.
+  Mutation findings: all 12 deliberate failures are caught (wait 2000 to 3000, no cancel on
+  re-save, dispose a no-op, the hide never fires, a transition outside the block, visible by
+  default, accent colour, no role="status", a Goals save counted before the validation return,
+  Add game flashing, text cleared at once, clear not cancelled by a new save). The Goals one first
+  passed: the source test only looked for a setSaves after the GoalsChanged dispatch. It was
+  tightened (no setSaves in the failed-validation branch, exactly one in submitGoals, after the
+  dispatch) and is now caught by "Goals and Library show the note next to Save and flash it only
+  after a successful save". Requirement: R9.4, R12.1.

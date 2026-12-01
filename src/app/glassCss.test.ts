@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stripMotionBlock } from '../ui/cssMotion';
+import { SAVED_FADE_MS } from '../ui/forms';
 
 const files = import.meta.glob<string>('../ui/glass.css', { query: '?raw', import: 'default', eager: true });
 const indexFiles = import.meta.glob<string>('../index.css', { query: '?raw', import: 'default', eager: true });
@@ -439,6 +440,46 @@ describe('glass.css controls', () => {
 });
 const demoSource = Object.values(import.meta.glob<string>('../ui/cards/DemoCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
 const librarySource = Object.values(import.meta.glob<string>('../ui/cards/LibraryCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+const goalsSource = Object.values(import.meta.glob<string>('../ui/cards/GoalsCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+const glassCardSource = Object.values(import.meta.glob<string>('../ui/GlassCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+describe('Saved note', () => {
+  it('the Saved note is a status that is invisible when idle, with the colour of the card text, and a fade only in the motion block', () => {
+    const css = glassCss();
+    const note = rule(css, '.saved-note');
+    expect(declared(note, 'opacity'), 'invisible when idle').toBe('0');
+    expect(declared(note, 'color'), 'card text colour').toBe('var(--text)');
+    expect(declared(rule(css, ".saved-note[data-visible='true']"), 'opacity'), 'visible when saved').toBe('1');
+    expect(declared(note, 'font-size'), 'small').toBe('0.875rem');
+    expect(rule(stripMotionBlock(css), '.saved-note'), 'no transition outside the motion block').not.toContain('transition');
+  });
+  it('SavedNote is a role="status" element that shows "Saved ✓" only while saved, timed by the scheduler', () => {
+    expect(glassCardSource, 'role status').toMatch(/<span role="status" className="saved-note" data-visible=/);
+    expect(glassCardSource, 'visible only in the visible state, so the fade runs on the text').toContain("data-visible={state === 'visible' ? 'true' : 'false'}");
+    expect(glassCardSource, 'the text stays through the fade and is empty only when idle').toContain("{state === 'idle' ? '' : 'Saved ✓'}");
+    expect(glassCardSource, 'timing comes from the scheduler; the fade is 0 under reduced motion').toContain(
+      'createSavedFlag(scheduler, setState, () => savedFadeMs(motionAllowed()))',
+    );
+    expect(glassCardSource, 'nothing is shown before the first save').toContain('if (saves === 0) return undefined;');
+    expect(glassCardSource, 'the pending hide is cancelled on a new save and on unmount').toContain('return () => flag.dispose();');
+    expect(glassCardSource, 'no window timers').not.toMatch(/window\.|[^.]setTimeout\(/);
+  });
+  it('Goals and Library show the note next to Save and flash it only after a successful save', () => {
+    expect(goalsSource, 'Goals note before the Save goals button').toMatch(/<SavedNote scheduler=\{scheduler\} saves=\{saves\} \/>\s*<button[^>]*onClick=\{submitGoals\}>\s*Save goals/);
+    expect(goalsSource, 'count a save after the dispatch, after the validation return').toMatch(/setGoalErrors\(parsed\.errors\);\s*return;\s*\}[^]*?GoalsChanged[^]*?setSaves\(\(count\) => count \+ 1\);/);
+    const submit = /function submitGoals[^]*?\n {2}\}/.exec(goalsSource)?.[0] ?? '';
+    const failedBranch = /if \(!parsed\.ok\) \{[^]*?\n {4}\}/.exec(submit)?.[0] ?? '';
+    expect(failedBranch, 'the failed-validation branch is found').toContain('return;');
+    expect(failedBranch, 'a failed validation counts no save').not.toContain('setSaves');
+    expect((submit.match(/setSaves\(/g) ?? []).length, 'exactly one save is counted in submitGoals').toBe(1);
+    expect(submit.indexOf('setSaves('), 'and only after the GoalsChanged dispatch').toBeGreaterThan(submit.indexOf("type: 'GoalsChanged'"));
+    expect(submit.indexOf("type: 'GoalsChanged'"), 'which is after the validation return').toBeGreaterThan(submit.indexOf('return;'));
+    expect(librarySource, 'Library note in the form buttons').toMatch(/<div className="form-actions form-buttons">\s*<SavedNote scheduler=\{scheduler\} saves=\{saves\} \/>/);
+    expect(librarySource, 'Library counts a save after Save leaves edit mode').toMatch(/GameUpdated[^]*?endEdit\(gameId\);\s*setSaves\(\(count\) => count \+ 1\);/);
+    expect((librarySource.match(/setSaves\(/g) ?? []).length, 'only the edit Save counts, not Add').toBe(1);
+    expect(appSource, 'App gives both cards the scheduler').toMatch(/<LibraryCard[^>]*scheduler=\{scheduler\}/);
+    expect(appSource).toMatch(/<GoalsCard[^>]*scheduler=\{scheduler\}/);
+  });
+});
 describe('library edit mode', () => {
   it('the game name looks like text and is the edit button, and the form has a heading and a button group on the right', () => {
     const css = glassCss();
@@ -720,10 +761,13 @@ describe('glass.css transitions', () => {
     expect(declared(ghost, 'transition'), 'ghost transition').toMatch(/^transform 400ms\b/);
     expect(rule(stripMotionBlock(css), ".ghost[data-crop='full']"), 'outside the block the ghost has no transition').toBe('');
   });
-  it('only two transitions and nothing registers glow or scale', () => {
+  it('only three transitions (two tier ones and the Saved note fade) and nothing registers glow or scale', () => {
     const css = glassCss();
     const transitions = [...css.matchAll(/transition\s*:\s*([^;]+);/g)].map((m) => (m[1] ?? '').trim());
-    expect(transitions.length, 'exactly two transition declarations').toBe(2);
+    expect(transitions.length, 'exactly three transition declarations').toBe(3);
+    expect(rule(css, '.saved-note', MOTION_WITHIN), 'the fade lives inside the no-preference block').toContain(`transition: opacity ${SAVED_FADE_MS}ms ease`);
+    expect(transitions, 'the fade time in CSS is SAVED_FADE_MS, the time the text is kept').toContain(`opacity ${SAVED_FADE_MS}ms ease`);
+    expect(rule(stripMotionBlock(css), '.saved-note'), 'outside the block the note is instant').not.toContain('transition');
     for (const value of transitions) {
       expect(value, 'no all, filter or custom property').not.toMatch(/\ball\b|filter|--glow|--ghost-scale/);
     }

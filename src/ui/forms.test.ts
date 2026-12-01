@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterPack, ModifierPack } from '../core/themes';
 import type { Session } from '../core/types';
-import { FAST_FORWARD_STEPS, isGameRunning, nextActiveIds, parseGameForm, parseGoalsForm } from './forms';
+import { createSavedFlag, FAST_FORWARD_STEPS, isGameRunning, nextActiveIds, parseGameForm, parseGoalsForm, SAVED_FADE_MS, SAVED_NOTE_MS, savedFadeMs } from './forms';
+import type { SavedState } from './forms';
 
 describe('parseGameForm', () => {
   it('parseGameForm trims and accepts a valid game', () => {
@@ -147,5 +148,122 @@ describe('form labels', () => {
       ['Break length (min)', 'Daily limit (min)', 'Max continuous (min)', 'Name', 'Process name'],
     );
     for (const label of labels) expect(label.length, `${label} is short`).toBeLessThanOrEqual(22);
+  });
+});
+function fakeScheduler() {
+  let now = 0;
+  let next = 1;
+  const timers = new Map<number, { at: number; fn: () => void }>();
+  return {
+    setTimeout(fn: () => void, ms: number): unknown {
+      const id = next++;
+      timers.set(id, { at: now + ms, fn });
+      return id;
+    },
+    clearTimeout(handle: unknown): void {
+      timers.delete(handle as number);
+    },
+    advance(ms: number): void {
+      now += ms;
+      for (const [id, timer] of [...timers]) {
+        if (timer.at <= now) {
+          timers.delete(id);
+          timer.fn();
+        }
+      }
+    },
+    pending: () => timers.size,
+  };
+}
+describe('createSavedFlag', () => {
+  function setup(fadeMs: () => number = () => SAVED_FADE_MS) {
+    const scheduler = fakeScheduler();
+    const seen: SavedState[] = [];
+    const flag = createSavedFlag(scheduler, (state) => seen.push(state), fadeMs);
+    return { scheduler, seen, flag };
+  }
+  it('the note stays 2000 ms and fades 300 ms, and a fade time is 0 under reduced motion', () => {
+    expect(SAVED_NOTE_MS).toBe(2000);
+    expect(SAVED_FADE_MS).toBe(300);
+    expect(savedFadeMs(true)).toBe(300);
+    expect(savedFadeMs(false)).toBe(0);
+  });
+  it('flash shows the note, fades it after the wait, keeps the text for the fade and then clears it, each not a ms early', () => {
+    const { scheduler, seen, flag } = setup();
+    flag.flash();
+    expect(seen).toStrictEqual(['visible']);
+    scheduler.advance(SAVED_NOTE_MS - 1);
+    expect(seen, '1 ms before the end of the wait').toStrictEqual(['visible']);
+    scheduler.advance(1);
+    expect(seen, 'the fade starts, the text stays').toStrictEqual(['visible', 'fading']);
+    scheduler.advance(SAVED_FADE_MS - 1);
+    expect(seen, '1 ms before the end of the fade').toStrictEqual(['visible', 'fading']);
+    scheduler.advance(1);
+    expect(seen, 'the text is cleared').toStrictEqual(['visible', 'fading', 'idle']);
+    expect(scheduler.pending()).toBe(0);
+  });
+  it('under reduced motion the text is cleared at once, with no fading state', () => {
+    const { scheduler, seen, flag } = setup(() => 0);
+    flag.flash();
+    scheduler.advance(SAVED_NOTE_MS);
+    expect(seen).toStrictEqual(['visible', 'idle']);
+    expect(scheduler.pending(), 'no clear timer is left').toBe(0);
+  });
+  it('the fade time is read when the fade starts, so a changed motion setting counts', () => {
+    let fade = SAVED_FADE_MS;
+    const { scheduler, seen, flag } = setup(() => fade);
+    flag.flash();
+    fade = 0;
+    scheduler.advance(SAVED_NOTE_MS);
+    expect(seen).toStrictEqual(['visible', 'idle']);
+  });
+  it('a new save during the wait restarts it and leaves only one timer', () => {
+    const { scheduler, seen, flag } = setup();
+    flag.flash();
+    scheduler.advance(1500);
+    flag.flash();
+    expect(scheduler.pending(), 'the first timer is cancelled').toBe(1);
+    scheduler.advance(1500);
+    expect(seen, 'the first timer would have started the fade by now').toStrictEqual(['visible', 'visible']);
+    scheduler.advance(500);
+    expect(seen).toStrictEqual(['visible', 'visible', 'fading']);
+  });
+  it('a new save during the fade cancels the clear and shows the note again', () => {
+    const { scheduler, seen, flag } = setup();
+    flag.flash();
+    scheduler.advance(SAVED_NOTE_MS);
+    scheduler.advance(100);
+    expect(seen).toStrictEqual(['visible', 'fading']);
+    flag.flash();
+    expect(scheduler.pending(), 'the clear timer is cancelled').toBe(1);
+    expect(seen.at(-1)).toBe('visible');
+    scheduler.advance(SAVED_FADE_MS);
+    expect(seen, 'the old clear does not fire').toStrictEqual(['visible', 'fading', 'visible']);
+    scheduler.advance(SAVED_NOTE_MS - SAVED_FADE_MS);
+    scheduler.advance(SAVED_FADE_MS);
+    expect(seen.slice(-2), 'the new cycle fades and clears').toStrictEqual(['fading', 'idle']);
+  });
+  it('dispose cancels a pending step, in the wait and in the fade', () => {
+    const wait = setup();
+    wait.flag.flash();
+    wait.flag.dispose();
+    expect(wait.scheduler.pending()).toBe(0);
+    wait.scheduler.advance(10_000);
+    expect(wait.seen).toStrictEqual(['visible']);
+    const fading = setup();
+    fading.flag.flash();
+    fading.scheduler.advance(SAVED_NOTE_MS);
+    fading.flag.dispose();
+    expect(fading.scheduler.pending()).toBe(0);
+    fading.scheduler.advance(10_000);
+    expect(fading.seen).toStrictEqual(['visible', 'fading']);
+    fading.flag.dispose();
+  });
+  it('uses the wait it is given', () => {
+    const scheduler = fakeScheduler();
+    const seen: SavedState[] = [];
+    createSavedFlag(scheduler, (state) => seen.push(state), () => 0, 500).flash();
+    scheduler.advance(500);
+    expect(seen).toStrictEqual(['visible', 'idle']);
   });
 });

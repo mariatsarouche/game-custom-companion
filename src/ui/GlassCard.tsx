@@ -1,4 +1,8 @@
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import type { Scheduler } from '../ports/Scheduler';
+import { createSavedFlag, motionAllowed, savedFadeMs } from './forms';
+import type { SavedState } from './forms';
 
 export interface GlassCardProps {
   title: string;
@@ -17,5 +21,25 @@ export function GlassCard({ title, defaultOpen, children }: GlassCardProps) {
       <summary>{title}</summary>
       <div className="glass-card-body">{children}</div>
     </details>
+  );
+}
+/**
+ * A small status next to a Save button. It is always in the page (so a screen reader announces the change)
+ * and empty when idle. Each time `saves` goes up it shows "Saved ✓" for about two seconds, fades out over
+ * 300 ms (the text stays until the fade ends; under reduced motion it goes at once), and then clears. The
+ * time comes from the scheduler; a pending step is cancelled when the card goes away or saves again.
+ */
+export function SavedNote({ scheduler, saves }: { scheduler: Scheduler; saves: number }) {
+  const [state, setState] = useState<SavedState>('idle');
+  useEffect(() => {
+    if (saves === 0) return undefined;
+    const flag = createSavedFlag(scheduler, setState, () => savedFadeMs(motionAllowed()));
+    flag.flash();
+    return () => flag.dispose();
+  }, [saves, scheduler]);
+  return (
+    <span role="status" className="saved-note" data-visible={state === 'visible' ? 'true' : 'false'}>
+      {state === 'idle' ? '' : 'Saved ✓'}
+    </span>
   );
 }

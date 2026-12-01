@@ -391,6 +391,16 @@ input[type='checkbox']:checked {
   display: flex;
   gap: var(--pad);
 }
+/* "Saved" note next to a Save button: empty and invisible when idle, shown for about two seconds after a save. */
+.saved-note {
+  align-self: center;
+  color: var(--text);
+  font-size: 0.875rem;
+  opacity: 0;
+}
+.saved-note[data-visible='true'] {
+  opacity: 1;
+}
 /* Edit mode is named in the form itself. */
 .form-heading {
   grid-column: 1 / -1;
@@ -608,5 +618,8 @@ input[type='checkbox']:checked {
   }
   .ghost[data-crop='full'] {
     transition: transform 400ms ease;
+  }
+  .saved-note {
+    transition: opacity 300ms ease;
   }
 }
