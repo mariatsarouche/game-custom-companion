@@ -2,7 +2,7 @@
   "name": "costume-companion",
   "displayName": "Costume Companion",
   "description": "A ghost that counts your coding time and reminds you to take a break.",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "costume-companion",
   "license": "MIT",
   "private": true,
@@ -79,6 +79,15 @@
           "default": "",
           "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})?$",
           "description": "Optional hex colour (for example #8a63d2) for the status bar text. Empty uses the costume colour."
+        }
+      }
+    },
+    "icons": {
+      "cc-ghost": {
+        "description": "The Costume Companion ghost",
+        "default": {
+          "fontPath": "./fonts/cc-ghost.woff",
+          "fontCharacter": "\\F101"
         }
       }
     }

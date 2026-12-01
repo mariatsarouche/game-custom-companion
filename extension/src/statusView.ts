@@ -5,8 +5,8 @@ import { floorMinutes, tierName } from '../../src/ui/format';
 import { costumeColour } from './costumes';
 import type { Settings } from './settings';
 
-/** The ghost codicon does not exist in @vscode/codicons (0.0.46-24), so the emoji is used. */
-export const GHOST_TEXT = '👻';
+/** The ghost is our own font icon (contributes.icons "cc-ghost"). The built-in codicons have no ghost. */
+export const GHOST_ICON_TEXT = '$(cc-ghost)';
 
 export const TIER_BACKGROUNDS: Readonly<Record<Tier, string | null>> = {
   0: null,
@@ -15,11 +15,15 @@ export const TIER_BACKGROUNDS: Readonly<Record<Tier, string | null>> = {
 };
 
 export interface StatusView {
+  /** Text of the icon item. It has no colour of its own. */
+  iconText: string;
+  /** Text of the minutes item. */
   text: string;
-  /** Hex text colour. */
+  /** Hex text colour of the minutes item. */
   color: string;
   /** Theme colour id for the background, or null for none. */
   background: string | null;
+  /** Same tooltip for both items. */
   tooltip: string;
 }
 
@@ -37,7 +41,8 @@ export function buildStatusView(
   const today = floorMinutes(snapshot.totals.todayMinutes);
   const continuous = floorMinutes(snapshot.continuousMinutes);
   return {
-    text: `${GHOST_TEXT} ${today} min`,
+    iconText: GHOST_ICON_TEXT,
+    text: `${today} min`,
     color: settings.colour ?? costumeColour(settings.costume),
     background: TIER_BACKGROUNDS[tier],
     tooltip: `Today: ${today} min\nContinuous: ${continuous} min\nMood: ${tierName(tier)}`,

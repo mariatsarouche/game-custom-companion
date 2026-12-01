@@ -9,6 +9,7 @@ import { CHOOSE_COSTUME_COMMAND, chooseCostume } from './commands';
 import { createHost } from './host';
 import { resolveSettings, SETTINGS_SECTION } from './settings';
 import { createReminders } from './reminders';
+import { createStatusItems } from './statusItems';
 import { buildStatusView } from './statusView';
 
 const POLL_MS = 15_000;
@@ -25,19 +26,20 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     tracker,
   });
 
-  const item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
-  item.name = 'Costume Companion';
-  context.subscriptions.push(item);
+  const status = createStatusItems(
+    {
+      createItem: (priority) => vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, priority),
+      themeColor: (id) => new vscode.ThemeColor(id),
+    },
+    CHOOSE_COSTUME_COMMAND,
+  );
+  context.subscriptions.push({ dispose: () => status.dispose() });
   const characterIds = host.characters.map((c) => c.id);
   const readSettings = () => resolveSettings(vscode.workspace.getConfiguration(SETTINGS_SECTION), characterIds);
   let settings = readSettings();
   const refresh = (): void => {
     const view = buildStatusView(host.engine.getSnapshot(), settings, host.modifiers);
-    item.text = view.text;
-    item.tooltip = view.tooltip;
-    item.color = view.color;
-    item.backgroundColor = view.background === null ? undefined : new vscode.ThemeColor(view.background);
-    item.show();
+    status.render(view);
   };
 
   host.applySettings(settings);

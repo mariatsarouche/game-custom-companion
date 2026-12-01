@@ -5,7 +5,7 @@ you have been at it too long. It is the editor version of the Costume Companion 
 
 ## Install
 
-1. Get `costume-companion-0.0.1.vsix` (in the `extension/` folder of the repository).
+1. Get `costume-companion-0.0.2.vsix` (in the `extension/` folder of the repository).
 2. In Kiro or VS Code open the Command Palette and run **Extensions: Install from VSIX...**.
 3. Pick the `.vsix` file. The ghost appears at the right of the status bar.
 
@@ -19,8 +19,8 @@ Needs Kiro or VS Code 1.90 or newer.
   opening a terminal, and the window gaining focus. After 5 idle minutes counting pauses. No
   activity for the break length counts as a break and starts a new stretch. Log and output panels
   do not count, and no files are watched.
-- **Status bar.** `👻 42 min` shows today's coding minutes. The text colour follows the costume
-  (coven is purple). The background turns warning-coloured at the first reminder level and
+- **Status bar.** Two items side by side: a one-colour ghost icon (drawn from the app's ghost) and
+  `42 min`, today's coding minutes. The minutes colour follows the costume (coven is purple). Both items turn warning-coloured at the first reminder level and
   error-coloured at the second. The tooltip shows today, the current stretch and the mood word
   (spooky, scary, nightmare).
 - **Reminders.** At 75% of your longest stretch (or daily limit) you get an information message,
@@ -54,7 +54,8 @@ current stretch, in the extension's own storage (`globalState`). No files are wr
   stretch includes up to `idleMinutes` (5 by default) after your last activity, plus up to 15
   seconds for the check interval. Lower `idleMinutes` for a tighter count.
 - No sound.
-- No ghost art in the editor yet. The status bar uses the 👻 emoji because VS Code has no ghost icon.
+- No ghost art in the editor yet: only the one-colour ghost glyph in the status bar, without a
+  costume hat.
 - Only the coven costume exists.
 - Activity is what the editor reports. Reading without scrolling or moving the cursor, or
   working in another window, does not count.

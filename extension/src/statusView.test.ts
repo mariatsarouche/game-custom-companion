@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ModifierPack } from '../../src/core/themes';
 import type { Tier } from '../../src/core/types';
-import { buildStatusView, GHOST_TEXT } from './statusView';
+import { buildStatusView, GHOST_ICON_TEXT } from './statusView';
 
 const MODIFIERS: ModifierPack[] = [
   { id: 'mild', name: 'Mild', ceiling: 1 },
@@ -15,14 +15,18 @@ const snap = (today: number, continuous: number, tier: Tier) => ({
 });
 
 describe('status view', () => {
-  it('shows the ghost emoji and whole minutes of today', () => {
-    expect(GHOST_TEXT).toBe('👻');
-    expect(buildStatusView(snap(42.9, 5, 0), base, MODIFIERS).text).toBe('👻 42 min');
-    expect(buildStatusView(snap(0, 0, 0), base, MODIFIERS).text).toBe('👻 0 min');
+  it('the icon item shows the cc-ghost font icon and the minutes item whole minutes of today', () => {
+    expect(GHOST_ICON_TEXT).toBe('$(cc-ghost)');
+    const view = buildStatusView(snap(42.9, 5, 0), base, MODIFIERS);
+    expect(view.iconText).toBe('$(cc-ghost)');
+    expect(view.text).toBe('42 min');
+    expect(buildStatusView(snap(0, 0, 0), base, MODIFIERS).text).toBe('0 min');
   });
 
-  it('never uses a codicon', () => {
-    expect(buildStatusView(snap(1, 1, 0), base, MODIFIERS).text).not.toContain('$(');
+  it('the minutes text has no icon and no emoji', () => {
+    const view = buildStatusView(snap(1, 1, 0), base, MODIFIERS);
+    expect(view.text).not.toContain('$(');
+    expect(view.text).not.toContain('👻');
   });
 
   it('colours the text per costume', () => {
