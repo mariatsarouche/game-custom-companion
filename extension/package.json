@@ -58,6 +58,13 @@
           "default": 10,
           "description": "Minutes without coding activity that count as a break."
         },
+        "costumeCompanion.idleMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "default": 5,
+          "description": "Minutes without activity (typing, saving, moving the cursor, scrolling, switching tabs or terminals) after which counting pauses."
+        },
         "costumeCompanion.scareLevel": {
           "type": "string",
           "enum": [

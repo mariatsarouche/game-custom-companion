@@ -47,3 +47,8 @@ R10 Web dist. The web build output stays byte-identical to a build of `main` f72
 
 ## Out of scope
 Webview, sound, colour themes, editing the user's settings, anything beyond R1 to R10.
+
+## Change 1 (Task 8, approved by the user)
+R2 now reads: coding time = window focused AND any activity in the last `idleMinutes` (setting,
+default 5, 1 to 60). R3 now reads: two status bar items, a `$(cc-ghost)` font icon and the minutes
+text in the costume colour; the emoji is gone.

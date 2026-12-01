@@ -29,7 +29,7 @@ export interface Host {
   modifiers: readonly ModifierPack[];
   /** Syncs the session with the tracker, then ticks the engine. Returns the outgoing events. */
   poll(): OutgoingEvent[];
-  /** Sends the goals and the pack choice to the engine. Only changed values are dispatched. */
+  /** Sets the idle cut-off, and sends the goals and the pack choice to the engine. Only changed goals and packs are dispatched. */
   applySettings(settings: Settings): OutgoingEvent[];
 }
 
@@ -64,6 +64,7 @@ export async function createHost(deps: HostDeps): Promise<Host> {
   }
 
   function applySettings(settings: Settings): OutgoingEvent[] {
+    deps.tracker.setIdleMinutes(settings.idleMinutes);
     const snap = engine.getSnapshot();
     const events: OutgoingEvent[] = [];
     const g = snap.goals;

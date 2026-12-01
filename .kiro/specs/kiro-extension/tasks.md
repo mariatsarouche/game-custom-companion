@@ -19,3 +19,9 @@ the same task: STOP and report. Each task ends with a commit on `extension` and 
 - [ ] 7. README, `vsce package`, final checks: root `npm run verify`, extension tests, web dist
       byte-identical to a build of `main` f7223bb, `git diff main --stat` shows no change in
       `src/` or `desktop/`.
+- [ ] 8. (added by the user) A: count focused time, pause after `idleMinutes` (default 5, 1 to 60)
+      of no activity; activity = edits of any open document, save, selection, scroll, active
+      editor, active/opened terminal, window focus gained; no file watcher. B: the ghost as a font
+      icon `cc-ghost` (glyph SVG + .woff committed, `contributes.icons`), two adjacent status bar
+      items (icon, then minutes in the costume colour), same background, tooltip and command.
+      C: version 0.0.2, replacing the 0.0.1 .vsix in one commit.

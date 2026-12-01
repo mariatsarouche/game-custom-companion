@@ -13,8 +13,12 @@ Needs Kiro or VS Code 1.90 or newer.
 
 ## What it does
 
-- **Counts coding time.** Time counts while the window is focused AND you edited text in the
-  last 2 minutes. No activity for the break length counts as a break and starts a new stretch.
+- **Counts focused time.** Time counts while the window is focused AND there was any activity in
+  the last `idleMinutes` (default 5). Activity is: editing any open document (also edits made by an
+  agent), saving, moving the cursor or selection, scrolling, switching editor tabs, switching or
+  opening a terminal, and the window gaining focus. After 5 idle minutes counting pauses. No
+  activity for the break length counts as a break and starts a new stretch. Log and output panels
+  do not count, and no files are watched.
 - **Status bar.** `👻 42 min` shows today's coding minutes. The text colour follows the costume
   (coven is purple). The background turns warning-coloured at the first reminder level and
   error-coloured at the second. The tooltip shows today, the current stretch and the mood word
@@ -32,6 +36,7 @@ Needs Kiro or VS Code 1.90 or newer.
 | `costumeCompanion.dailyLimit` | `240` | Daily coding limit, minutes. |
 | `costumeCompanion.maxContinuous` | `120` | Longest stretch without a break, minutes. |
 | `costumeCompanion.breakLength` | `10` | Minutes without activity that count as a break. |
+| `costumeCompanion.idleMinutes` | `5` | Idle minutes (1 to 60) after which counting pauses. |
 | `costumeCompanion.scareLevel` | `intense` | `mild` stops at the first reminder level, `intense` goes up to the second. |
 | `costumeCompanion.colour` | empty | Optional hex colour (`#8a63d2`) for the status bar text. |
 
@@ -45,14 +50,14 @@ current stretch, in the extension's own storage (`globalState`). No files are wr
 
 ## Limits
 
-- **Up to 2 minutes of overcount.** A session ends when the 2 minute edit window runs out, so
-  each stretch includes up to 2 minutes after your last edit (plus up to 15 seconds for the check
-  interval).
+- **Up to `idleMinutes` of overcount.** A session ends when the idle time runs out, so each
+  stretch includes up to `idleMinutes` (5 by default) after your last activity, plus up to 15
+  seconds for the check interval. Lower `idleMinutes` for a tighter count.
 - No sound.
 - No ghost art in the editor yet. The status bar uses the 👻 emoji because VS Code has no ghost icon.
 - Only the coven costume exists.
-- Activity means text edits in the editor. Reading code, running programs or using the terminal
-  does not count as activity.
+- Activity is what the editor reports. Reading without scrolling or moving the cursor, or
+  working in another window, does not count.
 
 ## Build from source
 

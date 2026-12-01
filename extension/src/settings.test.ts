@@ -11,6 +11,7 @@ import { COSTUME_COLOURS, costumeColour } from './costumes';
 import { createHost } from './host';
 import { RAW_PACKS } from './packs';
 import { DEFAULT_SCARE_LEVEL, isHexColour, resolveSettings } from './settings';
+import { DEFAULT_IDLE_MINUTES } from './activity';
 
 const AVAILABLE = ['coven'];
 const config = (values: Record<string, unknown>) => ({ get: <T>(key: string) => values[key] as T | undefined });
@@ -22,8 +23,16 @@ describe('resolveSettings', () => {
     expect(s.goals).toEqual(DEFAULT_GOALS);
     expect(s.goals).toEqual({ dailyLimitMinutes: 240, maxContinuousMinutes: 120, breakMinutes: 10 });
     expect(s.scareLevel).toBe('intense');
+    expect(s.idleMinutes).toBe(5);
     expect(s.colour).toBeNull();
     expect(s.packIds).toEqual(['coven', 'intense']);
+  });
+
+  it('idleMinutes accepts whole numbers 1 to 60 and falls back to 5 otherwise', () => {
+    const idle = (value: unknown) => resolveSettings(config({ idleMinutes: value }), AVAILABLE).idleMinutes;
+    expect(DEFAULT_IDLE_MINUTES).toBe(5);
+    expect([idle(1), idle(7), idle(60)]).toEqual([1, 7, 60]);
+    for (const bad of [0, 61, -3, 2.5, '10', null, NaN, Infinity]) expect(idle(bad)).toBe(5);
   });
 
   it('reads valid values', () => {
@@ -78,7 +87,7 @@ describe('package.json manifest', () => {
     engines: { vscode: string };
     contributes: {
       commands: { command: string; title: string; category: string }[];
-      configuration: { properties: Record<string, { enum?: string[]; default: unknown; type: string; minimum?: number }> };
+      configuration: { properties: Record<string, { enum?: string[]; default: unknown; type: string; minimum?: number; maximum?: number }> };
     };
   };
   const props = manifest.contributes.configuration.properties;
@@ -93,7 +102,7 @@ describe('package.json manifest', () => {
 
   it('has the six settings with the app defaults', () => {
     expect(Object.keys(props).sort()).toEqual(
-      ['colour', 'costume', 'breakLength', 'dailyLimit', 'maxContinuous', 'scareLevel'].map((k) => `costumeCompanion.${k}`).sort(),
+      ['colour', 'costume', 'breakLength', 'dailyLimit', 'idleMinutes', 'maxContinuous', 'scareLevel'].map((k) => `costumeCompanion.${k}`).sort(),
     );
     expect(props['costumeCompanion.dailyLimit'].default).toBe(DEFAULT_GOALS.dailyLimitMinutes);
     expect(props['costumeCompanion.maxContinuous'].default).toBe(DEFAULT_GOALS.maxContinuousMinutes);
@@ -101,6 +110,8 @@ describe('package.json manifest', () => {
     expect(props['costumeCompanion.scareLevel'].enum).toEqual(['mild', 'intense']);
     expect(props['costumeCompanion.scareLevel'].default).toBe('intense');
     expect(props['costumeCompanion.colour'].default).toBe('');
+    const idle = props['costumeCompanion.idleMinutes'];
+    expect([idle.type, idle.default, idle.minimum, idle.maximum]).toEqual(['integer', 5, 1, 60]);
   });
 
   it('declares the Choose costume command and conservative engine', () => {
@@ -172,6 +183,25 @@ describe('host.applySettings', () => {
     const snap = host.engine.getSnapshot();
     expect(snap.goals).toEqual({ dailyLimitMinutes: 60, maxContinuousMinutes: 30, breakMinutes: 3 });
     expect(snap.activePackIds).toEqual(['coven', 'mild']);
+  });
+
+  it('sets the idle cut-off of the tracker', async () => {
+    const clock = new SimulatedClock(Date.UTC(2026, 11, 2, 10));
+    const tracker = createActivityTracker({ clock });
+    const host = await createHost({
+      clock,
+      rng: new SeededRng(1),
+      ids: () => 'id',
+      localTime: fixedOffsetLocalTime(0),
+      memento: { get: () => undefined, update: async () => undefined },
+      tracker,
+    });
+    host.applySettings(resolveSettings(config({ idleMinutes: 1 }), AVAILABLE));
+    tracker.onActivity();
+    clock.advance(59_999);
+    expect(tracker.isActive()).toBe(true);
+    clock.advance(1);
+    expect(tracker.isActive()).toBe(false);
   });
 
   it('dispatches nothing when the settings already match', async () => {

@@ -147,9 +147,9 @@ describe('one reminder per tier (engine rule, through the host)', () => {
       dispatch: (e) => host.engine.dispatch(e),
       now: () => clock.now(),
     });
-    tracker.onEdit();
+    tracker.onActivity();
     for (let t = 0; t <= 130 * 60_000; t += 15_000) {
-      if (t % 60_000 === 0) tracker.onEdit();
+      if (t % 60_000 === 0) tracker.onActivity();
       reminders.handle(host.poll());
       clock.advance(15_000);
     }

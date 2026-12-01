@@ -1,74 +1,99 @@
 import { describe, expect, it } from 'vitest';
 import { SimulatedClock } from '../../src/core/clock';
-import { ACTIVITY_WINDOW_MS, createActivityTracker } from './activity';
+import { createActivityTracker, DEFAULT_IDLE_MINUTES } from './activity';
 
 const START = 1_000_000;
+const MIN = 60_000;
 
-function setup(focused?: boolean) {
+function setup(opts: { focused?: boolean; idleMinutes?: number } = {}) {
   const clock = new SimulatedClock(START);
-  const tracker = createActivityTracker({ clock, focused });
+  const tracker = createActivityTracker({ clock, ...opts });
   return { clock, tracker };
 }
 
 describe('activity tracker', () => {
-  it('uses a 2 minute window', () => {
-    expect(ACTIVITY_WINDOW_MS).toBe(120_000);
+  it('the default idle cut-off is 5 minutes', () => {
+    expect(DEFAULT_IDLE_MINUTES).toBe(5);
   });
 
-  it('is inactive before any edit', () => {
+  it('is inactive before any activity', () => {
     expect(setup().tracker.isActive()).toBe(false);
   });
 
-  it('is active right after an edit in a focused window', () => {
+  it('is active right after activity in a focused window', () => {
     const { tracker } = setup();
-    tracker.onEdit();
+    tracker.onActivity();
     expect(tracker.isActive()).toBe(true);
   });
 
-  it('stays active one ms before the window ends and stops exactly at 2 minutes', () => {
+  it('stays active one ms before the idle cut-off and stops exactly at 5 minutes', () => {
     const { clock, tracker } = setup();
-    tracker.onEdit();
-    clock.advance(ACTIVITY_WINDOW_MS - 1);
+    tracker.onActivity();
+    clock.advance(5 * MIN - 1);
     expect(tracker.isActive()).toBe(true);
     clock.advance(1);
     expect(tracker.isActive()).toBe(false);
   });
 
-  it('a new edit restarts the window', () => {
+  it('uses the idleMinutes it is given', () => {
+    const { clock, tracker } = setup({ idleMinutes: 1 });
+    tracker.onActivity();
+    clock.advance(MIN - 1);
+    expect(tracker.isActive()).toBe(true);
+    clock.advance(1);
+    expect(tracker.isActive()).toBe(false);
+  });
+
+  it('setIdleMinutes changes the cut-off at once, for the last activity too', () => {
+    const { clock, tracker } = setup({ idleMinutes: 5 });
+    tracker.onActivity();
+    clock.advance(3 * MIN);
+    expect(tracker.isActive()).toBe(true);
+    tracker.setIdleMinutes(2);
+    expect(tracker.isActive()).toBe(false);
+    tracker.setIdleMinutes(60);
+    expect(tracker.isActive()).toBe(true);
+    clock.advance(57 * MIN - 1);
+    expect(tracker.isActive()).toBe(true);
+    clock.advance(1);
+    expect(tracker.isActive()).toBe(false);
+  });
+
+  it('new activity restarts the idle time', () => {
     const { clock, tracker } = setup();
-    tracker.onEdit();
-    clock.advance(100_000);
-    tracker.onEdit();
-    clock.advance(100_000);
+    tracker.onActivity();
+    clock.advance(4 * MIN);
+    tracker.onActivity();
+    clock.advance(4 * MIN);
     expect(tracker.isActive()).toBe(true);
   });
 
-  it('is inactive while the window is not focused, even with a fresh edit', () => {
+  it('is inactive while the window is not focused, even with fresh activity', () => {
     const { tracker } = setup();
-    tracker.onEdit();
+    tracker.onActivity();
     tracker.setFocused(false);
     expect(tracker.isActive()).toBe(false);
   });
 
-  it('is active again when focus returns inside the window', () => {
+  it('is active again when focus returns inside the idle time', () => {
     const { clock, tracker } = setup();
-    tracker.onEdit();
+    tracker.onActivity();
     tracker.setFocused(false);
     clock.advance(30_000);
     tracker.setFocused(true);
     expect(tracker.isActive()).toBe(true);
   });
 
-  it('edits while unfocused still count once focus returns inside the window', () => {
-    const { tracker } = setup(false);
-    tracker.onEdit();
+  it('activity while unfocused still counts once focus returns inside the idle time', () => {
+    const { tracker } = setup({ focused: false });
+    tracker.onActivity();
     expect(tracker.isActive()).toBe(false);
     tracker.setFocused(true);
     expect(tracker.isActive()).toBe(true);
   });
 
-  it('focus alone without an edit is not activity', () => {
-    const { tracker } = setup(true);
+  it('focus alone without activity is not activity', () => {
+    const { tracker } = setup({ focused: true });
     tracker.setFocused(true);
     expect(tracker.isActive()).toBe(false);
   });

@@ -4,6 +4,7 @@ import { createWebLocalTime } from '../../src/adapters/web/webLocalTime';
 import { SystemClock } from '../../src/core/clock';
 import { SeededRng } from '../../src/core/rng';
 import { createActivityTracker } from './activity';
+import { registerActivitySources } from './activitySources';
 import { CHOOSE_COSTUME_COMMAND, chooseCostume } from './commands';
 import { createHost } from './host';
 import { resolveSettings, SETTINGS_SECTION } from './settings';
@@ -60,15 +61,22 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         readSettings().costume,
       ),
     ),
-    vscode.workspace.onDidChangeTextDocument((e) => {
-      // Only real edits: no empty change events, no output or log panels.
-      if (e.contentChanges.length > 0 && (e.document.uri.scheme === 'file' || e.document.uri.scheme === 'untitled')) {
-        tracker.onEdit();
-      }
-    }),
-    vscode.window.onDidChangeWindowState((state) => {
-      tracker.setFocused(state.focused);
-    }),
+  );
+
+  context.subscriptions.push(
+    ...registerActivitySources(
+      {
+        onDidChangeTextDocument: (l) => vscode.workspace.onDidChangeTextDocument(l),
+        onDidSaveTextDocument: (l) => vscode.workspace.onDidSaveTextDocument(l),
+        onDidChangeTextEditorSelection: (l) => vscode.window.onDidChangeTextEditorSelection(l),
+        onDidChangeTextEditorVisibleRanges: (l) => vscode.window.onDidChangeTextEditorVisibleRanges(l),
+        onDidChangeActiveTextEditor: (l) => vscode.window.onDidChangeActiveTextEditor(l),
+        onDidChangeActiveTerminal: (l) => vscode.window.onDidChangeActiveTerminal(l),
+        onDidOpenTerminal: (l) => vscode.window.onDidOpenTerminal(l),
+        onDidChangeWindowState: (l) => vscode.window.onDidChangeWindowState(l),
+      },
+      tracker,
+    ),
   );
 
   const reminders = createReminders({

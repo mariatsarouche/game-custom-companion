@@ -38,17 +38,17 @@ async function setup(opts: { memento?: ReturnType<typeof memoryMemento>; clock?:
     tracker,
   });
   const events: ReturnType<typeof host.poll> = [];
-  /** Moves time forward in 15 s steps, polling at each step. editEvery: minutes between edits, 0 = no edits. */
+  /** Moves time forward in 15 s steps, polling at each step. editEvery: minutes between activity, 0 = none. */
   function run(minutes: number, editEvery: number): void {
     for (let t = 0; t < minutes * MIN; t += STEP) {
       clock.advance(STEP);
-      if (editEvery > 0 && (t + STEP) % (editEvery * MIN) === 0) tracker.onEdit();
+      if (editEvery > 0 && (t + STEP) % (editEvery * MIN) === 0) tracker.onActivity();
       events.push(...host.poll());
     }
   }
   /** First edit, then an immediate poll, so the session starts at the edit. */
   function start(): void {
-    tracker.onEdit();
+    tracker.onActivity();
     events.push(...host.poll());
   }
   return { clock, memento, tracker, host, events, run, start };
@@ -76,15 +76,15 @@ describe('host', () => {
     expect(s.host.engine.getSnapshot().totals.todayMinutes).toBe(0);
   });
 
-  it('counts edit time plus the 2 minute window after the last edit', async () => {
+  it('counts activity time plus the 5 idle minutes after the last activity', async () => {
     const s = await setup();
     s.start();
     s.run(10, 1); // edits at 0 (manual) and every minute to minute 10
     expect(s.host.engine.getSnapshot().openSessions).toHaveLength(1);
-    s.run(5, 0); // session closes when the window lapses, at minute 12
+    s.run(5, 0); // session closes when the idle time lapses, at minute 15
     const snap = s.host.engine.getSnapshot();
     expect(snap.openSessions).toHaveLength(0);
-    expect(snap.totals.todayMinutes).toBe(12);
+    expect(snap.totals.todayMinutes).toBe(15);
   });
 
   it('closes the session when focus is lost', async () => {
@@ -102,9 +102,9 @@ describe('host', () => {
     const s = await setup();
     s.start();
     s.run(10, 1);
-    s.run(5, 0); // idle: session ended at minute 12, pause of 3 minutes by minute 15
-    s.run(1, 1); // edit at minute 16
-    expect(s.host.engine.getSnapshot().continuousMinutes).toBeGreaterThanOrEqual(15);
+    s.run(8, 0); // idle: session ended at minute 15, pause of 3 minutes by minute 18
+    s.run(1, 1); // edit at minute 19
+    expect(s.host.engine.getSnapshot().continuousMinutes).toBeGreaterThanOrEqual(19);
   });
 
   it('no activity for the break length (10 min) counts as a break', async () => {
@@ -115,7 +115,7 @@ describe('host', () => {
     s.run(2, 1);
     const snap = s.host.engine.getSnapshot();
     expect(snap.continuousMinutes).toBeLessThan(5);
-    expect(snap.totals.todayMinutes).toBeGreaterThanOrEqual(13);
+    expect(snap.totals.todayMinutes).toBeGreaterThanOrEqual(16);
   });
 
   it('issues one tier 1 reminder when continuous coding reaches 75% of the limit (90 min)', async () => {
@@ -139,8 +139,8 @@ describe('host', () => {
     expect(typeof memento.data.get(STATE_KEYS.data)).toBe('string');
     const second = await setup({ memento, clock });
     const snap = second.host.engine.getSnapshot();
-    expect(snap.totals.todayMinutes).toBe(12);
-    expect(snap.totals.weekMinutes).toBe(12);
+    expect(snap.totals.todayMinutes).toBe(15);
+    expect(snap.totals.weekMinutes).toBe(15);
     expect(snap.games).toHaveLength(1);
     expect(second.host.gameId).toBe(first.host.gameId);
   });
