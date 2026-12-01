@@ -5,7 +5,7 @@ you have been at it too long. It is the editor version of the Costume Companion 
 
 ## Install
 
-1. Get `costume-companion-0.0.3.vsix` (in the `extension/` folder of the repository).
+1. Get `costume-companion-0.0.4.vsix` (in the `extension/` folder of the repository).
 2. In Kiro or VS Code open the Command Palette and run **Extensions: Install from VSIX...**.
 3. Pick the `.vsix` file. The ghost appears at the right of the status bar.
 
@@ -19,14 +19,20 @@ Needs Kiro or VS Code 1.90 or newer.
   opening a terminal, and the window gaining focus. After 5 idle minutes counting pauses. No
   activity for the break length counts as a break and starts a new stretch. Log and output panels
   do not count, and no files are watched.
-- **Status bar.** Two items side by side: a one-colour ghost icon (drawn from the app's ghost) and
-  `42 min`, today's coding minutes. The minutes colour follows the costume (coven is purple). Both items turn warning-coloured at the first reminder level and
-  error-coloured at the second. The tooltip shows today, the current stretch and the mood word
-  (spooky, scary, nightmare).
+- **Continuous time is counted time only.** The current stretch adds up the minutes that were
+  counted. A pause shorter than the break length keeps the stretch going but is not added to it,
+  so the stretch is never longer than today's total (unless it started before midnight). A sleep
+  of the computer is not counted.
+- **Status bar.** One item, `<ghost> 42 min`: a one-colour ghost icon (drawn from the app's ghost)
+  and today's coding minutes, both in the costume colour (coven is purple). It turns
+  warning-coloured at the first reminder level and error-coloured at the second. The tooltip shows
+  today, the current stretch and the mood word (spooky, scary, nightmare). Click it to choose a
+  costume.
 - **Reminders.** At 75% of your longest stretch (or daily limit) you get an information message,
   at 100% a warning message, each with a line from the costume. Text looks like
-  `Costume Companion: <line>`. Each level reminds once per stretch. Press **Got it** to
-  acknowledge; two ignored reminders push the level up by one, as in the app.
+  `Costume Companion: <line>`. Each level reminds once per stretch, also across a window reload;
+  a message only comes while time is being counted. Press **Got it** to acknowledge; two ignored
+  reminders push the level up by one, as in the app.
 
 ## Output log
 
@@ -35,9 +41,9 @@ the settings in use, every tier change, every reminder (issued, shown as an info
 warning message, Got it or dismissed, or why it was not shown) and every engine warning. Nothing
 is written to disk; the log lives only in the Output panel.
 
-If the log says a message was shown but you saw nothing, check the bell in the status bar
-(Do Not Disturb hides information and warning messages) and whether notifications from this
-extension were turned off with the gear on an earlier message.
+The log starts again after each window reload. If it says a message was shown but you saw
+nothing, check the notifications (the bell in the status bar) and whether notifications from
+this extension were turned off with the gear on an earlier message.
 
 ## Settings
 
@@ -56,14 +62,17 @@ Invalid values fall back to the default for that one setting.
 
 ## Privacy
 
-No network access, no telemetry. The only thing saved is your daily and weekly totals and the
-current stretch, in the extension's own storage (`globalState`). No files are written.
+No network access, no telemetry. The only things saved are your daily and weekly totals, the
+current stretch and which reminders it already had, in the extension's own storage
+(`globalState`). No files are written.
 
 ## Limits
 
 - **Up to `idleMinutes` of overcount.** A session ends when the idle time runs out, so each
-  stretch includes up to `idleMinutes` (5 by default) after your last activity, plus up to 15
-  seconds for the check interval. Lower `idleMinutes` for a tighter count.
+  stretch includes up to `idleMinutes` (5 by default) after your last activity. Counting starts at
+  the first check after activity, up to 15 seconds late. Lower `idleMinutes` for a tighter count.
+- After an update from 0.0.3 or older the current stretch starts again from 0 (today's total is
+  kept).
 - No sound.
 - No ghost art in the editor yet: only the one-colour ghost glyph in the status bar, without a
   costume hat.

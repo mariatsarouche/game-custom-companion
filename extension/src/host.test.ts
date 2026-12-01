@@ -4,6 +4,7 @@ import { SeededRng } from '../../src/core/rng';
 import { fixedOffsetLocalTime } from '../../src/core/test-helpers';
 import { createActivityTracker } from './activity';
 import { STATE_KEYS } from './globalStateStorage';
+import { RUN_KEY } from './runStore';
 import type { MementoLike } from './globalStateStorage';
 import { createHost } from './host';
 import { loadBundledPacks } from './packs';
@@ -95,16 +96,20 @@ describe('host', () => {
     s.run(1, 0);
     const snap = s.host.engine.getSnapshot();
     expect(snap.openSessions).toHaveLength(0);
-    expect(snap.totals.todayMinutes).toBe(3.25); // stops at the next 15 s poll
+    expect(snap.totals.todayMinutes).toBe(3); // stops when focus was lost, not at the next poll
   });
 
-  it('a pause shorter than the break length keeps the continuous run', async () => {
+  it('a pause shorter than the break keeps the run, but the pause itself is not counted', async () => {
     const s = await setup();
     s.start();
     s.run(10, 1);
-    s.run(8, 0); // idle: session ended at minute 15, pause of 3 minutes by minute 18
-    s.run(1, 1); // edit at minute 19
-    expect(s.host.engine.getSnapshot().continuousMinutes).toBeGreaterThanOrEqual(19);
+    s.run(8, 0); // idle: counting ended at minute 15 (5 idle minutes), pause of 3 minutes by minute 18
+    const before = s.host.status().continuousMinutes;
+    expect(before).toBe(15);
+    s.run(2, 1); // activity at minutes 19 and 20: same run, counting again
+    const status = s.host.status();
+    expect(status.continuousMinutes).toBeGreaterThan(before);
+    expect(status.continuousMinutes).toBe(status.totals.todayMinutes);
   });
 
   it('no activity for the break length (10 min) counts as a break', async () => {
@@ -113,9 +118,9 @@ describe('host', () => {
     s.run(10, 1);
     s.run(30, 0); // idle well past 10 minutes
     s.run(2, 1);
-    const snap = s.host.engine.getSnapshot();
-    expect(snap.continuousMinutes).toBeLessThan(5);
-    expect(snap.totals.todayMinutes).toBeGreaterThanOrEqual(16);
+    const status = s.host.status();
+    expect(status.continuousMinutes).toBeLessThan(5);
+    expect(status.totals.todayMinutes).toBeGreaterThanOrEqual(16);
   });
 
   it('issues one tier 1 reminder when continuous coding reaches 75% of the limit (90 min)', async () => {
@@ -125,7 +130,7 @@ describe('host', () => {
     const issued = s.events.filter((e) => e.type === 'ReminderIssued');
     expect(issued).toHaveLength(1);
     expect(issued[0]).toMatchObject({ type: 'ReminderIssued', tier: 1 });
-    expect(s.host.engine.getSnapshot().tier).toBe(1);
+    expect(s.host.status().tier).toBe(1);
   });
 
   it('keeps today and week totals in globalState across a restart, and adds the game only once', async () => {
@@ -150,6 +155,6 @@ describe('host', () => {
     s.start();
     s.run(2, 1);
     await new Promise((r) => setTimeout(r, 0));
-    for (const key of s.memento.data.keys()) expect(Object.values(STATE_KEYS)).toContain(key);
+    for (const key of s.memento.data.keys()) expect([...Object.values(STATE_KEYS), RUN_KEY]).toContain(key);
   });
 });

@@ -2,7 +2,7 @@ import { composeReminder, EMPTY_LINE_STATE } from '../../src/core/lines';
 import type { LineState } from '../../src/core/lines';
 import type { Rng } from '../../src/core/rng';
 import type { CharacterPack, ModifierPack } from '../../src/core/themes';
-import type { EngineEvent, Ms, OutgoingEvent, Snapshot } from '../../src/core/types';
+import type { Ms, NotificationSettings, OutgoingEvent } from '../../src/core/types';
 import type { Log } from './log';
 import type { Settings } from './settings';
 
@@ -23,8 +23,9 @@ export interface RemindersDeps {
   modifiers: readonly ModifierPack[];
   rng: Rng;
   getSettings: () => Settings;
-  getSnapshot: () => Pick<Snapshot, 'continuousMinutes' | 'notificationSettings'>;
-  dispatch: (event: EngineEvent) => unknown;
+  getStatus: () => { continuousMinutes: number; notificationSettings: NotificationSettings };
+  /** Got it on a reminder. */
+  acknowledge: (reminderId: string, at: Ms) => void;
   now: () => Ms;
   /** Optional diagnostics. */
   log?: Log;
@@ -56,7 +57,7 @@ export function createReminders(deps: RemindersDeps): Reminders {
     void Promise.resolve(shown).then(
       (choice) => {
         if (choice === ACK_BUTTON) {
-          deps.dispatch({ type: 'ReminderAcknowledged', reminderId, at: deps.now() });
+          deps.acknowledge(reminderId, deps.now());
           deps.log?.info(`reminder ${reminderId}: Got it`);
         } else {
           deps.log?.info(`reminder ${reminderId}: dismissed`);
@@ -72,7 +73,7 @@ export function createReminders(deps: RemindersDeps): Reminders {
     handle(events) {
       for (const event of events) {
         if (event.type !== 'ReminderIssued') continue;
-        const snapshot = deps.getSnapshot();
+        const snapshot = deps.getStatus();
         if (!snapshot.notificationSettings.enabled) {
           deps.log?.info(`reminder ${event.reminderId}: not shown, notifications are disabled`);
           continue;

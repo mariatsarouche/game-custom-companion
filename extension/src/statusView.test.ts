@@ -15,18 +15,14 @@ const snap = (today: number, continuous: number, tier: Tier) => ({
 });
 
 describe('status view', () => {
-  it('the icon item shows the cc-ghost font icon and the minutes item whole minutes of today', () => {
+  it('one text: the cc-ghost font icon, a space and whole minutes of today', () => {
     expect(GHOST_ICON_TEXT).toBe('$(cc-ghost)');
-    const view = buildStatusView(snap(42.9, 5, 0), base, MODIFIERS);
-    expect(view.iconText).toBe('$(cc-ghost)');
-    expect(view.text).toBe('42 min');
-    expect(buildStatusView(snap(0, 0, 0), base, MODIFIERS).text).toBe('0 min');
+    expect(buildStatusView(snap(42.9, 5, 0), base, MODIFIERS).text).toBe('$(cc-ghost) 42 min');
+    expect(buildStatusView(snap(0, 0, 0), base, MODIFIERS).text).toBe('$(cc-ghost) 0 min');
   });
 
-  it('the minutes text has no icon and no emoji', () => {
-    const view = buildStatusView(snap(1, 1, 0), base, MODIFIERS);
-    expect(view.text).not.toContain('$(');
-    expect(view.text).not.toContain('👻');
+  it('no emoji', () => {
+    expect(buildStatusView(snap(1, 1, 0), base, MODIFIERS).text).not.toContain('👻');
   });
 
   it('colours the text per costume', () => {

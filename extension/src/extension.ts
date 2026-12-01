@@ -30,7 +30,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     memento: context.globalState,
     tracker,
   });
-  log.events(host.engine.startupEvents, 'startup');
+  log.events(host.startupEvents, 'startup');
 
   const status = createStatusItems(
     {
@@ -44,7 +44,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const readSettings = () => resolveSettings(vscode.workspace.getConfiguration(SETTINGS_SECTION), characterIds);
   let settings = readSettings();
   const refresh = (): void => {
-    const view = buildStatusView(host.engine.getSnapshot(), settings, host.modifiers);
+    const view = buildStatusView(host.status(), settings, host.modifiers);
     status.render(view);
   };
 
@@ -104,8 +104,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     modifiers: host.modifiers,
     rng: new SeededRng(clock.now() + 1),
     getSettings: () => settings,
-    getSnapshot: () => host.engine.getSnapshot(),
-    dispatch: (event) => host.engine.dispatch(event),
+    getStatus: () => host.status(),
+    acknowledge: (reminderId, at) => host.acknowledge(reminderId, at),
     now: () => clock.now(),
     log,
   });

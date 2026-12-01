@@ -18,43 +18,31 @@ export interface StatusItemsApi<Item extends StatusItemLike, Colour> {
   themeColor(id: string): Colour;
 }
 
-/** Right-side priorities: higher sits further left, so the icon comes first and the minutes follow it. */
-export const ICON_PRIORITY = 100;
-export const MINUTES_PRIORITY = 99;
+export const STATUS_PRIORITY = 100;
 
 export interface StatusItems {
-  /** Shows the view on both items. */
   render(view: StatusView): void;
   dispose(): void;
 }
 
-/** Two adjacent items: the ghost icon (no colour of its own) and the minutes (costume colour). */
+/** One item: "$(cc-ghost) 42 min" in the costume colour, with the tier background, tooltip and command. */
 export function createStatusItems<Item extends StatusItemLike, Colour>(
   api: StatusItemsApi<Item, Colour>,
   command: string,
 ): StatusItems {
-  const icon = api.createItem(ICON_PRIORITY);
-  const minutes = api.createItem(MINUTES_PRIORITY);
-  icon.name = 'Costume Companion ghost';
-  minutes.name = 'Costume Companion minutes';
-  icon.command = command;
-  minutes.command = command;
+  const item = api.createItem(STATUS_PRIORITY);
+  item.name = 'Costume Companion';
+  item.command = command;
   return {
     render(view) {
-      const background = view.background === null ? undefined : api.themeColor(view.background);
-      icon.text = view.iconText;
-      icon.tooltip = view.tooltip;
-      icon.backgroundColor = background;
-      minutes.text = view.text;
-      minutes.tooltip = view.tooltip;
-      minutes.color = view.color;
-      minutes.backgroundColor = background;
-      icon.show();
-      minutes.show();
+      item.text = view.text;
+      item.tooltip = view.tooltip;
+      item.color = view.color;
+      item.backgroundColor = view.background === null ? undefined : api.themeColor(view.background);
+      item.show();
     },
     dispose() {
-      icon.dispose();
-      minutes.dispose();
+      item.dispose();
     },
   };
 }

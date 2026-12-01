@@ -130,8 +130,9 @@ describe('activate() with a mocked vscode', () => {
     await codeFor(3); // past 10 minutes -> tier 2
     expect(fake.messages.map((m) => m.kind)).toEqual(['info', 'warning']);
     // The status bar reached the error background in the same run.
-    const minutes = fake.statusItems.find((i) => i.priority === 99);
-    expect(minutes?.backgroundColor?.id).toBe('statusBarItem.errorBackground');
+    expect(fake.statusItems).toHaveLength(1);
+    expect(fake.statusItems[0].text).toMatch(/^\$\(cc-ghost\) 1[01] min$/);
+    expect(fake.statusItems[0].backgroundColor?.id).toBe('statusBarItem.errorBackground');
     context.subscriptions.forEach((s) => s.dispose());
   });
 

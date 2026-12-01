@@ -15,15 +15,12 @@ export const TIER_BACKGROUNDS: Readonly<Record<Tier, string | null>> = {
 };
 
 export interface StatusView {
-  /** Text of the icon item. It has no colour of its own. */
-  iconText: string;
-  /** Text of the minutes item. */
+  /** One item: the ghost icon and today's minutes, e.g. "$(cc-ghost) 42 min". */
   text: string;
-  /** Hex text colour of the minutes item. */
+  /** Hex text colour (icon and minutes). */
   color: string;
   /** Theme colour id for the background, or null for none. */
   background: string | null;
-  /** Same tooltip for both items. */
   tooltip: string;
 }
 
@@ -41,8 +38,7 @@ export function buildStatusView(
   const today = floorMinutes(snapshot.totals.todayMinutes);
   const continuous = floorMinutes(snapshot.continuousMinutes);
   return {
-    iconText: GHOST_ICON_TEXT,
-    text: `${today} min`,
+    text: `${GHOST_ICON_TEXT} ${today} min`,
     color: settings.colour ?? costumeColour(settings.costume),
     background: TIER_BACKGROUNDS[tier],
     tooltip: `Today: ${today} min\nContinuous: ${continuous} min\nMood: ${tierName(tier)}`,

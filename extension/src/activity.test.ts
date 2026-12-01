@@ -97,4 +97,25 @@ describe('activity tracker', () => {
     tracker.setFocused(true);
     expect(tracker.isActive()).toBe(false);
   });
+
+  it('activeUntil: null before activity, last activity plus idle time after', () => {
+    const { clock, tracker } = setup({ idleMinutes: 5 });
+    expect(tracker.activeUntil()).toBeNull();
+    tracker.onActivity();
+    expect(tracker.activeUntil()).toBe(START + 5 * MIN);
+    clock.advance(MIN);
+    tracker.onActivity();
+    expect(tracker.activeUntil()).toBe(START + 6 * MIN);
+  });
+
+  it('activeUntil: the moment focus was lost when that came first; cleared when focus returns', () => {
+    const { clock, tracker } = setup({ idleMinutes: 5 });
+    tracker.onActivity();
+    clock.advance(2 * MIN);
+    tracker.setFocused(false);
+    clock.advance(10 * MIN);
+    expect(tracker.activeUntil()).toBe(START + 2 * MIN);
+    tracker.setFocused(true);
+    expect(tracker.activeUntil()).toBe(START + 5 * MIN);
+  });
 });

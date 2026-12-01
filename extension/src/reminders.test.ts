@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SimulatedClock } from '../../src/core/clock';
 import { SeededRng } from '../../src/core/rng';
 import { fixedOffsetLocalTime } from '../../src/core/test-helpers';
-import type { EngineEvent, OutgoingEvent } from '../../src/core/types';
+import type { OutgoingEvent } from '../../src/core/types';
 import { createActivityTracker } from './activity';
 import { createHost } from './host';
 import { loadBundledPacks } from './packs';
@@ -17,7 +17,7 @@ const issued = (tier: 1 | 2, id = 'r1'): OutgoingEvent => ({ type: 'ReminderIssu
 
 function setup(opts: { scare?: 'mild' | 'intense'; click?: string; enabled?: boolean } = {}) {
   const calls: { kind: 'info' | 'warning'; message: string; items: string[] }[] = [];
-  const dispatched: EngineEvent[] = [];
+  const acknowledged: { reminderId: string; at: number }[] = [];
   const messages: MessageApi = {
     showInformationMessage: async (message, ...items) => {
       calls.push({ kind: 'info', message, items });
@@ -34,14 +34,14 @@ function setup(opts: { scare?: 'mild' | 'intense'; click?: string; enabled?: boo
     modifiers: packs.modifiers,
     rng: new SeededRng(7),
     getSettings: () => resolveSettings(config({ scareLevel: opts.scare ?? 'intense' }), ['coven']),
-    getSnapshot: () => ({
+    getStatus: () => ({
       continuousMinutes: 95.4,
       notificationSettings: { enabled: opts.enabled ?? true, muted: false },
     }),
-    dispatch: (e) => void dispatched.push(e),
+    acknowledge: (reminderId, at) => void acknowledged.push({ reminderId, at }),
     now: () => 42,
   });
-  return { calls, dispatched, reminders };
+  return { calls, acknowledged, reminders };
 }
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -102,14 +102,14 @@ describe('reminders', () => {
     const s = setup({ click: ACK_BUTTON });
     s.reminders.handle([issued(1, 'abc')]);
     await flush();
-    expect(s.dispatched).toEqual([{ type: 'ReminderAcknowledged', reminderId: 'abc', at: 42 }]);
+    expect(s.acknowledged).toEqual([{ reminderId: 'abc', at: 42 }]);
   });
 
   it('a dismissed message does not acknowledge', async () => {
     const s = setup({ click: undefined });
     s.reminders.handle([issued(1)]);
     await flush();
-    expect(s.dispatched).toEqual([]);
+    expect(s.acknowledged).toEqual([]);
   });
 
   it('does not repeat a line until 4 others were shown', () => {
@@ -143,8 +143,8 @@ describe('one reminder per tier (engine rule, through the host)', () => {
       modifiers: host.modifiers,
       rng: new SeededRng(3),
       getSettings: () => resolveSettings(config({}), ['coven']),
-      getSnapshot: () => host.engine.getSnapshot(),
-      dispatch: (e) => host.engine.dispatch(e),
+      getStatus: () => host.status(),
+      acknowledge: (reminderId, at) => host.acknowledge(reminderId, at),
       now: () => clock.now(),
     });
     tracker.onActivity();
