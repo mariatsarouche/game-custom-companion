@@ -288,7 +288,11 @@ ticks the task and commits.
        toast animation; glow and scale change instantly; tier still readable
        muted; off = motion returns.
   - E. Cards and persistence: Library bad form shows errors and adds nothing; good
-       add clears fields and errors; label "Process name"; remove
+       add clears fields and errors; label "Process name"; pressing a game name fills the
+       form and shows "Edit game" (pressing another name switches the edit), Cancel and
+       Save work, focus moves to Name and back to that game's name button, the game
+       keeps its minutes, and a new process name is picked up by the
+       watcher (start the game in the demo after an edit); remove
        leaves every readout; minutes labelled "today". Goals bad value keeps old
        goals, good value clears errors. Notifications: enabled and muted are
        independent. Costume: each character and modifier; ceiling changes at once;

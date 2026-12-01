@@ -341,21 +341,33 @@ describe('wardrobe and scare level cards', () => {
     expect(scare, 'the segments apply a modifier change').toContain("applyChange(props, 'modifier', choice.id)");
     expect(wardrobe, 'the packs apply a character change').toContain("applyChange(props, 'character', choice.id)");
   });
-  it('cards are in the layout order, the scare level sits under Notifications, and there are eight glass cards', () => {
-    const areas = [...appSource.matchAll(/className="area-([a-z]+)"/g)].map((m) => m[1]);
-    expect(areas, 'DOM order is the single-column order').toStrictEqual([
-      'room',
-      'companion',
-      'library',
-      'goals',
-      'costume',
-      'notifications',
-      'scare',
-      'demo',
-    ]);
-    const columns = appSource.split('className="page-col"').slice(1).map((chunk) => [...chunk.matchAll(/className="area-([a-z]+)"/g)].map((m) => m[1]));
-    expect(columns.length, 'three columns').toBe(3);
-    expect(columns[2], 'column 3: Notifications, Scare level, Demo controls').toStrictEqual(['notifications', 'scare', 'demo']);
+  it('cards are laid out in three columns, the Wardrobe moves with the Demo card, and there are eight glass cards', () => {
+    type Placed = { condition: 'always' | 'demo' | 'nodemo'; name: string };
+    const tokens = /\{demo (!==|===) undefined && wardrobe\}|\{wardrobe\}|\{demo !== undefined && \(\s*<div className="area-([a-z]+)">|<div className="area-([a-z]+)">/g;
+    const chunks = appSource.split('className="page-col"').slice(1);
+    const placed: Placed[][] = chunks.map((chunk) =>
+      [...chunk.matchAll(tokens)].map((m): Placed => {
+        if (m[0] === '{wardrobe}') return { condition: 'always', name: 'costume' };
+        if (m[0].endsWith('wardrobe}')) return { condition: m[1] === '!==' ? 'demo' : 'nodemo', name: 'costume' };
+        if (m[2] !== undefined) return { condition: 'demo', name: m[2] };
+        return { condition: 'always', name: m[3] ?? '' };
+      }),
+    );
+    expect(placed.length, 'three columns').toBe(3);
+    const columnsFor = (withDemo: boolean): string[][] =>
+      placed.map((column) => column.filter((p) => p.condition === 'always' || (p.condition === 'demo') === withDemo).map((p) => p.name));
+    const web = columnsFor(true);
+    expect(web[0], 'web column 1: Room, Companion').toStrictEqual(['room', 'companion']);
+    expect(web[1], 'web column 2: Library, Goals, Wardrobe').toStrictEqual(['library', 'goals', 'costume']);
+    expect(web[2], 'web column 3: Notifications, Scare level, Demo controls').toStrictEqual(['notifications', 'scare', 'demo']);
+    expect(web.flat(), 'web single-column order').toStrictEqual(['room', 'companion', 'library', 'goals', 'costume', 'notifications', 'scare', 'demo']);
+    const desktop = columnsFor(false);
+    expect(desktop[0], 'desktop column 1: Room, Companion').toStrictEqual(['room', 'companion']);
+    expect(desktop[1], 'desktop column 2: Library, Goals').toStrictEqual(['library', 'goals']);
+    expect(desktop[2], 'desktop column 3: Notifications, Wardrobe, Scare level').toStrictEqual(['notifications', 'costume', 'scare']);
+    expect(desktop.flat(), 'desktop single-column order').toStrictEqual(['room', 'companion', 'library', 'goals', 'notifications', 'costume', 'scare']);
+    expect(appSource, 'the Wardrobe element is defined once').toMatch(/const wardrobe = \(\s*<div className="area-costume">/);
+    expect((appSource.match(/area-costume/g) ?? []).length, 'and rendered through that element only').toBe(1);
     const cardFiles = Object.values(import.meta.glob<string>('../ui/**/*.tsx', { query: '?raw', import: 'default', eager: true }));
     const cards = cardFiles.reduce((sum, source) => sum + (source.match(/<GlassCard\b/g) ?? []).length, 0);
     expect(cards, 'the blurred cards: at most eight').toBe(8);
@@ -427,6 +439,87 @@ describe('glass.css controls', () => {
 });
 const demoSource = Object.values(import.meta.glob<string>('../ui/cards/DemoCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
 const librarySource = Object.values(import.meta.glob<string>('../ui/cards/LibraryCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+describe('library edit mode', () => {
+  it('the game name looks like text and is the edit button, and the form has a heading and a button group on the right', () => {
+    const css = glassCss();
+    const heading = rule(css, '.form-heading');
+    expect(declared(heading, 'grid-column'), 'heading spans the grid').toBe('1 / -1');
+    expect(declared(heading, 'color'), 'heading text colour').toBe('var(--text)');
+    const buttons = rule(css, '.form-buttons');
+    expect(declared(buttons, 'display'), 'buttons side by side').toBe('flex');
+    expect(declared(buttons, 'gap'), 'button gap').toBe('var(--pad)');
+    expect(declared(rule(css, '.form-actions'), 'justify-self'), 'group stays on the right').toBe('end');
+    expect(declared(rule(css, '.game-actions'), 'gap'), 'row button gap').toBe('var(--switch-gap)');
+    expect(declared(rule(css, '.game-actions .glass-button'), 'padding'), 'compact row buttons').toBe('0.25rem 0.75rem');
+    const name = rule(css, '.game-name-button');
+    for (const [property, value] of [
+      ['font', 'inherit'],
+      ['color', 'inherit'],
+      ['background', 'none'],
+      ['border', '0'],
+      ['padding', '0'],
+      ['cursor', 'pointer'],
+      ['overflow', 'hidden'],
+      ['text-overflow', 'ellipsis'],
+      ['white-space', 'nowrap'],
+      ['min-width', '0'],
+    ] as const) {
+      expect(declared(name, property), `.game-name-button ${property}`).toBe(value);
+    }
+    expect(declared(rule(css, '.game-name-button:hover'), 'text-decoration'), 'underline on hover').toBe('underline');
+    const focus = rule(css, '.game-name-button:focus-visible');
+    expect(declared(focus, 'text-decoration'), 'underline on focus').toBe('underline');
+    expect(focus, 'the ring is the global one: no outline of its own').not.toMatch(/outline/);
+    expect(declared(rule(css, '.game-info'), 'display'), 'name button and minutes side by side').toBe('flex');
+    expect(declared(rule(css, '.game-info'), 'overflow'), 'the row does not clip the focus ring').toBeNull();
+    expect(declared(rule(css, '.game-minutes'), 'flex'), 'the minutes keep their size').toBe('none');
+    expect(declared(rule(css, '.list-box'), 'padding'), 'room for the focus ring inside the scroll box').toBe('0.25rem');
+  });
+  it('the Library row has the name as the edit button, then Start or Stop and Remove, and edit mode shows a heading with Cancel before Save', () => {
+    const row = /<li key=\{game\.id\} className="game-row">([^]*?)<\/li>/.exec(librarySource)?.[1] ?? '';
+    const order = [...row.matchAll(/>\s*(Remove|\{running \? 'Stop' : 'Start'\})\s*<\/button>/g)].map((m) => m[1]);
+    expect(order, 'row buttons in order: no separate Edit button').toStrictEqual(["{running ? 'Stop' : 'Start'}", 'Remove']);
+    expect(row, 'no Edit button text').not.toMatch(/>\s*Edit\s*<\/button>/);
+    expect(row.indexOf('game-name-button'), 'the name comes before the buttons').toBeLessThan(row.indexOf('game-actions'));
+    expect(row, 'the minutes are plain text after the name button').toMatch(/<\/button>\s*<span className="game-minutes">: \{floorMinutes\(/);
+    expect(librarySource, 'heading only in edit mode').toMatch(/editing !== null && <h3 className="form-heading">Edit game<\/h3>/);
+    expect(librarySource.indexOf('>\n                Cancel'), 'Cancel comes before Save').toBeGreaterThan(-1);
+    expect(librarySource.indexOf('Cancel')).toBeLessThan(librarySource.indexOf('>\n                Save'));
+    expect(librarySource, 'add mode keeps Add game').toContain('Add game');
+  });
+  it('Save dispatches GameUpdated through the same form check as Add, and Cancel and Save both end the edit', () => {
+    expect(librarySource, 'Save uses the add-form validation').toMatch(/function saveEdit[^]*?parseGameForm\(\{ name, executable \}\)/);
+    expect(librarySource, 'errors are shown on a failed Save').toMatch(/function saveEdit[^]*?setErrors\(parsed\.errors\)/);
+    expect(librarySource, 'Save dispatches GameUpdated with the id and trimmed values').toContain(
+      "shell.dispatch({ type: 'GameUpdated', gameId, name: parsed.game.name, executable: parsed.game.executable })",
+    );
+    expect(librarySource, 'a successful Save leaves edit mode').toMatch(/GameUpdated[^]*?endEdit\(gameId\)/);
+    expect(librarySource, 'Cancel leaves edit mode').toContain('onClick={() => endEdit(editing)}');
+    expect(librarySource, 'leaving edit mode clears the fields and the errors').toMatch(/function endEdit[^]*?setEditingId\(null\);\s*clearForm\(\);/);
+    expect(librarySource, 'clearForm clears name, executable and errors').toMatch(/function clearForm[^]*?setName\(''\);[^]*?setExecutable\(''\);[^]*?setErrors\(\[\]\);/);
+    expect(librarySource, 'a game removed during the edit ends it').toContain('games.some((game) => game.id === editingId)');
+  });
+  it('the name button is a button with an Edit aria-label and a title, and clicking another name while editing refills the form', () => {
+    const button = /<button\s+type="button"\s+className="game-name-button"([^]*?)>\s*\{game\.name\}\s*<\/button>/.exec(librarySource)?.[1] ?? '';
+    expect(button, 'a plain button').not.toBe('');
+    expect(button, 'aria-label').toContain('aria-label={`Edit ${game.name}`}');
+    expect(button, 'title with the full name').toContain('title={game.name}');
+    expect(button, 'click starts the edit of this game').toContain('onClick={() => startEdit(game)}');
+    const start = /function startEdit[^]*?\n {2}\}/.exec(librarySource)?.[0] ?? '';
+    expect(start, 'startEdit does not depend on being in edit mode, so another name switches the edit').not.toMatch(/editing|editingId\s*[!=]==/);
+    expect(start, 'it switches the edit to that game').toContain('setEditingId(game.id)');
+    expect(start, 'it refills the form').toMatch(/setName\(game\.name\);[^]*?setExecutable\(game\.executable \?\? ''\)/);
+    expect(start, 'it clears old errors').toContain('setErrors([])');
+  });
+  it('focus moves to the Name field when a name is pressed and back to that name button on Save and Cancel', () => {
+    expect(librarySource, 'Edit fills the form').toMatch(/function startEdit[^]*?setName\(game\.name\);[^]*?setExecutable\(game\.executable \?\? ''\)/);
+    expect(librarySource, 'Edit focuses the Name field').toMatch(/function startEdit[^]*?nameInput\.current\?\.focus\(\)/);
+    expect(librarySource, 'the Name input has the ref').toContain('<input ref={nameInput}');
+    expect(librarySource, 'Save and Cancel focus that game name button').toMatch(/function endEdit[^]*?nameButtons\.current\.get\(gameId\)\?\.focus\(\)/);
+    expect(librarySource, 'each name button registers itself by game id').toContain('nameButtons.current.set(game.id, element)');
+    expect(librarySource, 'and unregisters when it goes').toContain('nameButtons.current.delete(game.id)');
+  });
+});
 describe('glass.css fields, chosen segment, demo status and footer size', () => {
   it('fields read as inputs: a lighter fill and a stronger rim than buttons, and a legible placeholder', () => {
     const css = glassCss();

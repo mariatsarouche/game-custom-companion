@@ -528,6 +528,29 @@ describe('shell setGames', () => {
   });
 });
 
+describe('shell setGames after an update', () => {
+  const doom: Game = { id: 'a', name: 'Doom', source: 'manual', executable: 'doom.exe' };
+  const updateEvent = { type: 'GameUpdated', gameId: 'a', name: 'Doom II', executable: 'doom2.exe' } as const;
+  it('a GameUpdated with a new executable tells the watcher again, with the new executable', () => {
+    const { engine, watcher, shell } = setup({ games: [doom] });
+    engine.nextGames.push([{ ...doom, name: 'Doom II', executable: 'doom2.exe' }]);
+    shell.dispatch(updateEvent);
+    expect(watcher.setGamesCalls).toHaveLength(2);
+    expect(watcher.setGamesCalls[1]).toEqual([{ id: 'a', name: 'Doom II', source: 'manual', executable: 'doom2.exe' }]);
+  });
+  it('an update that only renames does not tell the watcher again', () => {
+    const { engine, watcher, shell } = setup({ games: [doom] });
+    engine.nextGames.push([{ ...doom, name: 'Doom II' }]);
+    shell.dispatch({ ...updateEvent, executable: 'doom.exe' });
+    expect(watcher.setGamesCalls).toHaveLength(1);
+  });
+  it('a case-only change of the executable counts as a change', () => {
+    const { engine, watcher, shell } = setup({ games: [doom] });
+    engine.nextGames.push([{ ...doom, executable: 'DOOM.EXE' }]);
+    shell.dispatch({ ...updateEvent, name: 'Doom', executable: 'DOOM.EXE' });
+    expect(watcher.setGamesCalls).toHaveLength(2);
+  });
+});
 describe('shell onTierChanged', () => {
   const tierChanged: OutgoingEvent = { type: 'TierChanged', from: 0, to: 1, at: 10 };
   const warning: OutgoingEvent = { type: 'Warning', code: 'W', message: 'm' };

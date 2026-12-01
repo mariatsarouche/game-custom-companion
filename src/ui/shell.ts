@@ -23,19 +23,21 @@ export interface Shell {
 }
 
 export function createShell({ engine, platform, scheduler, log }: ShellDeps): Shell {
-  let lastGameIds: string[] | null = null;
+  // What the watcher cares about: which games, in which order, and the executable of each. A rename
+  // alone does not change what it watches; a new executable (GameUpdated) does.
+  let lastWatched: string[] | null = null;
 
   function syncGames(): void {
     const active: Game[] = engine.getSnapshot().games.filter((g) => g.removedAt === undefined);
-    const ids = active.map((g) => g.id);
+    const watched = active.map((g) => `${g.id}\u0000${g.executable ?? ''}`);
     if (
-      lastGameIds !== null &&
-      ids.length === lastGameIds.length &&
-      ids.every((id, i) => id === lastGameIds?.[i])
+      lastWatched !== null &&
+      watched.length === lastWatched.length &&
+      watched.every((entry, i) => entry === lastWatched?.[i])
     ) {
       return;
     }
-    lastGameIds = ids;
+    lastWatched = watched;
     platform.processWatcher.setGames(active);
   }
 

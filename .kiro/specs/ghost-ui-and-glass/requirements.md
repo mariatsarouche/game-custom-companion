@@ -40,13 +40,15 @@ listed in a task) or manual (a step on the running page, listed as a task).
 2. THE SYSTEM SHALL call the product "Costume Companion" in the page heading, the tab title
    of index.web.html and index.desktop.html, and the README title.
 3. THE SYSTEM SHALL lay out the cards, from 900 px, in three fixed columns of equal width
-   (flex, in a container at most 1480 px wide): the room card with the ghost and Companion;
-   then Library, Goals and Costume (the Wardrobe); then Notifications, Scare level and Demo
-   controls. A collapsed card
-   is only as tall as its summary.
+   (flex, in a container at most 1480 px wide). The Wardrobe's place depends on the Demo card.
+   Web (Demo card shown): column 1 Room, Companion; column 2 Library, Goals, Wardrobe; column 3
+   Notifications, Scare level, Demo controls. Desktop (no Demo card): column 1 Room, Companion;
+   column 2 Library, Goals; column 3 Notifications, Wardrobe, Scare level. A collapsed card is
+   only as tall as its summary.
 4. WHEN the viewport is narrower than 900 px THE SYSTEM SHALL stack the cards in one column,
-   in the order Room, Companion, Library, Goals, Costume, Notifications, Scare level, Demo
-   controls, and
+   in the same order as the columns read: Room, Companion, Library, Goals, Wardrobe,
+   Notifications, Scare level, Demo controls on the web; Room, Companion, Library, Goals,
+   Notifications, Wardrobe, Scare level on the desktop; and
    SHALL NOT scroll sideways at 360 px or 1366 px wide.
 5. THE SYSTEM SHALL use a small version of the ghost as the favicon.
 6. WHEN platform.capabilities.demoControls is true (the web demo only; not the desktop app or
@@ -182,7 +184,18 @@ The optional per-tier "background" of a pack is not used in this spec.
    the field fill); the labels stay.
 3. WHEN adding a game succeeds THE SYSTEM SHALL clear the fields and any earlier errors.
 4. WHEN adding fails THE SYSTEM SHALL show the errors under the form and add nothing.
-
+5. THE SYSTEM SHALL let the user edit a game by pressing its name: the name in each row is a
+   button (it looks like the name, underlines on hover and focus, has the accessible name
+   "Edit <name>" and the full name as its title); the row's other buttons are Start or Stop
+   (demo only) and Remove. WHEN the user presses a game name THE SYSTEM SHALL fill the form
+   with the game's name and process name, show a heading "Edit game" in the form, replace "Add game" with "Cancel" and "Save"
+   (Cancel to the left of Save), and move focus to the Name field. Cancel clears the form and
+   leaves edit mode. Save validates like Add (errors are shown the same way), dispatches
+   GameUpdated, clears the form and leaves edit mode. After Save or Cancel focus returns to the
+   game's name button. Pressing another game's name while editing switches the edit to that
+   game (the form is refilled and any errors are cleared). The game keeps its id, sessions
+   and totals. A game removed during the edit ends the edit. After GameUpdated the process watcher is told again when the process
+   name changed (a rename alone does not need it).
 **Check:** auto (the form helpers, existing); manual (add, error, add again, remove).
 
 ### R8: Costume card

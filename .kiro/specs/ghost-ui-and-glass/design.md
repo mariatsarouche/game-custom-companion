@@ -130,8 +130,11 @@ used in this spec.
   Without backdrop-filter support the card falls back to var(--card-fill-solid) with no blur.
 - Layout: `.page-grid` is a flex row (gap var(--gap), align-items flex-start) of three
   `.page-col` columns (flex 1 1 0, a flex column with the same gap), in a container of width
-  100%, at most 1480 px, centred. Column 1: room, companion. Column 2: library,
-  goals, costume. Column 3: notifications, scare level, demo. The cards keep their DOM order. Below 900 px
+  100%, at most 1480 px, centred. Column 1: room, companion. Web (the Demo
+  card is shown, from the existing `demo` prop in App): column 2 library, goals, wardrobe;
+  column 3 notifications, scare level, demo. Desktop (no Demo card): column 2 library, goals;
+  column 3 notifications, wardrobe, scare level. App renders one `wardrobe` element in one of the
+  two places (`demo !== undefined` or `demo === undefined`); no flag, no CSS switch. The cards keep their DOM order. Below 900 px
   `.page-grid` is a block and `.page-col` is `display: contents`, so it is one column in the
   same order (the cards keep a bottom margin there). The room card is at least 400 px tall,
   with the ghost centred in it, 180 px wide from 700 px, 240 px from 1100 px and 160 px below. The gap token is
@@ -160,6 +163,17 @@ used in this spec.
   already exists and is tested. The chosen ones carry aria-pressed.
 - LibraryCard, GoalsCard, NotificationsCard: the existing handlers and parsers moved from
   DevPanel, with the new labels and cleared errors.
+- LibraryCard edit mode (D-29): state `editingId`. The game name in each row is a
+  `<button class="game-name-button" aria-label="Edit <name>" title="<name>">` (the ": N min
+  today" text is plain text after it, in `.game-minutes`); pressing it fills name and
+  executable from the game and focuses the Name input (a ref), whether or not another game is
+  being edited; the form grid shows `<h3 class="form-heading">Edit
+  game</h3>` and a `.form-buttons` group holding Cancel then Save instead of Add game. Save
+  runs parseGameForm (the same check as Add) and dispatches `GameUpdated { gameId, name,
+  executable }`; Cancel and a successful Save call endEdit: clear the form and errors, leave
+  edit mode, focus that game's name button (a ref map keyed by game id). A game that is no
+  longer active ends the edit. shell.ts syncGames now compares the id and the executable of
+  each active game, so a new executable calls processWatcher.setGames again; a rename does not.
 - Toast (ToastHost): a solid card (opaque --card-fill-solid, rounded corners, border, shadow)
   for the presentation tier (already capped by the modifier through effectiveTier). The
   tier name, the badge text and the line use --text. The pack's accent for that tier is only
