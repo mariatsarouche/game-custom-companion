@@ -197,6 +197,26 @@ describe('buildDesktopApp: reminders (R6)', () => {
     expect(focusWindow).toHaveBeenCalledTimes(1);
   });
 
+  it('clicking the notification also asks the main process to show the window, through the bridge (D22)', async () => {
+    const order: string[] = [];
+    const fake = fakeBridge();
+    const bridge: DesktopBridge = { ...fake.bridge, showWindow: () => void order.push('show') };
+    const { app, os } = await build({ bridge, focusWindow: () => void order.push('focus') });
+    app.platform.notifier.notify(reminder);
+    expect(order).toEqual([]);
+    (os.created[0].handle.onclick as () => void)();
+    expect(order).toEqual(['focus', 'show']);
+  });
+
+  it('a bridge without showWindow, or no bridge, still lets the click focus the window', async () => {
+    for (const bridge of [fakeBridge().bridge, undefined]) {
+      const { app, os, focusWindow } = await build({ bridge });
+      app.platform.notifier.notify(reminder);
+      expect(() => (os.created[0].handle.onclick as () => void)()).not.toThrow();
+      expect(focusWindow).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it('without a Notification object only the toast shows', async () => {
     const { app } = await build({ notification: undefined });
     app.platform.notifier.notify(reminder);

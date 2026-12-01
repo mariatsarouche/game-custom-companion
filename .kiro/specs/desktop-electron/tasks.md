@@ -103,7 +103,7 @@ User commands for a STOP step (Linux, in the worktree on branch electron):
   - a. src/adapters/desktop/bridge.d.ts and desktopProcessWatcher.ts: the
        ProcessWatcher port on top of the tracker, with a fake bridge in tests (R5.1).
        When the bridge is missing it does nothing.
-  - b. src/adapters/desktop/osNotifier.ts: the title and body builder (tierName),
+  - b. src/adapters/desktop/osNotifier.ts: the title and body builder (title "Costume Companion", D21),
        the window-not-focused rule, permission handling, onclick window.focus,
        optional close when the toast is resolved (R6). Tests.
   - c. The desktop composition and main.desktop.tsx: the desktop watcher,

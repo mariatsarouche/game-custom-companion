@@ -16,6 +16,7 @@ const START_URL = `${APP_ORIGIN}/index.desktop.html`;
 const POLL_INTERVAL_MS = 5000;
 const CHANNEL_PROCESSES = 'processes';
 const CHANNEL_SUBSCRIBE = 'processes:subscribe';
+const CHANNEL_SHOW = 'window:show';
 
 // The custom scheme must be registered before the app is ready.
 protocol.registerSchemesAsPrivileged([
@@ -136,6 +137,15 @@ ipcMain.on(CHANNEL_SUBSCRIBE, (event) => {
   const frameUrl = event.senderFrame ? event.senderFrame.url : '';
   if (!isAppUrl(frameUrl)) return;
   if (latestNames !== null) sendProcesses(event.sender, latestNames);
+});
+
+// The second message the page can send (D22): show, restore and focus the window, for a click on an OS
+// notification. Same checks as the subscription: only a frame of the app origin, and the message carries no data.
+ipcMain.on(CHANNEL_SHOW, (event, ...args) => {
+  const frameUrl = event.senderFrame ? event.senderFrame.url : '';
+  if (!isAppUrl(frameUrl)) return;
+  if (args.length !== 0) return;
+  showWindow();
 });
 
 // A second launch shows the hidden window (R2.7).

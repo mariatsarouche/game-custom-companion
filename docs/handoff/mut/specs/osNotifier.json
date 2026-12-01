@@ -111,8 +111,8 @@
  },
  {
   "name": "click handler not set",
-  "from": "        shown.onclick = () => {\n          try {\n            focusWindow();\n          } catch {\n            // Nothing else to do: the window stays as it is.\n          }\n        };\n",
-  "to": ""
+  "from": "        shown.onclick = () => {\n",
+  "to": "        void (() => {\n"
  },
  {
   "name": "click does not focus",
@@ -121,7 +121,7 @@
  },
  {
   "name": "click focus error not caught",
-  "from": "          try {\n            focusWindow();\n          } catch {\n            // Nothing else to do: the window stays as it is.\n          }",
+  "from": "          try {\n            focusWindow();\n          } catch {\n            // Go on: showWindow below can still bring the window back.\n          }",
   "to": "          focusWindow();"
  },
  {
@@ -143,5 +143,35 @@
   "name": "I3 icon passed as the title",
   "from": "new notification(title, { body, icon: OS_NOTIFICATION_ICON })",
   "to": "new notification(OS_NOTIFICATION_ICON, { body, icon: OS_NOTIFICATION_ICON })"
+ },
+ {
+  "name": "S1 showWindow not called on click",
+  "from": "            showWindow?.();\n",
+  "to": ""
+ },
+ {
+  "name": "S2 showWindow before focus",
+  "from": "          try {\n            focusWindow();\n          } catch {\n            // Go on: showWindow below can still bring the window back.\n          }\n          try {\n            showWindow?.();\n          } catch {\n            // Nothing else to do: the window stays as it is.\n          }",
+  "to": "          try {\n            showWindow?.();\n          } catch {\n            // x\n          }\n          try {\n            focusWindow();\n          } catch {\n            // y\n          }"
+ },
+ {
+  "name": "S3 showWindow error not caught",
+  "from": "          try {\n            showWindow?.();\n          } catch {\n            // Nothing else to do: the window stays as it is.\n          }",
+  "to": "          showWindow?.();"
+ },
+ {
+  "name": "S4 showWindow called at notify time, not on click",
+  "from": "        const shown = new notification(title, { body, icon: OS_NOTIFICATION_ICON });\n",
+  "to": "        const shown = new notification(title, { body, icon: OS_NOTIFICATION_ICON });\n        showWindow?.();\n"
+ },
+ {
+  "name": "S5 focus no longer called (only showWindow)",
+  "from": "            focusWindow();\n",
+  "to": ""
+ },
+ {
+  "name": "O6 icon is a hard-coded path (verifier 04z2 survivor)",
+  "from": "export const OS_NOTIFICATION_ICON: string = ghostIconUrl;",
+  "to": "export const OS_NOTIFICATION_ICON: string = '/ghost-icon-256.png';"
  }
 ]

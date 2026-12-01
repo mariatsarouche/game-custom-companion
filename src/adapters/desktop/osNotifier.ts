@@ -34,6 +34,11 @@ export interface OsNotifierDeps {
   hasFocus: () => boolean;
   /** Brings the window forward (window.focus()). Called when the user clicks the notification. */
   focusWindow: () => void;
+  /**
+   * desktopBridge.showWindow: the main process shows, restores and focuses the window (D22). window.focus()
+   * alone does not bring a hidden window back. Called after focusWindow on a click. Optional.
+   */
+  showWindow?: () => void;
 }
 
 /**
@@ -54,7 +59,7 @@ export function buildOsNotification(n: ReminderNotification): OsNotificationCont
  * Permission is requested once, when the notifier is created and the permission is still undecided.
  * Muted and "notifications enabled" are handled before this point (the shell and the engine).
  */
-export function createOsNotifier({ inner, notification, hasFocus, focusWindow }: OsNotifierDeps): Notifier {
+export function createOsNotifier({ inner, notification, hasFocus, focusWindow, showWindow }: OsNotifierDeps): Notifier {
   if (notification !== undefined && notification.permission === 'default') {
     try {
       notification.requestPermission().catch(() => {});
@@ -75,6 +80,11 @@ export function createOsNotifier({ inner, notification, hasFocus, focusWindow }:
         shown.onclick = () => {
           try {
             focusWindow();
+          } catch {
+            // Go on: showWindow below can still bring the window back.
+          }
+          try {
+            showWindow?.();
           } catch {
             // Nothing else to do: the window stays as it is.
           }

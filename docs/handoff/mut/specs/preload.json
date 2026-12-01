@@ -65,14 +65,14 @@
   "to": ""
  },
  {
-  "name": "second exposed function",
-  "from": "{ subscribeProcesses }",
-  "to": "{ subscribeProcesses, showWindow() {} }"
+  "name": "third exposed function",
+  "from": "{ subscribeProcesses, showWindow }",
+  "to": "{ subscribeProcesses, showWindow, extra() {} }"
  },
  {
   "name": "second expose call",
-  "from": "contextBridge.exposeInMainWorld('desktopBridge', { subscribeProcesses });",
-  "to": "contextBridge.exposeInMainWorld('desktopBridge', { subscribeProcesses });\ncontextBridge.exposeInMainWorld('x', {});"
+  "from": "contextBridge.exposeInMainWorld('desktopBridge', { subscribeProcesses, showWindow });",
+  "to": "contextBridge.exposeInMainWorld('desktopBridge', { subscribeProcesses, showWindow });\ncontextBridge.exposeInMainWorld('x', {});"
  },
  {
   "name": "object renamed",
@@ -93,5 +93,30 @@
   "name": "validation function renamed",
   "from": "function validateProcessNames(value) {",
   "to": "function validateNames(value) {"
+ },
+ {
+  "name": "P-S1 showWindow not exposed",
+  "from": "{ subscribeProcesses, showWindow }",
+  "to": "{ subscribeProcesses }"
+ },
+ {
+  "name": "P-S2 showWindow sends on another channel",
+  "from": "ipcRenderer.send('window:show');",
+  "to": "ipcRenderer.send('window:shows');"
+ },
+ {
+  "name": "P-S3 showWindow forwards page data",
+  "from": "function showWindow() {\n  ipcRenderer.send('window:show');",
+  "to": "function showWindow(...args) {\n  ipcRenderer.send('window:show', ...args);"
+ },
+ {
+  "name": "P-S4 showWindow sends nothing",
+  "from": "  ipcRenderer.send('window:show');\n",
+  "to": ""
+ },
+ {
+  "name": "P-S5 showWindow returns something",
+  "from": "  ipcRenderer.send('window:show');\n}",
+  "to": "  ipcRenderer.send('window:show');\n  return true;\n}"
  }
 ]

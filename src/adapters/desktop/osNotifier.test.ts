@@ -2,6 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Notifier, ReminderNotification } from '../../ports/Notifier';
 import { buildOsNotification, createOsNotifier, OS_NOTIFICATION_ICON, OS_NOTIFICATION_TITLE } from './osNotifier';
 import type { OsNotificationCtor, OsNotificationHandle } from './osNotifier';
+import ICON_URL_FROM_VITE from './ghost-icon-256.png';
+import iconInline from './ghost-icon-256.png?inline';
+
+/** The PNG bytes, from the base64 data URL Vite makes with ?inline. */
+const ICON_BYTES = Uint8Array.from(atob(iconInline.slice(iconInline.indexOf(',') + 1)), (c) => c.charCodeAt(0));
 
 const reminder = (over: Partial<ReminderNotification> = {}): ReminderNotification => ({
   reminderId: 'r1',
@@ -81,9 +86,20 @@ describe('buildOsNotification (R6.2, D21)', () => {
 });
 
 describe('the notification icon (D21)', () => {
-  it('is the 256 px ghost PNG imported through Vite', () => {
+  it('is the 256 px ghost PNG imported through Vite (the exact module URL, not a hand-written path)', () => {
     expect(typeof OS_NOTIFICATION_ICON).toBe('string');
-    expect(OS_NOTIFICATION_ICON).toMatch(/ghost-icon-256(-[\w-]+)?\.png$/);
+    // The URL Vite gives for this very file. A hard-coded '/ghost-icon-256.png' is a different string.
+    expect(OS_NOTIFICATION_ICON).toBe(ICON_URL_FROM_VITE);
+    expect(OS_NOTIFICATION_ICON).not.toBe('/ghost-icon-256.png');
+    expect(OS_NOTIFICATION_ICON).toContain('/src/adapters/desktop/ghost-icon-256');
+  });
+
+  it('the imported file is a 256 x 256 PNG', () => {
+    const bytes = ICON_BYTES;
+    expect([...bytes.slice(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    expect(view.getUint32(16)).toBe(256);
+    expect(view.getUint32(20)).toBe(256);
   });
 });
 
@@ -130,6 +146,49 @@ describe('createOsNotifier: when the window is focused (R6.2)', () => {
 });
 
 describe('createOsNotifier: click (R6.3)', () => {
+  it('clicking calls window.focus first, then the bridge showWindow (D22)', () => {
+    const order: string[] = [];
+    const inner: Notifier = { notify: vi.fn() };
+    const fake = fakeNotification('granted');
+    const notifier = createOsNotifier({
+      inner,
+      notification: fake.ctor,
+      hasFocus: () => false,
+      focusWindow: () => void order.push('focus'),
+      showWindow: () => void order.push('show'),
+    });
+    notifier.notify(reminder());
+    expect(order).toEqual([]);
+    fake.created[0].handle.onclick?.();
+    expect(order).toEqual(['focus', 'show']);
+  });
+
+  it('a focus that throws still lets showWindow run, and a showWindow that throws does not escape', () => {
+    const shown = vi.fn(() => {
+      throw new Error('bridge gone');
+    });
+    const fake = fakeNotification('granted');
+    const notifier = createOsNotifier({
+      inner: { notify: vi.fn() },
+      notification: fake.ctor,
+      hasFocus: () => false,
+      focusWindow: () => {
+        throw new Error('no window');
+      },
+      showWindow: shown,
+    });
+    notifier.notify(reminder());
+    expect(() => fake.created[0].handle.onclick?.()).not.toThrow();
+    expect(shown).toHaveBeenCalledTimes(1);
+  });
+
+  it('without showWindow the click only focuses', () => {
+    const { notifier, fake, focusWindow } = setup();
+    notifier.notify(reminder());
+    expect(() => fake?.created[0].handle.onclick?.()).not.toThrow();
+    expect(focusWindow).toHaveBeenCalledTimes(1);
+  });
+
   it('clicking the notification focuses the window', () => {
     const { notifier, fake, focusWindow } = setup();
     notifier.notify(reminder());

@@ -19,7 +19,7 @@ function validateProcessNames(value) {
   return value.slice();
 }
 
-// The one function of the bridge. The callback receives only arrays of strings.
+// The first function of the bridge. The callback receives only arrays of strings.
 function subscribeProcesses(callback) {
   if (typeof callback !== 'function') return () => {};
   const listener = (_event, payload) => {
@@ -33,4 +33,10 @@ function subscribeProcesses(callback) {
   };
 }
 
-contextBridge.exposeInMainWorld('desktopBridge', { subscribeProcesses });
+// The second function (the design's pre-approved fallback, D22): ask the main process to show and focus the
+// window, for a click on an OS notification. It sends an empty message; anything the page passes is ignored.
+function showWindow() {
+  ipcRenderer.send('window:show');
+}
+
+contextBridge.exposeInMainWorld('desktopBridge', { subscribeProcesses, showWindow });

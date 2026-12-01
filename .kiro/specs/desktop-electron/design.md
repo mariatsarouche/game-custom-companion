@@ -108,7 +108,10 @@ Through contextBridge, expose exactly desktopBridge.subscribeProcesses(callback)
 No other function is exposed. The one allowed addition is showWindow() (an empty
 message; main shows and focuses the window). It is built only if manual step C shows
 that clicking the notification does not bring the hidden window forward (see the
-pre-approved table).
+pre-approved table). Manual step C showed exactly that (4e item 4), so it is built (D22):
+showWindow() sends an empty window:show message; the main process accepts it only from
+a frame of the app origin and only without data, then restores the window if
+minimised, shows it and focuses it.
 
 ## The page side
 

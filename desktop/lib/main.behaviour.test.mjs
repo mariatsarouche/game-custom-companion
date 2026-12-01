@@ -615,9 +615,69 @@ describe('main.cjs behaviour: polling and the processes channel (R4.1, R3.2)', (
     expect(dead.sent).toEqual([]);
   });
 
-  it('registers exactly one ipc channel', async () => {
+  it('registers exactly two ipc channels: the subscription and the show request', async () => {
     const world = await boot();
-    expect(world.ipcRegistrations).toEqual(['processes:subscribe']);
+    expect(world.ipcRegistrations).toEqual(['processes:subscribe', 'window:show']);
+  });
+});
+
+describe('main.cjs behaviour: the show request from a notification click (D22)', () => {
+  const show = (world, event, ...args) => world.ipc['window:show'](event, ...args);
+
+  it('from the app page: a hidden, minimised window is restored, shown and focused', async () => {
+    const world = await boot();
+    win(world).visible = false;
+    win(world).minimized = true;
+    show(world, { senderFrame: appFrame });
+    expect(win(world).minimized).toBe(false);
+    expect(win(world).visible).toBe(true);
+    expect(win(world).focused).toBe(true);
+  });
+
+  it('a window that is only hidden is shown and focused, and not restored', async () => {
+    const world = await boot();
+    const restore = vi.spyOn(win(world), 'restore');
+    win(world).visible = false;
+    show(world, { senderFrame: appFrame });
+    expect(restore).not.toHaveBeenCalled();
+    expect(win(world).visible).toBe(true);
+    expect(win(world).focused).toBe(true);
+  });
+
+  it('is ignored from another origin, a look-alike origin or a missing frame (fail closed)', async () => {
+    const world = await boot();
+    win(world).visible = false;
+    for (const senderFrame of [
+      { url: 'https://example.com/' },
+      { url: 'app://companion.evil/' },
+      { url: 'app://other/' },
+      { url: '' },
+      { url: undefined },
+      null,
+      undefined,
+    ]) {
+      show(world, { senderFrame });
+    }
+    expect(win(world).visible).toBe(false);
+    expect(win(world).focused).toBe(false);
+  });
+
+  it('is ignored when the message carries any data', async () => {
+    const world = await boot();
+    win(world).visible = false;
+    show(world, { senderFrame: appFrame }, 'x');
+    show(world, { senderFrame: appFrame }, undefined);
+    show(world, { senderFrame: appFrame }, { a: 1 }, 2);
+    expect(win(world).visible).toBe(false);
+    expect(win(world).focused).toBe(false);
+  });
+
+  it('does not throw after the window is gone or destroyed', async () => {
+    const world = await boot();
+    win(world).destroyed = true;
+    expect(() => show(world, { senderFrame: appFrame })).not.toThrow();
+    win(world).handlers.closed();
+    expect(() => show(world, { senderFrame: appFrame })).not.toThrow();
   });
 
   it('does not send to a destroyed window', async () => {

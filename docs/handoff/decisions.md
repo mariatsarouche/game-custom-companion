@@ -97,3 +97,13 @@ Recorded 2026-11-29, newest last.
   (desktop/build/icon.png, electron-builder's default Linux icon path, for Task 5). Only the PNGs are
   committed. The run-all.sh line for the zod spec stays (the user's word); one more line for the
   consoleWarnings spec follows the same pattern.
+- D22 (2026-12-01). 4e item 4 failed: clicking the OS notification did not bring the hidden window
+  back. The design's pre-approved fallback is applied: the preload exposes a second function,
+  desktopBridge.showWindow(), which sends an empty window:show message (anything the page passes is
+  ignored). desktop/main.cjs accepts it only from a frame of the app origin and only without data
+  (the same sender check as the subscription), then restores the window if minimised, shows it and
+  focuses it (the existing showWindow used for a second launch). The notification click calls
+  window.focus() first, as before, then the bridge's showWindow; each in its own try. The icon test
+  now compares with the URL Vite gives for the file, so a hard-coded path fails (verifier 04z2 O6).
+  tasks.md 4b text updated to match D21. 4e results so far: check C retest pass, item 1 pass (title,
+  sound, ghost icon), item 3 pass, item 4 fail (this fix), items 2 and 5 not tested yet.

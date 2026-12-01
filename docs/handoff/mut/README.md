@@ -51,16 +51,16 @@ If you change a source file, a pattern may stop matching. The runner then says s
 | validate.json | desktop/lib/validate.cjs | desktop/lib/validate.test.mjs | 18 |
 | presence.json | src/adapters/desktop/presence.ts | src/adapters/desktop/presence.test.ts | 37 |
 | desktopProcessWatcher.json | src/adapters/desktop/desktopProcessWatcher.ts | src/adapters/desktop/desktopProcessWatcher.test.ts | 27 |
-| osNotifier.json | src/adapters/desktop/osNotifier.ts | src/adapters/desktop/osNotifier.test.ts | 29 |
-| buildDesktopApp.json | src/app/buildDesktopApp.ts | src/app/buildDesktopApp.test.ts | 47 |
+| osNotifier.json | src/adapters/desktop/osNotifier.ts | src/adapters/desktop/osNotifier.test.ts | 35 |
+| buildDesktopApp.json | src/app/buildDesktopApp.ts | src/app/buildDesktopApp.test.ts | 50 |
 | mainDesktopEntry.json | src/app/main.desktop.tsx | src/app/buildDesktopApp.test.ts (text assertions on the entry) | 24 |
 | zodJitless.json | src/adapters/desktop/zodJitless.ts | src/adapters/desktop/zodJitless.test.ts | 3 |
 | consoleWarnings.json | src/adapters/desktop/consoleWarnings.ts | src/adapters/desktop/consoleWarnings.test.ts | 7 |
 | source.json | desktop/lib/source.cjs | desktop/lib/source.test.mjs | 22 |
 | appPath.json | desktop/lib/appPath.cjs | all of desktop/lib | 17 |
-| preload.json | desktop/preload.cjs | desktop/lib/preload.test.mjs | 19 |
-| main-config.json | desktop/main.cjs | desktop/lib/window.config.test.mjs | 40 |
-| main-behaviour.json | desktop/main.cjs | all of desktop/lib | 79 |
+| preload.json | desktop/preload.cjs | desktop/lib/preload.test.mjs | 24 |
+| main-config.json | desktop/main.cjs | desktop/lib/window.config.test.mjs | 46 |
+| main-behaviour.json | desktop/main.cjs | all of desktop/lib | 85 |
 | csp.json | index.desktop.html | all of desktop/lib | 17 |
 | package-scripts.json | desktop/package.json | desktop/lib/window.config.test.mjs | 6 |
 

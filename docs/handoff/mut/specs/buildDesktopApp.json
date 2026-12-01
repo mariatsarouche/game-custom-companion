@@ -41,8 +41,8 @@
  },
  {
   "name": "OS notifier removed from the chain",
-  "from": "    inner: createOsNotifier({\n      inner: createToastNotifier(toasts),\n      notification: deps.notification,\n      hasFocus: deps.hasFocus,\n      focusWindow: deps.focusWindow,\n    }),",
-  "to": "    inner: createToastNotifier(toasts),"
+  "from": "    inner: createOsNotifier({\n      inner: createToastNotifier(toasts),",
+  "to": "    inner: ((x) => x)({\n      inner: createToastNotifier(toasts),"
  },
  {
   "name": "OS notifier gets no Notification",
@@ -233,5 +233,20 @@
   "name": "W4 warn presence not checked",
   "from": "  if (deps.warn !== undefined) forwardWarnings(log, deps.warn);\n",
   "to": "  forwardWarnings(log, deps.warn as (message: string) => void);\n"
+ },
+ {
+  "name": "B-S1 showWindow not passed",
+  "from": "      showWindow: () => deps.bridge?.showWindow?.(),\n",
+  "to": ""
+ },
+ {
+  "name": "B-S2 showWindow is a no-op",
+  "from": "showWindow: () => deps.bridge?.showWindow?.(),",
+  "to": "showWindow: () => {},"
+ },
+ {
+  "name": "B-S3 showWindow calls focusWindow instead",
+  "from": "showWindow: () => deps.bridge?.showWindow?.(),",
+  "to": "showWindow: () => deps.focusWindow(),"
  }
 ]

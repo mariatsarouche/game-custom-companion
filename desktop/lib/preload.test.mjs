@@ -45,20 +45,45 @@ describe('preload: what it exposes (R3.1)', () => {
     expect(runPreload().requires).toEqual(['electron']);
   });
 
-  it('exposes exactly one object, desktopBridge, with exactly one function', () => {
+  it('exposes exactly one object, desktopBridge, with exactly the two allowed functions (R3.1, D22)', () => {
     const { exposed } = runPreload();
     expect(exposed.length).toBe(1);
     const [name, api] = exposed[0];
     expect(name).toBe('desktopBridge');
-    expect(Object.keys(api)).toEqual(['subscribeProcesses']);
+    expect(Object.keys(api)).toEqual(['subscribeProcesses', 'showWindow']);
     expect(typeof api.subscribeProcesses).toBe('function');
+    expect(typeof api.showWindow).toBe('function');
   });
 
   it('the source calls exposeInMainWorld once and does not use ipcRenderer.invoke or sendSync', () => {
     expect(preloadSource.match(/exposeInMainWorld\(/g)?.length).toBe(1);
     expect(preloadSource).not.toMatch(/\.invoke\(|sendSync\(|sendTo\(|postMessage\(/);
-    expect(preloadSource.match(/ipcRenderer\.send\(/g)?.length).toBe(1);
+    expect(preloadSource.match(/ipcRenderer\.send\(/g)?.length).toBe(2);
     expect(preloadSource).toMatch(/ipcRenderer\.send\('processes:subscribe'\)/);
+    expect(preloadSource).toMatch(/ipcRenderer\.send\('window:show'\)/);
+  });
+});
+
+describe('preload: showWindow (R3.2, D22)', () => {
+  it('sends one empty window:show message and returns nothing', () => {
+    const { exposed, sent, listeners } = runPreload();
+    expect(exposed[0][1].showWindow()).toBeUndefined();
+    expect(sent).toEqual([['window:show']]);
+    expect([...listeners.keys()]).toEqual([]);
+  });
+
+  it('ignores anything the page passes: the message stays empty', () => {
+    const { exposed, sent } = runPreload();
+    exposed[0][1].showWindow('x', { a: 1 }, () => {}, 5);
+    exposed[0][1].showWindow(undefined);
+    expect(sent).toEqual([['window:show'], ['window:show']]);
+  });
+
+  it('subscribing and showing are independent', () => {
+    const { exposed, sent } = runPreload();
+    exposed[0][1].subscribeProcesses(() => {});
+    exposed[0][1].showWindow();
+    expect(sent).toEqual([['processes:subscribe'], ['window:show']]);
   });
 });
 

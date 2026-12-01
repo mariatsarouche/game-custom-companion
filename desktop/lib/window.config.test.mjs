@@ -120,17 +120,21 @@ describe('main.cjs: polling and the processes channel (R4.1, R3.2)', () => {
     expect(main).toMatch(/source\.read\(\)/);
   });
 
-  it('sends only on the channel processes, and listens only for the subscribe message', () => {
+  it('sends only on the channel processes, and listens only for the subscribe and show messages', () => {
     expect(main).toMatch(/CHANNEL_PROCESSES\s*=\s*'processes'/);
     expect(main).toMatch(/CHANNEL_SUBSCRIBE\s*=\s*'processes:subscribe'/);
     expect(main.match(/\.send\(/g)?.length).toBe(1);
     expect(main).toMatch(/webContents\.send\(CHANNEL_PROCESSES,\s*toMessage\(names\)\)/);
-    expect(main.match(/ipcMain\.(on|once|handle)\(/g)).toEqual(['ipcMain.on(']);
+    expect(main.match(/ipcMain\.(on|once|handle)\(/g)).toEqual(['ipcMain.on(', 'ipcMain.on(']);
     expect(main).toMatch(/ipcMain\.on\(CHANNEL_SUBSCRIBE/);
+    expect(main).toMatch(/CHANNEL_SHOW\s*=\s*'window:show'/);
+    expect(main).toMatch(/ipcMain\.on\(CHANNEL_SHOW,\s*\(event,\s*\.\.\.args\)\s*=>\s*\{[^}]*if \(!isAppUrl\(frameUrl\)\) return;\s*if \(args\.length !== 0\) return;\s*showWindow\(\);/);
   });
 
   it('answers a subscription only for a frame of the app origin, with the latest list', () => {
     expect(main).toMatch(/if \(!isAppUrl\(frameUrl\)\) return;/);
+    // Both handlers (subscribe and show) check the sender frame and fail closed on a missing frame.
+    expect(main.match(/const frameUrl = event\.senderFrame \? event\.senderFrame\.url : '';\n\s*if \(!isAppUrl\(frameUrl\)\) return;/g)?.length).toBe(2);
     expect(main).toMatch(/if \(latestNames !== null\) sendProcesses\(event\.sender,\s*latestNames\)/);
   });
 

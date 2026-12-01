@@ -103,6 +103,8 @@ export async function buildDesktopApp(deps: BuildDesktopAppDeps): Promise<Deskto
       notification: deps.notification,
       hasFocus: deps.hasFocus,
       focusWindow: deps.focusWindow,
+      // The bridge's showWindow, when the preload has it (D22). Read at click time, so it is always the current bridge.
+      showWindow: () => deps.bridge?.showWindow?.(),
     }),
   });
   const sound = createWebSoundPlayer({
