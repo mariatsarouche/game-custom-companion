@@ -74,3 +74,13 @@ Recorded 2026-11-29, newest last.
   covers `http:example.com` (no slashes): blocked, not opened. (3) The baseline is "the main tip the
   user names at each merge", not a tag (BUILDER.md, VERIFIER.md, electron-branch.md); the current
   one is D17. (4) The duplicate mutant name in csp.json is fixed.
+- D19 (2026-11-30). Second "main merged": merge commit fa261fd, main tip f7223bb. New baseline: 1225
+  tests in 83 files (the user's count agrees); the web dist is byte-identical to a build of f7223bb;
+  raw evidence in docs/handoff/baseline-fa261fd.md. The verifier compares against f7223bb from now on
+  (VERIFIER.md rule 13). inpageToasts is on for every target (the user's App.tsx change), so Task 4c
+  has the toast space without a desktop change.
+- D20 (2026-11-30). Mutation scripts, option B of verdict 04y: only the README and comment wording was
+  corrected (signal handlers do not run in the middle of a run; an interrupted vitest child can count as a
+  false kill with a "?" in the Tests column). No more code changes to the mutation scripts; they run
+  only in a throw-away copy. Option A on N9 (two tests) was accepted by the user. audit-02 and
+  audit-03 will not be sent and are skipped.

@@ -35,7 +35,7 @@
 12. Anchor. The first lines of the verdict name the work commit under test (and the
     report commit), taken from git log, not the commit of the verdict itself.
 13. Web build baseline. The baseline is the main tip the user names at each merge (D17, D18); the
-    current one is 99d538c (the merge commit is 635cc6f). Compare the branch's web dist with a real
+    current one is f7223bb (the merge commit is fa261fd; the earlier one was 99d538c, merge 635cc6f). Compare the branch's web dist with a real
     build of that main tip: put the old tree outside the repo with git archive (no checkout, no
     worktree, no stash),
     link node_modules, run npm run build:web there, then compare both dist folders and

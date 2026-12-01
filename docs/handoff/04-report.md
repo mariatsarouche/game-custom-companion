@@ -712,6 +712,12 @@ mutants=6 survived=0
 
 ## 8. Step 4d (STOP), manual B with the fake source: for you, Linux, on branch electron
 
+*Updated after the second "main merged" (merge commit fa261fd, main tip f7223bb): the Library form labels are now "Name" and "Process name" (with the
+placeholders "Game name" and "game.exe"), the Demo game seed is called "Demo game" (web only), and the toast space (`inpageToasts`) is now on for every
+target, so the desktop page leaves room for the toasts. The commands are unchanged except where marked.*
+
+Run in a terminal, from the repository root, on branch electron:
+
 ```
 git pull origin electron
 npm install
@@ -720,15 +726,18 @@ cd desktop && npm install && npm run build:page
 COMPANION_FAKE_PROCESSES=/tmp/fake.txt npm run dev
 ```
 
+(The last two lines run in `desktop/`, where the `cd` left you. Keep this terminal for the app; open a second terminal for the `echo` commands below.)
+
 In the window:
 
 1. The page renders: the room, the companion, Library, Goals, Costume, Notifications and the Scare level cards.
    The **Demo controls card is not there**, there is **no footer** ("Made with Kiro..."), and the Library rows have **no Start or Stop buttons**.
-   (From 1100 px wide, toasts may sit over the cards until your App.tsx change is merged; that is expected for now.)
+   From 1100 px wide the page content leaves room on the right for the toasts.
 2. Open the devtools (Ctrl+Shift+I): no errors, no CSP messages.
-3. In the Library card add a game: name `Fake Game`, executable `fakegame`.
-4. In a second terminal: `echo fakegame >> /tmp/fake.txt`. Within about 5 seconds the game's session starts (the companion card shows a running game).
-5. Remove the name: `: > /tmp/fake.txt`. The session stays for one more poll and stops about 10 seconds later (two polls in a row).
+3. In the Library card fill the form: **Name** `Fake Game`, **Process name** `fakegame`, then press **Add game**. The row reads `Fake Game: 0 min today`.
+4. In the second terminal: `echo fakegame >> /tmp/fake.txt`. Within about 5 seconds the Companion card's line `Continuous:` changes from `idle` to `0 min` (then `1 min`, ...)
+   and the Library row's minutes start to count.
+5. Remove the name: `: > /tmp/fake.txt`. The session stays for one more poll and ends about 10 seconds later (two polls in a row): `Continuous:` goes back to `idle`.
 6. Optional: `echo FAKEGAME.exe >> /tmp/fake.txt` starts it again (case and .exe are ignored).
 7. Optional (from report 03e): in the devtools console run `location.href = 'https://example.com/'`; the default browser should open and the window should stay on the app.
 
