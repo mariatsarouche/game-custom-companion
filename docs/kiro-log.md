@@ -809,6 +809,20 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
   reduced motion, Brave and Chrome: n/a, no record in the repo.
 - Next: Dec 1 gate (dev .deb on Linux Mint) has no record in git. Dec 2 night is the hard freeze.
 
+- Later on Dec 2 (HEAD 668861e, main = origin/main): the electron branch was merged into main
+  (32214fa, Linux .deb desktop app). Before it: Tasks 5 and 6 of the desktop work (6f754eb
+  electron-builder config, ba45261 version 1.0.0 and README desktop section), backdrop images for
+  coven, prism and xmas (d4ff92b), 25a61b7 Removed note and focus after Remove (D-35).
+- UI fixes after the merge: d2f8dfd keep backdrop-filter in the production build, 7eb4d87 dark scroll
+  bars, card names, mood pill (D-30, D-31), 4060590 Demo controls open by default (D-36),
+  67e68f3 footer gap (D-37), 668861e Whispers heading in the toast column, footer centred (D-38).
+  Each UI fix added tests in glassCss.test.ts. 6d88b45 set the freeze to Thu Dec 3 in workflow.md.
+- Verify today (npm run verify, exit 0): 87 test files, 1311 tests passed (1010 in the entry above).
+- Went wrong: the footer took two commits (67e68f3, then 668861e), and backdrop-filter was dropped
+  by the production build until d2f8dfd.
+- Not tested: n/a, no record in the repo of manual checks of the .deb on Mint after the merge,
+  or of the D-36 to D-38 layouts at 1366, 390, 360 px.
+- Next: .deb check on Linux Mint (Dec 1 gate, no git record), then video and write-up.
 ## Dec 1 (Web: planning and review)
 - Electron Task 4 tested on Mint: detection, sound (unlock at start),
   OS notification "Costume Companion" with the ghost icon, Show brings
@@ -821,3 +835,37 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
 - Where Web was wrong: called our tier sound "Mint's ping"; proposed
   Demo in column 2 before the user's better per-target layout.
 - Not tested: Saved ✓ in a browser, extension 0.0.5, the .deb.
+
+## Dec 2 (Web: planning and review)
+- Electron: Task 4 approved after real tests (detection, sound unlock,
+  OS notification, Show, restart). Task 5 .deb built and installed;
+  Task 6 version 1.0.0 and README. Final audit: FIX FIRST for one
+  electron pointer in workflow.md; merged into main, steering fixed
+  (electron-branch.md manual, freeze Thu Dec 3).
+- Extension 0.0.3 to 0.0.5: silent reminders and wrong numbers after a
+  reload came from run state restored badly; one status bar item with
+  the user's ghost as a font glyph; "your code" in the lines.
+- UI on main: Saved/Added/Removed notes with focus after Remove; names
+  Companion and Playtime, mood pill; dark scroll bars; Wardrobe moves
+  with the Demo card; Demo open by default; footer gap and bottom
+  placement (dvh in @supports); Whispers heading in the toast column.
+- Blur bug found by the game builder: the minifier keeps only the last
+  backdrop-filter line, so live cards had no blur. Fixed on main.
+- Assets: Prism chimes (pmiller), Xmas bells (Streetpoptunez,
+  Cloud-10), all CC0; three Unsplash backdrops as WebP; Xmas hat in
+  its pack. Lines for Prism, Xmas and welcome drafted by Web,
+  approved by the user.
+- Branches built in cloud sessions: pack-worlds (rim, backdrops,
+  Prism, Xmas, welcome, swirl, glint, toasts clear on a costume
+  change; main merged in), stretch-game (Ghost jump with wind
+  streaks), soft-delete (started overnight). Reviewer and audits run
+  overnight.
+- Where Web was wrong: guessed a 1px card rim (it was 2px); gave the
+  backdrop commit before the D-30/D-31 commit, so pack-worlds started
+  without them; first sound copy left duplicates in docs/art/sounds;
+  a pasted script broke on a "
+"; feared a tooltip bug that was the
+  midnight rollover.
+- Not tested: the game and pack-worlds fully in a browser (Mild,
+  welcome, 390 and 360 px), extension 0.0.5 in Kiro, soft-delete,
+  a .deb built from main.
