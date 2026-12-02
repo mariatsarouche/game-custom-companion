@@ -137,3 +137,11 @@ Recorded 2026-11-29, newest last.
   PASS, through the notification's Show button. The user's message repeated the results of D24;
   verdict 04f (Task 4) and verdict 05 (Task 5 config and builds) already existed, so no new verdict
   or build was made. Steps E and F of Task 5 are still the user's.
+- D27 (2026-12-01). Task 5 manual steps, the user's run: E PASS (the unpacked app renders with the
+  user's Library, no console errors). F PASS: the .deb installs with sudo apt install; the Mint menu
+  shows Costume Companion under Accessories with the ghost icon; a real run with "kiss" gives the toast,
+  the sound without a click and the OS notification, and Show brings the window back; X hides, Ctrl+Q
+  quits; the panel shows the ghost icon; `costume-companion` from a terminal starts it. Task 5 is done.
+  Next: the user merges main into electron and sends the new main tip, which becomes the baseline for
+  the byte-identical web dist check. Task 6 adds the desktop package version 1.0.0 (desktop/package.json,
+  so the .deb is costume-companion-desktop_1.0.0_amd64.deb), with a test.
