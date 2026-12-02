@@ -52,3 +52,11 @@ export function loadSvgImage(svg: string | null): Promise<HTMLImageElement | nul
     image.src = svgDataUrl(svg);
   });
 }
+
+/** The page going away for good (not just hidden). */
+export const browserPage = {
+  onPageHide(listener: () => void): () => void {
+    window.addEventListener('pagehide', listener);
+    return () => window.removeEventListener('pagehide', listener);
+  },
+};
