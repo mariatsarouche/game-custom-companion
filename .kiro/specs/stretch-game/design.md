@@ -56,8 +56,7 @@ game code, `App` loads it with `React.lazy(() => import('./game/GameOverlay'))` 
 only when `demo !== undefined` and the overlay is open. Named exports are the rule, so the lazy
 call maps the named export: `import('./game/GameOverlay').then((m) => ({ default: m.GameOverlay }))`.
 (Task 7 checks that `vite build` still passes and that the desktop entry has no game chunk
-reference; if lazy import causes trouble with the repo's lint rules, fall back to a static import
-and accept the few kilobytes. Open question 3.)
+reference. Decided: lazy import first; a static import only if lint rejects the lazy one.)
 
 ## The pure module: `jumpGame.ts`
 No imports except `type Rng` from `../../core/rng`. Nothing reads time or the DOM.
@@ -137,7 +136,7 @@ createFrameLoop({ frames, visibility, onFrame(dtMs) }): { start(); stop(); isRun
 ```ts
 createGameSession({ demo: Pick<DemoControls,'startGame'|'stopGame'>, gameId: string,
                     page: { onPageHide(fn): () => void } })
-  -> { open(): void; close(): void; isOpen(): boolean }
+  -> { open(alreadyRunning: boolean): void; close(): void; isOpen(): boolean; startedByGame(): boolean }
 ```
 - `open` is idempotent: the first call starts the game and subscribes to `pagehide`; later calls
   do nothing. `close` is idempotent the same way: it stops once and unsubscribes.
@@ -149,8 +148,12 @@ createGameSession({ demo: Pick<DemoControls,'startGame'|'stopGame'>, gameId: str
   handler and from an unmount cleanup. Start/stop are called from event handlers and cleanup, not
   from a render, so React Strict Mode's double effect run cannot double-start (and the calls are
   idempotent anyway).
-- If the game was already running (Run demo), `open` still "starts" (a no-op in the watcher), and
-  `close` stops it. That is a stated rule (G3.6), not an accident.
+- **Ownership rule (G3.6):** `open({ alreadyRunning })` takes a boolean the caller reads from the
+  snapshot (`openSessions.some(s => s.gameId === gameId && s.endedAt === null)`) at the moment
+  of the click. When it is true, `open` does not call `startGame`, the session records
+  `startedByGame = false`, and neither `close` nor `pagehide` calls `stopGame`. When false,
+  `open` calls `startGame`, records `startedByGame = true`, and `close`/`pagehide` call
+  `stopGame` once. `isOpen()` reports the overlay state; `startedByGame()` the ownership.
 
 ## Overlay controller: `overlayController.ts`
 Framework-free. All DOM access goes through small interfaces so tests use fakes.
@@ -178,7 +181,8 @@ createOverlayController({
   new round starts, focus goes back to the panel container.
 - The toast buttons are **not** in the Tab loop (they sit in the toast host, outside the panel).
   A keyboard user can still reach them by closing the game, and a pointer or touch user can press
-  them at any time. See open question 1.
+  them at any time. This is decided. The panel shows the visible hint "Esc to close" next to the
+  Close button.
 
 ## Sprites and palette: `sprites.ts`
 - `readPalette(getVar: (name: string) => string)` returns `{ accent, text, sky, panel, border }`
@@ -198,8 +202,8 @@ createOverlayController({
   `toInlineSvg`, else `null` (shapes in code).
 - Images: `new Image()` with `src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)`.
   A data URL is not a network request. The `onerror` path switches to the fallback shape.
-- Fallback pumpkin: a rounded body in `--accent` with a small stem in `--text`, drawn with
-  `fillRect`/`arc` in `draw.ts`.
+- Fallback obstacle: one plain filled circle in `--accent`, drawn with `arc` and `fill` in
+  `draw.ts`. No stem, no face. The circle's diameter is the pumpkin's `height`, centred in its box.
 
 ## Drawing: `draw.ts` and the canvas
 - The canvas has a fixed `width`/`height` attribute of 320 x 160 times `devicePixelRatio` (capped
@@ -260,10 +264,11 @@ backdrop.
 | Case | Behaviour |
 |---|---|
 | No "Demo game" in the library | Button disabled with a hint; overlay cannot open |
-| `pumpkin.svg` missing, rejected or fails to decode | Shapes drawn in code |
+| `pumpkin.svg` missing, rejected or fails to decode | Plain filled circle in the accent |
 | `ghost.svg` rejected (should not happen) | Rounded rectangle in `--text` |
 | `startGame` or `stopGame` throws | Swallowed; overlay opens and closes normally |
 | localStorage missing, full, or a bad value | Best is 0, no write error shown |
+| Obstacle sprite absent | Plain accent circle |
 | Canvas 2D context is null | Show the text "The game needs a canvas, which this browser does not provide." and Close still works |
 | `matchMedia` missing | Treated as reduced motion (`motionAllowed()` returns false) |
 | Tab hidden | Loop cancelled; resumes with a zero first frame |

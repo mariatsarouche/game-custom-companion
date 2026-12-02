@@ -63,8 +63,11 @@ feel trapped, and I want the reminders to stay visible while I play.
    with the overlay closed SHALL do nothing.
    Check: auto.
 6. WHEN the visitor presses Tab or Shift+Tab THE SYSTEM SHALL keep focus on the panel's own
-   controls, wrapping from the last to the first and the reverse.
+   controls, wrapping from the last to the first and the reverse. The toast buttons are not in
+   the loop (decided): they stay usable by pointer and touch, and by keyboard after Close.
    Check: auto (pure next-focus function, including a panel with one control and with none).
+6a. WHILE the overlay is open THE SYSTEM SHALL show the visible hint "Esc to close" in the panel.
+   Check: auto (markup).
 7. WHILE the overlay is open THE SYSTEM SHALL mark the page grid (not the toast host) as `inert`,
    so the page behind cannot take focus or clicks. Clicking the backdrop SHALL NOT close the
    overlay.
@@ -78,13 +81,14 @@ feel trapped, and I want the reminders to stay visible while I play.
 **User story:** As a visitor, I want my time in the game to count as a real session, so that the
 companion reminds me like it would for a real game.
 
-1. WHEN the overlay opens THE SYSTEM SHALL call `demo.startGame(gameId)` exactly once.
+1. WHEN the overlay opens and the Demo game has no open session THE SYSTEM SHALL call
+   `demo.startGame(gameId)` exactly once and remember that the game started it.
    Check: auto.
-2. WHEN the overlay closes (Close button, Escape, or the component unmounting) THE SYSTEM SHALL
-   call `demo.stopGame(gameId)` exactly once.
+2. WHEN the overlay closes (Close button, Escape, or the component unmounting) and the game
+   started the session THE SYSTEM SHALL call `demo.stopGame(gameId)` exactly once.
    Check: auto.
-3. WHEN the page is hidden for good (`pagehide`) while the overlay is open THE SYSTEM SHALL call
-   `demo.stopGame(gameId)`. A tab that only becomes hidden (`visibilitychange`) SHALL NOT stop
+3. WHEN the page is hidden for good (`pagehide`) while the overlay is open and the game started
+   the session THE SYSTEM SHALL call `demo.stopGame(gameId)`. A tab that only becomes hidden (`visibilitychange`) SHALL NOT stop
    the session.
    Check: auto (fake event target).
 4. WHEN the game ends (the ghost hits a pumpkin) THE SYSTEM SHALL NOT call `stopGame`. The
@@ -97,10 +101,12 @@ companion reminds me like it would for a real game.
    Check: auto (the panel's three buttons are built from `FAST_FORWARD_STEPS`; a click calls
    `shell.advance(ms)`; the Demo card markup is unchanged) and manual (press "1 h" during play,
    the tier changes, a toast shows above the game).
-6. WHEN the overlay opens while the Demo game is already running (for example after Run demo)
-   THE SYSTEM SHALL not start it twice (the watcher already ignores a second start) and Close
-   SHALL still stop it.
-   Check: auto.
+6. WHEN the overlay opens while the Demo game already has an open session (Run demo, or any
+   start) THE SYSTEM SHALL NOT call `startGame` and SHALL NOT call `stopGame` on close: the
+   session keeps running. "Already running" is read from the snapshot (`openSessions` holds a
+   session of the game with `endedAt === null`) at the moment of opening.
+   Check: auto, both cases: (a) not running at open, so start on open and stop on close;
+   (b) running at open, so no start and no stop on close, Escape, or `pagehide`.
 7. WHEN `stopGame` or `startGame` throws THE SYSTEM SHALL keep the overlay usable and close
    normally (fail soft, no crash).
    Check: auto.
@@ -123,9 +129,10 @@ before the reminder arrives.
    manual.
 4. WHEN `src/ui/game/pumpkin.svg` exists and passes `toInlineSvg` THE SYSTEM SHALL draw the
    pumpkins from it. WHEN it is missing, rejected, or fails to load as an image THE SYSTEM SHALL
-   draw simple shapes in code instead. The build SHALL succeed with or without the file.
-   Check: auto (loader returns null for no file and for a rejected file, text for a valid one)
-   and manual (both cases).
+   draw each obstacle as a plain filled circle in the pack accent (`--accent`), with no stem and
+   no face. Dropping the SVG file in later replaces the circle with no code change. The build SHALL succeed with or without the file.
+   Check: auto (loader returns null for no file and for a rejected file, text for a valid one;
+   a draw test shows the circle is used when no sprite is present) and manual (both cases).
 5. THE SYSTEM SHALL spawn pumpkins with a gap that the ghost can always clear: for every speed
    the game reaches, the gap between two pumpkins is at least the distance the ghost travels in
    one full jump, times 1.15, plus the pumpkin width. Pumpkin sizes come from a small fixed list.
@@ -177,7 +184,7 @@ calm, so that it is not a problem for me.
    apply it at the next round (and the CSS applies at once).
    Check: auto (the mode is read when a round is created).
 5. THE SYSTEM SHALL take every colour from tokens: the panel from `--card-fill-solid` and
-   `--card-border`, text from `--text`, the ground line and fallback pumpkins from `--accent`
+   `--card-border`, text from `--text`, the ground line and the fallback circles from `--accent`
    (which follows the active pack), the sky from `--bg-base`. Colours are read from the
    computed style when a round starts. No colour literal appears in the game files except a
    fallback for a missing token.

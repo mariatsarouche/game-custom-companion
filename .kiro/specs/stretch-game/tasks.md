@@ -123,16 +123,17 @@ before the task), the criteria-to-tests table, the mutation results, the verdict
 - [ ] 3. Session link
   - Create: `src/ui/game/gameSession.ts`, `src/ui/game/gameSession.test.ts`.
   - `createGameSession` as in the design.
-  - Unit tests (fake demo recording calls, fake page event source): `open` calls `startGame`
-    once with the id; a second `open` does nothing; `close` calls `stopGame` once, a second
-    `close` does nothing; `close` before `open` does nothing; `pagehide` while open stops it once
+  - Unit tests (fake demo recording calls, fake page event source): `open(false)` calls
+    `startGame` once with the id and `startedByGame()` is true; a second `open` does nothing;
+    `close` calls `stopGame` once, a second `close` does nothing; `close` before `open` does
+    nothing; **already running case:** `open(true)` calls no `startGame`, and `close`, and
+    `pagehide`, call no `stopGame`, `startedByGame()` false; `pagehide` while open stops it once
     and unsubscribes; `pagehide` after close does nothing; a `visibilitychange`-style event (a
     different callback) does not stop it; "game over" is not an input of this module (a test
     that the public API has only `open`, `close`, `isOpen`); a throwing `startGame` or
     `stopGame` is swallowed and `isOpen` still flips; reopen after close starts again;
-    start-already-running case: the fake `startGame` is a no-op and `close` still stops.
-  - Mutations that must fail: `stopGame` called on `open`; no idempotence on `open` (double
-    start); not unsubscribing from `pagehide` on close; swallowing removed (the throw test);
+  - Mutations that must fail: `stopGame` called on `open`; ignoring `alreadyRunning` (start or
+    stop anyway); no idempotence on `open` (double start); not unsubscribing from `pagehide` on close; swallowing removed (the throw test);
     `close` without the `isOpen` guard; wrong id passed.
   - _Requirements: G3.1, G3.2, G3.3, G3.4, G3.6, G3.7_
 
@@ -168,12 +169,13 @@ before the task), the criteria-to-tests table, the mutation results, the verdict
     `ghostAsset.test.ts`), contains the `<style>` with the palette colours and a viewBox, and
     returns null for an SVG with a `<script>`; `pumpkinSprite` returns null for `{}`, null for a
     file with `<script>` or an external href, the text for a valid one, and uses the first of
-    several; `draw` records calls: ground line uses the accent, a pumpkin with no sprite draws the
-    fallback shape in the accent, a pumpkin with a sprite calls `drawImage`, a ghost with no
+    several; `draw` records calls: ground line uses the accent, **an obstacle with no sprite draws
+    one filled circle (`arc` + `fill`) in the accent and nothing else (no stem, no extra shapes)**, a pumpkin with a sprite calls `drawImage`, a ghost with no
     sprite draws the fallback rectangle; coordinates scale by one `scale` call only. Contrast:
     for every pack accent in `src/packs/character/*/pack.json`, `contrastRatio(accent, sky)` and
     `contrastRatio(text, sky)` are at least 3 using the token fallbacks.
-  - Mutations that must fail: best stored when lower; best stored when equal and a float; bad
+  - Mutations that must fail: circle drawn in the wrong colour; a second shape drawn with the
+    circle; best stored when lower; best stored when equal and a float; bad
     value returned as the best; a throwing store not caught; palette fallback swapped between two
     variables; sprite style colour for body and eyes swapped; accent not used for the ground;
     a pumpkin sprite accepted with a `<script>`.
@@ -187,7 +189,7 @@ before the task), the criteria-to-tests table, the mutation results, the verdict
     `rng`, `reducedMotion` function. It builds the canvas, the frame loop (real rAF and
     visibility adapters inside this file), the pointer handler, the score and live-region text
     and the Close, Play again and fast-forward buttons. It contains no game rules.
-  - Markup tests (`renderToStaticMarkup`): `role="dialog"` with `aria-labelledby` and a heading
+  - Markup tests (`renderToStaticMarkup`): the visible hint "Esc to close"; `role="dialog"` with `aria-labelledby` and a heading
     "Ghost jump"; no `<dialog` element; a Close button; three fast-forward buttons whose labels
     equal `FAST_FORWARD_STEPS`; a canvas with `role="img"` and a label; score and best as text;
     an `aria-live="polite"` element; "Press Space, tap or click to start" in the ready state;
@@ -212,19 +214,20 @@ before the task), the criteria-to-tests table, the mutation results, the verdict
     the page grid while open, renders the overlay beside `ToastHost` (lazy, per the design) and
     closes the session on unmount. `buildWebApp` passes a best store over the existing key-value
     store.
-  - Tests (markup and fakes): the card with `demo` shows "Play a game"; the app markup without
+  - Tests (markup and fakes): `App` reads `alreadyRunning` from the snapshot's `openSessions`;
+    the card with `demo` shows "Play a game"; the app markup without
     `demo` has no "Play a game", no `Ghost jump`, no `role="dialog"`; disabled and hint with no
-    "Demo game"; opening calls `startGame` once and closing `stopGame` once (through the real
-    session and a fake demo); game over (a state flip) calls neither; the grid carries `inert`
+    "Demo game"; opening with no open session calls `startGame` once and closing `stopGame` once; opening with
+    an open session of the Demo game calls neither (through the real session and a fake demo); game over (a state flip) calls neither; the grid carries `inert`
     only while open and the toast host never does; the Demo card markup is otherwise unchanged
     (a snapshot-free assertion of its three fast-forward buttons and Reset); `buildWebApp`
     test: the best store uses the key `costume-companion.ghost-jump.best` and a throwing store
     leaves the app building. `npm run build:web` passes with and without `pumpkin.svg` (the
     builder runs it twice, moving the file only if the user already supplied one; otherwise
-    once). Desktop build check: `npx vite build` lists no game code in the desktop entry (if lazy
-    import fails the lint rules, use the static import fallback and say so).
+    once). Desktop build check: `npx vite build` lists no game code in the desktop entry (lazy import first; a
+    static import only if lint rejects it, and the report says so).
   - Mutations that must fail: button rendered without `demo`; `startGame` called from render;
-    `stopGame` skipped on unmount; `stopGame` on game over; `inert` on the toast host's parent
+    `stopGame` skipped on unmount; `alreadyRunning` hard-coded to false; `stopGame` on game over; `inert` on the toast host's parent
     element; focus not returned (the controller `returnTo` wired to null); `gameId` of another
     game.
   - _Requirements: G1.1 to G1.4, G2.4, G2.7, G3.1 to G3.5, G6.2, G7.3_
