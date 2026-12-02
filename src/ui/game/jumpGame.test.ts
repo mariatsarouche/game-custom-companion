@@ -236,6 +236,17 @@ describe('jump numbers', () => {
   });
 });
 
+describe('world layout', () => {
+  it('the ground line ends at the bottom edge of the world: no empty strip under it', () => {
+    expect(DEFAULT_CONFIG.groundY + 2).toBe(DEFAULT_CONFIG.worldHeight);
+  });
+
+  it('the ghost at the top of a jump stays inside the world', () => {
+    const top = DEFAULT_CONFIG.groundY - jumpPeak() - DEFAULT_CONFIG.ghost.height;
+    expect(top).toBeGreaterThanOrEqual(0);
+  });
+});
+
 describe('purity', () => {
   it('jumpGame.ts uses no clock, random, DOM, React or any', () => {
     const raw = Object.values(source)[0] ?? '';

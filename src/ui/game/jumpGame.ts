@@ -15,7 +15,7 @@ export interface ObstacleSize {
 export interface GameConfig {
   worldWidth: number;
   worldHeight: number;
-  /** Height of the ground line above the bottom of the world, for drawing. */
+  /** Where the ground line starts, from the top of the world. The 2 unit line ends at the bottom edge, with no gap below it. */
   groundY: number;
   ghost: { x: number; width: number; height: number };
   /** Units per second squared, pulling the ghost down. */
@@ -46,7 +46,7 @@ export interface GameConfig {
 export const DEFAULT_CONFIG: GameConfig = {
   worldWidth: 320,
   worldHeight: 160,
-  groundY: 130,
+  groundY: 158,
   ghost: { x: 48, width: 26, height: 34 },
   gravity: 2600,
   jumpVelocity: 620,
