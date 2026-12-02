@@ -145,3 +145,7 @@ Recorded 2026-11-29, newest last.
   Next: the user merges main into electron and sends the new main tip, which becomes the baseline for
   the byte-identical web dist check. Task 6 adds the desktop package version 1.0.0 (desktop/package.json,
   so the .deb is costume-companion-desktop_1.0.0_amd64.deb), with a test.
+- D28 (2026-12-01). Third merge of main into electron: merge commit ed8415d, main tip 25a61b7 (D-29 to
+  D-35 and the Prism and Xmas sound files). New baseline: 1297 tests in 87 files; the web dist is
+  byte-identical to a build of 25a61b7; raw evidence in docs/handoff/baseline-ed8415d.md. VERIFIER.md
+  rule 13 now names 25a61b7.
