@@ -450,3 +450,81 @@ describe('createEngine skeleton', () => {
     }
   });
 });
+const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+const DOOM = { name: 'Doom', source: 'manual', executable: 'doom.exe' } as const;
+describe('GameUpdated', () => {
+  it('renames and re-points a game, keeping its id, its open session and its totals', async () => {
+    const { engine, clock } = await makeEngine();
+    engine.dispatch({ type: 'GameAdded', game: DOOM });
+    engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: T });
+    clock.set(T + 20 * MINUTE);
+    const before = engine.getSnapshot();
+    const out = engine.dispatch({ type: 'GameUpdated', gameId: 'id-1', name: '  Doom II ', executable: ' doom2.exe ' });
+    expect(out).toStrictEqual([]);
+    const after = engine.getSnapshot();
+    expect(after.games).toStrictEqual([{ id: 'id-1', name: 'Doom II', source: 'manual', executable: 'doom2.exe' }]);
+    expect(after.openSessions, 'the open session survives').toStrictEqual(before.openSessions);
+    expect(after.totals, 'totals are untouched').toStrictEqual(before.totals);
+    expect(after.totals.perGame).toStrictEqual({ 'id-1': 20 });
+    expect(after.tier).toBe(before.tier);
+  });
+  it('an invalid name or executable warns INVALID_EVENT and changes nothing', async () => {
+    const { engine } = await makeEngine();
+    engine.dispatch({ type: 'GameAdded', game: DOOM });
+    const before = engine.getSnapshot();
+    for (const [name, executable] of [['', 'x.exe'], ['  ', 'x.exe'], ['X', ''], ['X', '   ']] as const) {
+      const out = engine.dispatch({ type: 'GameUpdated', gameId: 'id-1', name, executable });
+      expect(out, `${name}|${executable}`).toHaveLength(1);
+      expect(out[0]).toMatchObject({ type: 'Warning', code: 'INVALID_EVENT' });
+      expect(out[0]?.type === 'Warning' ? out[0].message : '', 'message names the action').toMatch(/^Game not updated/);
+      expect(engine.getSnapshot().games).toStrictEqual(before.games);
+    }
+  });
+  it('an unknown id or a removed game warns INVALID_EVENT and changes nothing', async () => {
+    const { engine } = await makeEngine();
+    engine.dispatch({ type: 'GameAdded', game: DOOM });
+    const unknown = engine.dispatch({ type: 'GameUpdated', gameId: 'nope', name: 'X', executable: 'x.exe' });
+    expect(unknown[0]).toMatchObject({ type: 'Warning', code: 'INVALID_EVENT' });
+    engine.dispatch({ type: 'GameRemoved', gameId: 'id-1' });
+    const removedGame = engine.getSnapshot().games;
+    const out = engine.dispatch({ type: 'GameUpdated', gameId: 'id-1', name: 'X', executable: 'x.exe' });
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ type: 'Warning', code: 'INVALID_EVENT' });
+    expect(engine.getSnapshot().games).toStrictEqual(removedGame);
+  });
+  it('a shared executable is applied and warns EXECUTABLE_CONFLICT, like GameAdded', async () => {
+    const { engine } = await makeEngine();
+    engine.dispatch({ type: 'GameAdded', game: DOOM });
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Quake', source: 'manual', executable: 'quake.exe' } });
+    const out = engine.dispatch({ type: 'GameUpdated', gameId: 'id-2', name: 'Quake', executable: 'DOOM.EXE' });
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ type: 'Warning', code: 'EXECUTABLE_CONFLICT' });
+    expect(engine.getSnapshot().games[1]?.executable).toBe('DOOM.EXE');
+    const same = engine.dispatch({ type: 'GameUpdated', gameId: 'id-1', name: 'Doom', executable: 'doom.exe' });
+    expect(same.map((e) => e.type === 'Warning' && e.code), 'quake now shares doom.exe: still reported').toStrictEqual(['EXECUTABLE_CONFLICT']);
+  });
+  it('is saved and reloaded, and notifies subscribers only when it changes something', async () => {
+    const { engine, storage } = await makeEngine();
+    engine.dispatch({ type: 'GameAdded', game: DOOM });
+    let notified = 0;
+    engine.subscribe(() => {
+      notified += 1;
+    });
+    engine.dispatch({ type: 'GameUpdated', gameId: 'id-1', name: 'Doom II', executable: 'doom2.exe' });
+    expect(notified, 'a good update notifies once').toBe(1);
+    engine.dispatch({ type: 'GameUpdated', gameId: 'id-1', name: '', executable: 'doom2.exe' });
+    engine.dispatch({ type: 'GameUpdated', gameId: 'nope', name: 'X', executable: 'x.exe' });
+    expect(notified, 'a rejected update does not notify').toBe(1);
+    await settle();
+    const reloaded = await createEngine({
+      clock: new SimulatedClock(T),
+      rng: new SeededRng(1),
+      storage: createMemoryStorage(storage.stored()),
+      localTime: fixedOffsetLocalTime(0),
+      ids: () => 'other',
+      knownPackIds: ['p-default', 'p-two'],
+      defaultPackId: 'p-default',
+    });
+    expect(reloaded.getSnapshot().games).toStrictEqual([{ id: 'id-1', name: 'Doom II', source: 'manual', executable: 'doom2.exe' }]);
+  });
+});

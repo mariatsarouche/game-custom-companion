@@ -67,6 +67,7 @@ export type EngineEvent =
   | { type: 'GoalsChanged'; goals: Goals }
   | { type: 'GameAdded'; game: Omit<Game, 'id'> }
   | { type: 'GameRemoved'; gameId: string }
+  | { type: 'GameUpdated'; gameId: string; name: string; executable: string }  // added in the ghost-ui polish (D-29)
   | { type: 'ActivePacksChanged'; activePackIds: string[] }                        // full replace
   | { type: 'NotificationSettingsChanged'; settings: Partial<NotificationSettings> }; // merged
 
@@ -96,6 +97,7 @@ Ports (interfaces only): `Storage` (`load(): Promise<string | null>`, `save(data
 plus the `Clock` above. Engine tuning values (`maxTickGapSeconds`, `ackWindowMinutes`) live in an `EngineConfig` object passed to `createEngine`, kept separate from user-facing `Goals`. Randomness uses a seedable `Rng` (`next(): number`) defined in `src/core/rng.ts`
 with a deterministic implementation, so core stays pure and reproducible.
 
+`GameUpdated` (D-29, added after the core was tagged) renames a game and changes its executable. It calls `updateGame(library, id, { name, executable })` in `library.ts`, which validates like `addGame` (name and executable non-empty after trimming; unknown or removed id rejected) on top of `editGame`, and keeps the id, the source, the steam app id, and so the sessions and totals. A shared executable is applied and reported (`Warning('EXECUTABLE_CONFLICT')`), as on `GameAdded`; matching is trimmed and case-insensitive, with no `.exe` stripping. An invalid update, an unknown id or a removed game changes nothing and gives `Warning('INVALID_EVENT')`. It is saved like other game changes; the saved shape is unchanged, so the schema version stays.
 `GameRemoved` has no `at`. It reads `clock.now()` once and calls `removeGame(library, id, at)` and `closeSessionsForGame(sessions, id, at)` with that value in the same dispatch.
 
 ### Engine (`src/core/engine.ts`, Task 12)
@@ -209,7 +211,7 @@ reminder emitted on the same tick (no circularity). A break resets continuous pl
 | Tick gap too large | Treat as suspend (R5) |
 | Invalid `EngineConfig` field (not a positive finite number) | Use the default, add a startup `Warning('INVALID_CONFIG')` |
 | Shared executable on `GameAdded` | Game is added, `Warning('EXECUTABLE_CONFLICT')` |
-| Invalid `GameAdded`, `GameRemoved` or notification settings, or an invalid clock value on tick | Ignore, change nothing, `Warning('INVALID_EVENT')` |
+| Invalid `GameAdded`, `GameUpdated`, `GameRemoved` or notification settings, or an invalid clock value on tick | Ignore, change nothing, `Warning('INVALID_EVENT')` |
 | Already-removed game on `GameRemoved` | Ignore, keep the original `removedAt`, `Warning('INVALID_EVENT')` |
 | Invalid `ActivePacksChanged` | Ignore the whole event, no save: `Warning('MISSING_PACK')` for an unknown id, `Warning('INVALID_EVENT')` for an empty list or a duplicate |
 

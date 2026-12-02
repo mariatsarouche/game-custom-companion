@@ -31,3 +31,7 @@ Only items that were said or decided. The source is in brackets.
 - The modifier-to-ceiling table (tier thresholds are now set at 0.75 and 1.0).
 - Severity-template wording per tier, and the no-repeat window size.
 - Steam duplicate handling, and the split between local files and the Web API.
+
+
+## Things i noticed while testing 
+While testing the desktop app on a real game, I noticed the ghost goes quiet after its tier-2 reminder. The next step is repeating reminders while you keep playing past your limit.

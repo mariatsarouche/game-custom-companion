@@ -3,7 +3,64 @@ import { addGame } from '../core/library';
 import { resolveActive } from '../core/themes';
 import type { CharacterPack, ModifierPack } from '../core/themes';
 import type { Goals, Session } from '../core/types';
+import type { Scheduler } from '../ports/Scheduler';
 
+/** How long the "Saved" note stays fully visible after a save, in milliseconds. */
+export const SAVED_NOTE_MS = 2000;
+/** How long it fades out, in milliseconds. It is the same 300 ms as the opacity transition in glass.css. */
+export const SAVED_FADE_MS = 300;
+/** The fade time to use: the full fade when motion is allowed, 0 (clear at once) under reduced motion. */
+export function savedFadeMs(motionAllowed: boolean): number {
+  return motionAllowed ? SAVED_FADE_MS : 0;
+}
+/** True when the page may animate (the same condition as the no-preference block in glass.css). With no matchMedia it is false. */
+export function motionAllowed(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+}
+/** 'visible': shown. 'fading': text kept, opacity going to 0. 'idle': nothing shown, text cleared. */
+export type SavedState = 'idle' | 'visible' | 'fading';
+/**
+ * The timing of the "Saved" note. flash() shows it ('visible') and, after `ms`, fades it ('fading'), keeps
+ * the text for `fadeMs()` and then clears it ('idle'). A `fadeMs()` of 0 clears it at once. Flashing again
+ * at any point (also during the fade) cancels the pending step and shows it again; dispose() cancels the
+ * pending step. Time comes from the injected scheduler only.
+ */
+export function createSavedFlag(
+  scheduler: Pick<Scheduler, 'setTimeout' | 'clearTimeout'>,
+  onChange: (state: SavedState) => void,
+  fadeMs: () => number = () => SAVED_FADE_MS,
+  ms: number = SAVED_NOTE_MS,
+): { flash(): void; dispose(): void } {
+  let pending: { handle: unknown } | null = null;
+  function cancel(): void {
+    if (pending !== null) scheduler.clearTimeout(pending.handle);
+    pending = null;
+  }
+  function later(step: () => void, delay: number): void {
+    const timer: { handle: unknown } = { handle: null };
+    timer.handle = scheduler.setTimeout(() => {
+      if (pending === timer) pending = null;
+      step();
+    }, delay);
+    pending = timer;
+  }
+  return {
+    flash() {
+      cancel();
+      onChange('visible');
+      later(() => {
+        const fade = fadeMs();
+        if (fade <= 0) {
+          onChange('idle');
+          return;
+        }
+        onChange('fading');
+        later(() => onChange('idle'), fade);
+      }, ms);
+    },
+    dispose: cancel,
+  };
+}
 /** True when a session of the game is open, so the row shows Stop instead of Start. */
 export function isGameRunning(openSessions: readonly Session[], gameId: string): boolean {
   return openSessions.some((session) => session.gameId === gameId && session.endedAt === null);

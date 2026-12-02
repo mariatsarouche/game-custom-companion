@@ -60,6 +60,7 @@ export type EngineEvent =
   | { type: 'GoalsChanged'; goals: Goals }
   | { type: 'GameAdded'; game: Omit<Game, 'id'> }
   | { type: 'GameRemoved'; gameId: string }
+  | { type: 'GameUpdated'; gameId: string; name: string; executable: string } // keeps id, source and sessions
   | { type: 'ActivePacksChanged'; activePackIds: string[] }              // full replace
   | { type: 'NotificationSettingsChanged'; settings: Partial<NotificationSettings> }; // merged
 

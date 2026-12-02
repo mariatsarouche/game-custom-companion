@@ -40,6 +40,13 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
   const demo = platform.capabilities.demoControls ? platform.demo : undefined;
   const theme = useTheme(snapshot, { characters, modifiers });
   const accessorySvg = theme.accessoryUrl === null ? undefined : rawSvg.get(theme.accessoryUrl);
+  // The Wardrobe sits in column 2 after Goals when the Demo card is shown (web), and in column 3 between
+  // Notifications and Scare level when it is not (desktop). The two places are never both shown.
+  const wardrobe = (
+    <div className="area-costume">
+      <CostumeCard snapshot={snapshot} shell={shell} characters={characters} modifiers={modifiers} rawSvg={rawSvg} />
+    </div>
+  );
   // A toast shown above the presentation tier is stale: remove it (never acknowledge it). The effect
   // depends on the tier and the store, not on the list, so it runs when the tier changes.
   useEffect(() => {
@@ -74,19 +81,18 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
           </div>
           <div className="page-col">
             <div className="area-library">
-              <LibraryCard snapshot={snapshot} shell={shell} demo={demo} />
+              <LibraryCard snapshot={snapshot} shell={shell} demo={demo} scheduler={scheduler} />
             </div>
             <div className="area-goals">
-              <GoalsCard snapshot={snapshot} shell={shell} />
+              <GoalsCard snapshot={snapshot} shell={shell} scheduler={scheduler} />
             </div>
-            <div className="area-costume">
-              <CostumeCard snapshot={snapshot} shell={shell} characters={characters} modifiers={modifiers} rawSvg={rawSvg} />
-            </div>
+            {demo !== undefined && wardrobe}
           </div>
           <div className="page-col">
             <div className="area-notifications">
               <NotificationsCard snapshot={snapshot} shell={shell} />
             </div>
+            {demo === undefined && wardrobe}
             <div className="area-scare">
               <ScareLevelCard snapshot={snapshot} shell={shell} characters={characters} modifiers={modifiers} />
             </div>

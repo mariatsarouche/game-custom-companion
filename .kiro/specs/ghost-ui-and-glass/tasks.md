@@ -288,9 +288,18 @@ ticks the task and commits.
        toast animation; glow and scale change instantly; tier still readable
        muted; off = motion returns.
   - E. Cards and persistence: Library bad form shows errors and adds nothing; good
-       add clears fields and errors; label "Process name"; remove
+       add clears fields and errors; label "Process name"; pressing a game name fills the
+       form and shows "Edit game" (pressing another name switches the edit), Cancel and
+       Save work, focus moves to Name and back to that game's name button, the game
+       keeps its minutes, and a new process name is picked up by the
+       watcher (start the game in the demo after an edit); remove
        leaves every readout; minutes labelled "today". Goals bad value keeps old
-       goals, good value clears errors. Notifications: enabled and muted are
+       goals, good value clears errors; "Saved ✓" shows next to Save goals and next to
+       the Library form after an edit Save, and "Added ✓" after a good Add (the new row
+       scrolls into view in the list; a bad Add shows no note), and "Removed <name>"
+       after Remove (focus moves to the next row's name, else the previous row's, else the
+       Name field; also when the removed game was being edited), each for about 2 s, fades out (instant with
+       reduced motion), and a quick second save shows it again. Notifications: enabled and muted are
        independent. Costume: each character and modifier; ceiling changes at once;
        choice survives a reload; chosen state is a ring, not an outline. The ghost
        appears three times (room, costume preview, toast avatar) with no id clash.

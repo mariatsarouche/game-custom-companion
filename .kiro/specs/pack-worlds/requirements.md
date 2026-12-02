@@ -98,8 +98,10 @@ Check: auto.
    tile always and on other tiles on hover and focus.
 6. THE SYSTEM SHALL allow at most eight blurred cards (this replaces R2.4 of
    ghost-ui-and-glass). Tiles are not counted.
-7. THE SYSTEM SHALL order the cards: Room, Companion, Costume, Wardrobe, Library,
-   Goals, Notifications, Demo controls.
+7. THE SYSTEM SHALL order the cards as ghost-ui-and-glass R1.3 says. Web (Demo card shown):
+   Room, Companion | Library, Goals, Wardrobe | Notifications, Scare level, Demo controls.
+   Desktop (no Demo card): Room, Companion | Library, Goals | Notifications, Wardrobe,
+   Scare level. Below 900 px: one column in that reading order.
 
 Check: auto (CSS-text tests, a pure tile-view function); manual.
 

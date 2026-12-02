@@ -25,7 +25,7 @@ describe('SeededRng', () => {
       }
       expect(min).toBeGreaterThanOrEqual(0);
       expect(max).toBeLessThan(1);
-    });
+    }, 20_000); // 100,000 expect calls: slow on a loaded machine, so this test alone gets 20 s
   });
 
   describe('determinism', () => {

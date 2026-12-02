@@ -101,7 +101,8 @@
   padding: var(--pad);
 }
 
-/* Three fixed columns from 900 px (room, companion, costume | library, goals | notifications, demo). One column below. */
+/* Three fixed columns from 900 px. Web (Demo card shown): room, companion | library, goals, wardrobe | notifications, scare level, demo.
+   Desktop (no Demo card): room, companion | library, goals | notifications, wardrobe, scare level. One column below. */
 .page-grid {
   display: flex;
   gap: var(--gap);
@@ -328,15 +329,42 @@ input[type='checkbox']:checked {
   flex-wrap: nowrap;
 }
 .game-info {
+  display: flex;
   min-width: 0;
+  white-space: nowrap;
+}
+/* The game name is the Edit button: it reads as the name, and the ellipsis is on the button. */
+.game-name-button {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.game-name-button:hover {
+  text-decoration: underline;
+}
+.game-name-button:focus-visible {
+  text-decoration: underline;
+}
+.game-minutes {
+  flex: none;
 }
 .game-actions {
   display: flex;
   flex: none;
-  gap: var(--pad);
+  gap: var(--switch-gap);
+}
+/* The row buttons (Start or Stop, Remove) are compact, so the name keeps some room. */
+.game-actions .glass-button {
+  padding: 0.25rem 0.75rem;
 }
 /* Forms: labels in one column, full-width fields in the other, the action button on the right. */
 .form-grid {
@@ -358,6 +386,29 @@ input[type='checkbox']:checked {
   grid-column: 1 / -1;
   justify-self: end;
 }
+/* The buttons of the form (Add game, or Cancel then Save), side by side on the right. */
+.form-buttons {
+  display: flex;
+  gap: var(--pad);
+}
+/* "Saved" note next to a Save button: empty and invisible when idle, shown for about two seconds after a save. */
+.saved-note {
+  align-self: center;
+  color: var(--text);
+  font-size: 0.875rem;
+  opacity: 0;
+}
+.saved-note[data-visible='true'] {
+  opacity: 1;
+}
+/* Edit mode is named in the form itself. */
+.form-heading {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+}
 /* Switches: every checkbox sits in a .switch-label (box, then text, one gap); labels stack with the same gap. */
 .switch-list {
   display: flex;
@@ -373,6 +424,7 @@ input[type='checkbox']:checked {
 .list-box {
   max-height: var(--list-max-height);
   overflow-y: auto;
+  padding: 0.25rem;
 }
 /* The demo event log: its own scroll box, newest event on top, tight lines. */
 .log-box {
@@ -566,5 +618,8 @@ input[type='checkbox']:checked {
   }
   .ghost[data-crop='full'] {
     transition: transform 400ms ease;
+  }
+  .saved-note {
+    transition: opacity 300ms ease;
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeGames, addGame, editGame, removeGame } from './library';
+import { activeGames, addGame, editGame, removeGame, updateGame } from './library';
 import type { IdGenerator, LibraryResult, RemoveResult } from './library';
 import type { Game } from './types';
 
@@ -309,5 +309,71 @@ describe('soft-delete: conflicts and edits', () => {
     const r = addGame(lib, manual('C', 'c.exe'), () => 'g1');
     expect(r.ok).toBe(false);
     expect(lib).toHaveLength(2);
+  });
+});
+describe('updateGame', () => {
+  const setup = () => {
+    const gen = counter();
+    const a = must(addGame([], manual('A', 'a.exe'), gen));
+    const b = must(addGame(a.library, manual('B', 'b.exe'), gen));
+    return b.library;
+  };
+  it('renames and changes the executable, trimmed, keeping the id and the order', () => {
+    const lib = setup();
+    const r = must(updateGame(lib, 'g1', { name: '  Alpha ', executable: ' alpha.exe ' }));
+    expect(r.game).toEqual({ id: 'g1', name: 'Alpha', source: 'manual', executable: 'alpha.exe' });
+    expect(r.library.map((g) => g.id)).toEqual(['g1', 'g2']);
+    expect(r.conflicts).toEqual([]);
+    expect(lib[0]?.name, 'the old library is untouched').toBe('A');
+  });
+  it('rejects an empty or blank name and an empty or blank executable, leaving the library alone', () => {
+    const lib = setup();
+    for (const name of ['', '   ', 42, undefined]) {
+      expect(updateGame(lib, 'g1', { name, executable: 'a.exe' }).ok, `name ${String(name)}`).toBe(false);
+    }
+    for (const executable of ['', '   ', 42, undefined]) {
+      expect(updateGame(lib, 'g1', { name: 'A', executable }).ok, `executable ${String(executable)}`).toBe(false);
+    }
+    expect(lib.map((g) => g.name)).toEqual(['A', 'B']);
+  });
+  it('rejects an unknown id and a removed game', () => {
+    const lib = setup();
+    expect(updateGame(lib, 'nope', { name: 'Z', executable: 'z.exe' }).ok).toBe(false);
+    const archived = lib.map((g) => (g.id === 'g1' ? { ...g, removedAt: 5 } : g));
+    const result = updateGame(archived, 'g1', { name: 'Z', executable: 'z.exe' });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.join(' ')).toContain('removed');
+  });
+  it('a shared executable does not block the update: the other active games are reported, case-insensitively', () => {
+    const lib = setup();
+    const clash = must(updateGame(lib, 'g1', { name: 'A', executable: ' B.EXE ' }));
+    expect(clash.conflicts.map((g) => g.id)).toEqual(['g2']);
+    expect(clash.library.find((g) => g.id === 'g1')?.executable).toBe('B.EXE');
+    const own = must(updateGame(lib, 'g1', { name: 'A', executable: 'A.EXE' }));
+    expect(own.conflicts, 'the updated game is not its own conflict').toEqual([]);
+    const archived = lib.map((g) => (g.id === 'g2' ? { ...g, removedAt: 5 } : g));
+    expect(must(updateGame(archived, 'g1', { name: 'A', executable: 'b.exe' })).conflicts, 'removed games are ignored').toEqual([]);
+  });
+  it('does not match a trailing .exe: "doom" and "doom.exe" are different executables', () => {
+    const lib = setup();
+    expect(must(updateGame(lib, 'g1', { name: 'A', executable: 'b' })).conflicts).toEqual([]);
+  });
+  it('rejects a blank executable on a steam game, whose executable is optional when it is added', () => {
+    const gen = counter('s');
+    const steam = must(addGame([], { source: 'steam', name: 'Half', steamAppId: 70 }, gen)).library;
+    const snapshot = JSON.stringify(steam);
+    for (const executable of ['', '   ']) {
+      const result = updateGame(steam, 's1', { name: 'Half-Life', executable });
+      expect(result.ok, `executable "${executable}"`).toBe(false);
+      if (!result.ok) expect(result.errors.join(' ')).toContain('executable');
+    }
+    expect(JSON.stringify(steam), 'the library is unchanged').toBe(snapshot);
+    expect(steam[0]).toEqual({ id: 's1', name: 'Half', source: 'steam', steamAppId: 70 });
+  });
+  it('keeps a steam game steam, with its app id', () => {
+    const gen = counter('s');
+    const steam = must(addGame([], { source: 'steam', name: 'Half', steamAppId: 70 }, gen));
+    const r = must(updateGame(steam.library, 's1', { name: 'Half-Life', executable: 'hl.exe' }));
+    expect(r.game).toEqual({ id: 's1', name: 'Half-Life', source: 'steam', steamAppId: 70, executable: 'hl.exe' });
   });
 });

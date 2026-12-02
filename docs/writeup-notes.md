@@ -107,3 +107,53 @@
   1100 px on every target, because every target shows in-page toasts. Actual: App passed
   inpageToasts only when demoControls was true, so the desktop build let toasts cover the
   right column. The footer keeps its demoControls guard. Requirement: R10.2.
+- D-29 step 1 (edit a game, core). Expected: a GameUpdated action that renames a game and
+  changes its executable with the same validation as GameAdded, keeping id, sessions and
+  totals. Actual: only a pure editGame existed; the engine had no event for it. The request
+  said "executable not used by another active game" and "trailing .exe ignored", but the core
+  neither rejects a shared executable (R1.5: it warns EXECUTABLE_CONFLICT) nor strips .exe; we
+  kept the core's behaviour (decision: defaults). No schema bump: the saved shape is the same.
+  Mutation findings, reported and not fixed: removing updateGame's own "removed" check, and
+  its own "executable non-empty" check, both pass the suite, because editGame and the manual
+  game normalizer reject the same cases. The second one matters only for a steam game (its
+  executable is optional when added); there is no test that a steam game cannot be updated to
+  a blank executable. The warning message text is not pinned (only its code).
+- D-29 step 2 (edit a game, UI). Expected: an Edit button per row, an edit mode in the form
+  (heading "Edit game", Cancel then Save, focus to Name and back to the row's Edit button),
+  and the process watcher told about a new executable. Actual: no edit at all. A latent bug
+  would have hidden the last point: shell.syncGames compared only game ids, so an executable
+  change (same id) never reached processWatcher.setGames. It now compares id and executable;
+  a rename alone is not sent. Layout risk: three buttons per row leave little room for the
+  name at the demo's narrower columns (about 300 px at 1366 px); the row buttons are compact
+  and the full name is in the title, but check it by eye. Requirement: R7.5.
+- D-29 step 2b (the game name is the edit button). Expected: no separate Edit button; the game
+  name itself opens the edit; row buttons are Start/Stop (demo) and Remove. Actual: step 2 added
+  a third button per row, which squeezed the name at the demo's narrow columns. The name is now a
+  borderless button with the ellipsis on the button, so the focus ring is not clipped by the row:
+  .game-info lost overflow:hidden and .list-box got 0.25rem padding (the ring is 4 px wide).
+  The compact padding on .game-actions .glass-button stays, because Start/Stop and Remove still
+  use it. Requirement: R7.5.
+- D-32 (Wardrobe to column 3). Expected: column 3 reads Notifications, Wardrobe, Scare level,
+  Demo controls; columns 1 and 2 are Room, Companion and Library, Goals; below 900 px one column
+  in the same order. Actual: the Wardrobe sat under Goals in column 2. Requirement: R1.3, R1.4.
+- D-32b (Wardrobe place follows the Demo card). Expected: with the Demo card (web) the Wardrobe
+  is in column 2 after Goals and column 3 is Notifications, Scare level, Demo controls; without
+  it (desktop) the Wardrobe sits in column 3 between Notifications and Scare level, so the
+  columns stay balanced. Actual: D-32 put it in column 3 on both targets. Done in App.tsx from
+  the existing demo prop, with one wardrobe element rendered in one of two places. Requirement:
+  R1.3, R1.4.
+- D-29 step 3 ("Saved ✓" feedback). Expected: a small role="status" note next to Save goals and
+  next to the Library form after an edit Save; visible about 2 s, then a 300 ms fade-out
+  (instant with reduced motion); a new save during the fade shows it again. Actual: no feedback.
+  Timing is a pure helper (createSavedFlag) over the injected scheduler, so it is tested with a
+  fake one; the CSS fade is the 300 ms opacity transition inside the no-preference block, and
+  SAVED_FADE_MS is the time the text is kept, pinned equal to the CSS value. The first attempt
+  put a hook in GlassCard.tsx and lint (react-refresh) refused: the component now owns the state.
+  Mutation findings: all 12 deliberate failures are caught (wait 2000 to 3000, no cancel on
+  re-save, dispose a no-op, the hide never fires, a transition outside the block, visible by
+  default, accent colour, no role="status", a Goals save counted before the validation return,
+  Add game flashing, text cleared at once, clear not cancelled by a new save). The Goals one first
+  passed: the source test only looked for a setSaves after the GoalsChanged dispatch. It was
+  tightened (no setSaves in the failed-validation branch, exactly one in submitGoals, after the
+  dispatch) and is now caught by "Goals and Library show the note next to Save and flash it only
+  after a successful save". Requirement: R9.4, R12.1.
