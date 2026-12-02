@@ -15,7 +15,13 @@ No third-party trademarks, no copyrighted music, no Kiro artwork.
 
 
 ## Images
-| File | Origin X and drawings
+| File | Origin | Author | Licence | Changes | Date |
+|---|---|---|---|---|---|
+| src/packs/character/coven/backdrop.webp | "a group of candles lit", https://unsplash.com/photos/a-group-of-candles-lit-NM5ZTppJ0As | Akira Eshi (@akiraeshi) | Unsplash License | cropped to 1920x1080, WebP | 2026-12-02 |
+| src/packs/character/prism/backdrop.webp | "a blurry image of a blue and pink background", https://unsplash.com/photos/a-blurry-image-of-a-blue-and-pink-background-CuOLJFf-gfs | Carlos Vega (@charliebcn) | Unsplash License | cropped to 1920x1080, WebP | 2026-12-02 |
+| src/packs/character/xmas/backdrop.webp | "green Christmas wretch", https://unsplash.com/photos/green-christmas-wretch-UHyIMqXERfo | Eli Cordero (@elicordero) | Unsplash License | cropped to 1920x1080, WebP | 2026-12-02 |
+
+## Ghost and drawings
 | File | Origin | Author | Licence | Changes | Date |
 |---|---|---|---|---|---|
 | docs/art/ghost.svg | drawn by me in Inkscape | Maria Tsarouchi | original, MIT with the repo | none | 2026-11-25 |

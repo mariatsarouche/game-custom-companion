@@ -9,6 +9,6 @@ prism-film: "a blurry image of a blue and pink background",
   Published 2021-10-14. 3D render (Cinema 4D, Redshift), not AI.
 xmas-wreath: "green Christmas wretch", Eli Cordero (@elicordero)
   https://unsplash.com/photos/green-christmas-wretch-UHyIMqXERfo
-  Published 2018-12-05. Photo. Not used yet (Christmas is future work).
+  Published 2018-12-05. Photo.  Used by the Xmas pack.
 
 Changes for the app: cropped and scaled to 1920x1080, WebP, under 300 KB.
