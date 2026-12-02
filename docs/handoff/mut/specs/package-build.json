@@ -1,15 +1,82 @@
 [
- {"name":"K1 tests packaged (lib/**/*)","from":"\"lib/**/*.cjs\",","to":"\"lib/**/*\","},
- {"name":"K2 page not packaged","from":"      \"app/**/*\",\n","to":""},
- {"name":"K3 preload not packaged","from":"      \"preload.cjs\",\n","to":""},
- {"name":"K4 output folder changed","from":"\"output\": \"release\",","to":"\"output\": \"dist-desktop\","},
- {"name":"K5 icon path changed","from":"\"icon\": \"build/icon.png\",","to":"\"icon\": \"build/icon-256.png\","},
- {"name":"K6 target AppImage","from":"\"target\": [\n        \"deb\"\n      ],","to":"\"target\": [\n        \"AppImage\"\n      ],"},
- {"name":"K7 product name changed","from":"\"productName\": \"Costume Companion\",","to":"\"productName\": \"costume\","},
- {"name":"K8 desktopName removed","from":"  \"desktopName\": \"costume-companion.desktop\",\n","to":""},
- {"name":"K9 syncDesktopName off","from":"\"syncDesktopName\": true","to":"\"syncDesktopName\": false"},
- {"name":"K10 asar turned off","from":"\"appId\": \"dev.costumecompanion.desktop\",","to":"\"appId\": \"dev.costumecompanion.desktop\",\n    \"asar\": false,"},
- {"name":"K11 a runtime dependency added","from":"  \"devDependencies\": {","to":"  \"dependencies\": { \"left-pad\": \"1.0.0\" },\n  \"devDependencies\": {"},
- {"name":"K12 maintainer empty","from":"\"maintainer\": \"Maria Tsarouchi\",","to":"\"maintainer\": \"\","},
- {"name":"K13 licence removed","from":"  \"license\": \"MIT\",\n","to":""}
+ {
+  "name": "K1 tests packaged (lib/**/*)",
+  "from": "\"lib/**/*.cjs\",",
+  "to": "\"lib/**/*\","
+ },
+ {
+  "name": "K2 page not packaged",
+  "from": "      \"app/**/*\",\n",
+  "to": ""
+ },
+ {
+  "name": "K3 preload not packaged",
+  "from": "      \"preload.cjs\",\n",
+  "to": ""
+ },
+ {
+  "name": "K4 output folder changed",
+  "from": "\"output\": \"release\",",
+  "to": "\"output\": \"dist-desktop\","
+ },
+ {
+  "name": "K5 icon path changed",
+  "from": "\"icon\": \"build/icon.png\",",
+  "to": "\"icon\": \"build/icon-256.png\","
+ },
+ {
+  "name": "K6 target AppImage",
+  "from": "\"target\": [\n        \"deb\"\n      ],",
+  "to": "\"target\": [\n        \"AppImage\"\n      ],"
+ },
+ {
+  "name": "K7 product name changed",
+  "from": "\"productName\": \"Costume Companion\",",
+  "to": "\"productName\": \"costume\","
+ },
+ {
+  "name": "K8 desktopName removed",
+  "from": "  \"desktopName\": \"costume-companion.desktop\",\n",
+  "to": ""
+ },
+ {
+  "name": "K9 syncDesktopName off",
+  "from": "\"syncDesktopName\": true",
+  "to": "\"syncDesktopName\": false"
+ },
+ {
+  "name": "K10 asar turned off",
+  "from": "\"appId\": \"dev.costumecompanion.desktop\",",
+  "to": "\"appId\": \"dev.costumecompanion.desktop\",\n    \"asar\": false,"
+ },
+ {
+  "name": "K11 a runtime dependency added",
+  "from": "  \"devDependencies\": {",
+  "to": "  \"dependencies\": { \"left-pad\": \"1.0.0\" },\n  \"devDependencies\": {"
+ },
+ {
+  "name": "K12 maintainer empty",
+  "from": "\"maintainer\": \"Maria Tsarouchi\",",
+  "to": "\"maintainer\": \"\","
+ },
+ {
+  "name": "K13 licence removed",
+  "from": "  \"license\": \"MIT\",\n",
+  "to": ""
+ },
+ {
+  "name": "K14 version 0.0.0",
+  "from": "  \"version\": \"1.0.0\",",
+  "to": "  \"version\": \"0.0.0\","
+ },
+ {
+  "name": "K15 version 1.0.1",
+  "from": "  \"version\": \"1.0.0\",",
+  "to": "  \"version\": \"1.0.1\","
+ },
+ {
+  "name": "K16 package renamed",
+  "from": "  \"name\": \"costume-companion-desktop\",",
+  "to": "  \"name\": \"costume-companion\","
+ }
 ]

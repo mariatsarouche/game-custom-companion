@@ -8,6 +8,19 @@ const pkg = JSON.parse(read('../package.json').toString('utf8'));
 const build = pkg.build;
 
 describe('desktop/package.json: electron-builder config (R9.1)', () => {
+  it('the desktop package is version 1.0.0, so the .deb is costume-companion-desktop_1.0.0_amd64.deb', () => {
+    expect(pkg.version).toBe('1.0.0');
+    expect(pkg.name).toBe('costume-companion-desktop');
+    expect(`${pkg.name}_${pkg.version}_amd64.deb`).toBe('costume-companion-desktop_1.0.0_amd64.deb');
+  });
+
+  it('the lock file carries the same name and version', () => {
+    const lock = JSON.parse(read('../package-lock.json').toString('utf8'));
+    expect(lock.version).toBe(pkg.version);
+    expect(lock.packages[''].version).toBe(pkg.version);
+    expect(lock.packages[''].name).toBe(pkg.name);
+  });
+
   it('names the app and its files', () => {
     expect(build.productName).toBe('Costume Companion');
     expect(build.executableName).toBe('costume-companion');

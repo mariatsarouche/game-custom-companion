@@ -149,3 +149,10 @@ Recorded 2026-11-29, newest last.
   D-35 and the Prism and Xmas sound files). New baseline: 1297 tests in 87 files; the web dist is
   byte-identical to a build of 25a61b7; raw evidence in docs/handoff/baseline-ed8415d.md. VERIFIER.md
   rule 13 now names 25a61b7.
+- D29 (2026-12-01). Task 6: the desktop package version is 1.0.0 (desktop/package.json; desktop/package-lock.json
+  follows with its own name, version and licence fields, no dependency change), so the .deb is
+  costume-companion-desktop_1.0.0_amd64.deb (built and inspected in the sandbox). README gets the desktop
+  section of 6c (build and run, the .deb, process names, the fake source, the known limits) and the D23
+  line moves into its known limits. 6d lists every file the branch changes against main 25a61b7; two
+  files are outside the written list and were accepted earlier: src/app/buildDesktopApp.test.ts (the test of
+  the new composition) and docs/asset-licenses.md (the icon rows the user asked for).
