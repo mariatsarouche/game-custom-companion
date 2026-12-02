@@ -584,6 +584,121 @@ input[type='checkbox']:checked {
     margin-right: var(--toast-space);
   }
 }
+/* Ghost jump (web demo only). Not a top-layer dialog: z-index 5 sits under the toasts (10) in the same stacking
+   context, so reminder toasts stay visible and clickable above the game. The panel hangs from the top so the
+   bottom-right toast column of small screens stays clear of it. */
+.jump-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--pad);
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--bg-base) 70%, transparent);
+}
+.jump-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pad);
+  width: min(680px, 100%);
+  margin-top: 4vh;
+  padding: var(--pad);
+  background: var(--card-fill-solid);
+  border: 2px solid var(--card-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+.jump-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pad);
+}
+.jump-title {
+  margin: 0;
+  color: var(--text);
+}
+.jump-hint {
+  font-size: 0.875rem;
+  color: var(--text-dim);
+}
+.jump-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  margin: 0;
+  color: var(--text);
+}
+.jump-stage {
+  position: relative;
+}
+.jump-canvas {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 2 / 1;
+  touch-action: none;
+  background: var(--bg-base);
+  border: 2px solid var(--accent);
+  border-radius: calc(var(--radius) / 2);
+}
+.jump-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pad);
+  margin: 0;
+  padding: var(--pad);
+  text-align: center;
+  color: var(--text);
+  pointer-events: none;
+}
+.jump-message .glass-button {
+  pointer-events: auto;
+}
+.jump-message p {
+  margin: 0;
+}
+.jump-over {
+  font-size: 1.5rem;
+}
+.jump-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pad);
+}
+.jump-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* 360 px phones: tighter spacing so the canvas, score, Close and fast-forward buttons fit without scrolling sideways. */
+@media (max-width: 400px) {
+  .jump-backdrop {
+    padding: var(--switch-gap);
+  }
+  .jump-panel {
+    margin-top: 0;
+    padding: var(--switch-gap);
+    gap: var(--switch-gap);
+  }
+  .jump-actions {
+    gap: var(--switch-gap);
+  }
+}
 /* Motion: only for visitors who have not asked for less. Without it nothing moves. This block stays last in the file. */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes ghost-float {
@@ -621,5 +736,20 @@ input[type='checkbox']:checked {
   }
   .saved-note {
     transition: opacity 300ms ease;
+  }
+  @keyframes jump-shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    25% {
+      transform: translateX(-4px);
+    }
+    75% {
+      transform: translateX(4px);
+    }
+  }
+  .jump-canvas[data-over='true'] {
+    animation: jump-shake 300ms ease-in-out 1;
   }
 }
