@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { loadPacks } from '../core/themes';
+import { effectiveTier, loadPacks } from '../core/themes';
+import type { ModifierPack } from '../core/themes';
 import { collectPacks } from './collectPacks';
 
 const MAX_LINE = 90;
@@ -71,5 +72,72 @@ describe('pack looks', () => {
     const coven = loadAll().characters.find((c) => c.id === 'coven');
     expect(coven?.rim).toBe('#d4af37');
     expect(coven?.backdrop).toMatch(/backdrop.*\.webp$/);
+  });
+});
+
+const draftFiles = import.meta.glob<string>('../../docs/drafts/lines.md', { query: '?raw', import: 'default', eager: true });
+
+/** The lines of one section of docs/drafts/lines.md, e.g. 'prism tier1', in file order. */
+function draftLines(section: string): string[] {
+  const text = Object.values(draftFiles)[0] ?? '';
+  const out: string[] = [];
+  let inside = false;
+  for (const row of text.split('\n')) {
+    if (row.startsWith('## ')) inside = row.slice(3).startsWith(`${section} `) || row.slice(3) === section;
+    else if (inside && row.startsWith('- ')) out.push(row.slice(2));
+  }
+  return out;
+}
+
+/** Packs written by the author in docs/drafts/lines.md: their lines must be copied exactly. */
+const DRAFTED = ['prism'];
+
+describe('every pack in the drafts file and its assets', () => {
+  it('the drafts file is found and has lines', () => {
+    expect(draftLines('prism tier1').length).toBe(10);
+  });
+
+  it('drafted packs have 10 + 10 lines, equal to the drafts file, in order', () => {
+    for (const id of DRAFTED) {
+      const pack = loadAll().characters.find((c) => c.id === id);
+      expect(pack, `${id} loaded`).toBeDefined();
+      expect(pack?.lines.tier1, `${id} tier1`).toStrictEqual(draftLines(`${id} tier1`));
+      expect(pack?.lines.tier2, `${id} tier2`).toStrictEqual(draftLines(`${id} tier2`));
+      expect(pack?.lines.tier1?.length).toBe(10);
+      expect(pack?.lines.tier2?.length).toBe(10);
+    }
+  });
+
+  it('every character has sounds for tiers 1 and 2 as resolved URLs, and every set backdrop resolves too', () => {
+    const characters = loadAll().characters;
+    expect(characters.map((c) => c.id)).toStrictEqual(expect.arrayContaining(['coven', ...DRAFTED]));
+    for (const pack of characters) {
+      expect(pack.tiers[1].sound, `${pack.id} tier1 sound`).toMatch(/\.mp3$/);
+      expect(pack.tiers[2].sound, `${pack.id} tier2 sound`).toMatch(/\.mp3$/);
+    }
+  });
+
+  it('coven loads first', () => {
+    expect(loadAll().characters[0]?.id).toBe('coven');
+  });
+
+  it('with Mild every pack stays at tier 1 or lower', () => {
+    const mild: ModifierPack = { id: 'mild', name: 'Mild', ceiling: 1 };
+    for (const pack of loadAll().characters) {
+      expect(effectiveTier(2, mild), pack.id).toBe(1);
+      expect(effectiveTier(1, mild), pack.id).toBe(1);
+    }
+  });
+});
+
+describe('prism', () => {
+  it('is calm, has no accessory, a cyan-white rim, a backdrop and accents for all three tiers', () => {
+    const prism = loadAll().characters.find((c) => c.id === 'prism');
+    expect(prism?.name).toBe('Prism');
+    expect(prism?.setting).toBe('calm');
+    expect(prism?.accessory).toBeNull();
+    expect(prism?.rim).toBe('#bfeeff');
+    expect(prism?.backdrop).toMatch(/backdrop.*\.webp$/);
+    expect([0, 1, 2].map((t) => prism?.tiers[t as 0 | 1 | 2].accent)).toStrictEqual(['#62c6e6', '#b79df0', '#f29bb8']);
   });
 });

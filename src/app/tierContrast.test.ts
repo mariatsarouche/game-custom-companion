@@ -44,9 +44,18 @@ function cardFill(): { colour: string; alpha: number } {
   return { colour: `#${hex}`, alpha: Number(m[4]) };
 }
 
+/**
+ * The page colour under the cards: the accent blob over --bg-base (the scrim is left out, it only
+ * darkens). With a backdrop: a white backdrop pixel, the blob, then the raised scrim (the worst case).
+ */
+function pageBase(accent: string, glow: number, backdrop = false): string {
+  if (!backdrop) return compositeOver(accent, glow, tokenValue('--bg-base'));
+  return compositeOver(tokenValue('--bg-base'), Number(tokenValue('--scrim-backdrop')), compositeOver(accent, glow, '#ffffff'));
+}
+
 /** Text on the card fill, over the accent blob at the given glow, over --bg-base. The scrim is left out. */
-function pageRatio(textColour: string, accent: string, glow: number): number {
-  const blob = compositeOver(accent, glow, tokenValue('--bg-base'));
+function pageRatio(textColour: string, accent: string, glow: number, backdrop = false): number {
+  const blob = pageBase(accent, glow, backdrop);
   const fill = cardFill();
   return contrastRatio(textColour, compositeOver(fill.colour, fill.alpha, blob));
 }
@@ -64,8 +73,8 @@ function rgbaToken(name: string): { colour: string; alpha: number } {
  * padding keeps text away from them: the 1px top line (--highlight) and the inner light (about 4px deep).
  * --inner-dark only darkens.
  */
-function worstCard(accent: string, glow: number, extra = 0): string {
-  let colour = compositeOver(accent, glow, tokenValue('--bg-base'));
+function worstCard(accent: string, glow: number, extra = 0, backdrop = false): string {
+  let colour = pageBase(accent, glow, backdrop);
   for (const name of ['--card-fill', '--sheen', '--specular']) {
     const layer = rgbaToken(name);
     colour = compositeOver(layer.colour, Math.min(1, layer.alpha + (name === '--sheen' ? extra : 0)), colour);
@@ -77,8 +86,11 @@ function controlOn(card: string, fillToken = '--control-fill'): string {
   const fill = rgbaToken(fillToken);
   return compositeOver(fill.colour, fill.alpha, card);
 }
-function accentSources(): { label: string; accent: string }[] {
-  return [{ label: 'fallback', accent: tokenValue('--accent') }, ...characters().map((c) => ({ label: c.id, accent: c.tiers[0].accent }))];
+function accentSources(): { label: string; accent: string; backdrop: boolean }[] {
+  return [
+    { label: 'fallback', accent: tokenValue('--accent'), backdrop: false },
+    ...characters().map((c) => ({ label: c.id, accent: c.tiers[0].accent, backdrop: c.backdrop !== undefined })),
+  ];
 }
 function characters() {
   const collected = collectPacks();
@@ -92,9 +104,9 @@ interface PageCheck {
 }
 
 function pageChecks(): PageCheck[] {
-  const sources: { label: string; accent: string; fromPack: boolean }[] = [
-    { label: 'fallback', accent: tokenValue('--accent'), fromPack: false },
-    ...characters().map((c) => ({ label: c.id, accent: c.tiers[0].accent, fromPack: true })),
+  const sources: { label: string; accent: string; fromPack: boolean; backdrop: boolean }[] = [
+    { label: 'fallback', accent: tokenValue('--accent'), fromPack: false, backdrop: false },
+    ...characters().map((c) => ({ label: c.id, accent: c.tiers[0].accent, fromPack: true, backdrop: c.backdrop !== undefined })),
   ];
   const out: PageCheck[] = [];
   for (const source of sources) {
@@ -103,7 +115,7 @@ function pageChecks(): PageCheck[] {
       for (const text of ['--text', '--text-dim']) {
         out.push({
           label: `${source.label} accent ${source.accent} glow ${glow} ${text}`,
-          ratio: pageRatio(tokenValue(text), source.accent, glow),
+          ratio: pageRatio(tokenValue(text), source.accent, glow, source.backdrop),
           fromPack: source.fromPack,
         });
       }
@@ -198,7 +210,7 @@ describe('tokens and page contrast', () => {
       for (const tier of TIERS) {
         const glow = tierAtmosphere(tier).glow;
         for (const text of ['--text', '--text-dim']) {
-          const ratio = contrastRatio(tokenValue(text), worstCard(source.accent, glow));
+          const ratio = contrastRatio(tokenValue(text), worstCard(source.accent, glow, 0, source.backdrop));
           expect(ratio, `${source.label} ${source.accent} glow ${glow} ${text}`).toBeGreaterThanOrEqual(MIN_GLASS_TEXT);
           checked += 1;
         }
@@ -212,7 +224,7 @@ describe('tokens and page contrast', () => {
       for (const tier of TIERS) {
         const glow = tierAtmosphere(tier).glow;
         for (const text of ['--text', '--text-dim']) {
-          const ratio = contrastRatio(tokenValue(text), controlOn(worstCard(source.accent, glow)));
+          const ratio = contrastRatio(tokenValue(text), controlOn(worstCard(source.accent, glow, 0, source.backdrop)));
           expect(ratio, `${source.label} glow ${glow} ${text} on a control`).toBeGreaterThanOrEqual(MIN_TEXT);
         }
       }
@@ -224,7 +236,7 @@ describe('tokens and page contrast', () => {
     for (const source of accentSources()) {
       for (const tier of TIERS) {
         const glow = tierAtmosphere(tier).glow;
-        const field = controlOn(worstCard(source.accent, glow), '--field-fill');
+        const field = controlOn(worstCard(source.accent, glow, 0, source.backdrop), '--field-fill');
         for (const colour of ['--text', '--text-dim', '--placeholder']) {
           expect(contrastRatio(tokenValue(colour), field), `${source.label} glow ${glow} ${colour} on a field`).toBeGreaterThanOrEqual(MIN_TEXT);
           checked += 1;
@@ -240,7 +252,7 @@ describe('tokens and page contrast', () => {
     for (const source of accentSources()) {
       for (const tier of TIERS) {
         const glow = tierAtmosphere(tier).glow;
-        const tinted = compositeOver(source.accent, mix, controlOn(worstCard(source.accent, glow)));
+        const tinted = compositeOver(source.accent, mix, controlOn(worstCard(source.accent, glow, 0, source.backdrop)));
         expect(contrastRatio(tokenValue('--text'), tinted), `${source.label} glow ${glow}`).toBeGreaterThanOrEqual(MIN_TEXT);
         checked += 1;
       }
@@ -268,7 +280,7 @@ describe('tokens and page contrast', () => {
     for (const source of accentSources()) {
       for (const tier of TIERS) {
         const glow = tierAtmosphere(tier).glow;
-        const page = compositeOver(source.accent, glow, base);
+        const page = pageBase(source.accent, glow, source.backdrop);
         expect(contrastRatio(tokenValue('--text-dim'), page), `${source.label} glow ${glow}`).toBeGreaterThanOrEqual(MIN_TEXT);
         checked += 1;
       }
