@@ -299,7 +299,14 @@ ticks the task and commits.
        scrolls into view in the list; a bad Add shows no note), and "Removed <name>"
        after Remove (focus moves to the next row's name, else the previous row's, else the
        Name field; also when the removed game was being edited), each for about 2 s, fades out (instant with
-       reduced motion), and a quick second save shows it again. Notifications: enabled and muted are
+       reduced motion), and a quick second save shows it again. "Removed <name>" stays about
+       5 s and has an Undo button: Tab reaches it, Undo brings the game back with its minutes
+       and focus lands on its name button, and the button is gone after the note fades. Add with
+       the process name of a removed game (any letter case) adds nothing, shows no note and
+       shows "You removed <name> before." with Restore and Cancel: Tab reaches both, Restore
+       brings the old game back under the name typed in the form and clears the form, Cancel
+       keeps the typed values and focuses Name, typing closes the prompt; the Demo game
+       removed is not re-seeded on reload and adding "demodemo" again offers Restore. Notifications: enabled and muted are
        independent. Costume: each character and modifier; ceiling changes at once;
        choice survives a reload; chosen state is a ring, not an outline. The ghost
        appears three times (room, costume preview, toast avatar) with no id clash.

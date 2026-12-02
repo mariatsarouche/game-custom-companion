@@ -246,7 +246,27 @@ still chosen).
    focus moves to the name button of the next row, else the previous row, else (the list is
    empty) the Name input, so focus never stays on the body. If the removed game was being
    edited, the edit ends first. The timing uses the injected scheduler.
-**Check:** manual (bad goal, good goal, errors gone; each switch).
+5. (Soft delete, core-engine R1.6 and R1.7.) The "Removed <name>" note has an Undo button, a
+   normal button reachable by Tab, next to the note. The note and the button stay for about
+   5 seconds (other notes keep 2 seconds), then the note fades as before and the button
+   goes with it. Undo dispatches GameRestored for that game, shows "Restored <name>" (no
+   check mark, 2 seconds) and moves focus to the restored game's name button once its row
+   is in the list. Any other note (Added, Saved) takes the Undo away. WHEN Add is pressed
+   and the engine answers MATCHES_REMOVED (the game matches a removed game by process name
+   or Steam app id and no active game does) nothing is added, no note shows, the form keeps
+   its values, and a small inline prompt appears in the form under the buttons: "You
+   removed <name> before." with Restore and Cancel (<name> is the removed game's name). The
+   prompt is a role="status" region that is always in the page and takes no space while
+   empty. Restore dispatches GameRestored with the form's name as the only edit, so no
+   duplicate game is created, clears the form, shows "Restored <name>" and focuses the
+   restored game's name button. Cancel closes the prompt, keeps the typed values and focuses
+   the Name input. Typing in either field, or pressing a game name to edit it, closes the
+   prompt. A restore the engine refuses (for example the game is already active) shows the
+   engine's message in the form errors, keeps the typed form, and uses up the Undo and the
+   prompt. The new elements use only existing tokens and have no animation or transition of
+   their own; the note fade is the one that already exists and stays instant under
+   prefers-reduced-motion.
+**Check:** manual (bad goal, good goal, errors gone; each switch; Remove then Undo; Add a removed game's process name, then Restore and Cancel).
 
 ### R10: Toast
 **User story:** As a player, I want the reminder to look like it comes from the ghost.
