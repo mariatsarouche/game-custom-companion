@@ -44,10 +44,14 @@ src/ui/game/bestScore.ts         optional best score over a tiny key-value store
 src/ui/game/sprites.ts           ghost and pumpkin SVG text for the canvas, palette, pumpkin glob
 src/ui/game/draw.ts              canvas drawing (no rules); a ctx-like interface so it can be faked
 src/ui/game/GameOverlay.tsx      React: panel, canvas, score text, buttons, wiring
+src/ui/game/round.ts             a new round: reduced motion read now, new seed from the seed source
+src/ui/game/openGame.ts          reads "already running" from the snapshot and opens the session link
+src/ui/game/gameHost.ts          app-side open/close/dispose of the session, plus shouldReturnFocus
+src/ui/game/browserAdapters.ts   the DOM side: rAF, visibility, keys, pagehide, image decoding
 src/ui/game/pumpkin.svg          OPTIONAL, supplied by the user. Absent is a valid state.
 src/ui/cards/DemoCard.tsx        (edit) "Play a game" button
 src/ui/App.tsx                   (edit) open state, overlay next to ToastHost, inert on the grid
-src/ui/glass.css                 (edit) .game-* rules; motion rules inside the existing block
+src/ui/glass.css                 (edit) .jump-* rules; motion rules inside the existing block
 src/app/buildWebApp.ts, main.web.tsx   (edit, small) pass a best-score store to App
 ```
 `src/ui/game/*` is shared UI code, so it is in the desktop bundle as dead weight only if
@@ -109,7 +113,7 @@ export function hits(ghostY: number, obstacle: Obstacle, config?: GameConfig): b
 - **Speed:** `speed = min(maxSpeed, startSpeed + speedUpPerSecond * k * elapsedSeconds)` where
   `k = 1` normal and `k = reducedSpeedFactor` reduced. Linear, no jumps.
 - **Spawning:** pumpkins move left by `speed * dt`. A new pumpkin enters at the right edge when
-  `distance >= nextSpawnX`. After a spawn, `nextSpawnX = distance + jumpDistance(speed) *
+  `distance >= nextSpawnAt`. After a spawn, `nextSpawnAt = distance + jumpDistance(speed) *
   gapMarginFactor + width + rng.next() * gapRandomExtra`. The size comes from `rng.next()` too.
   First spawn at `distance = 240`. Pumpkins left of `-width` are dropped.
 - **Collision:** axis-aligned boxes. Ghost box: `x + w*0.1 .. x + w*0.9`, bottom at `ghostY`.
@@ -220,23 +224,23 @@ createOverlayController({
 - Pointer: `pointerdown` on the canvas calls `jump` (covers mouse and touch with one handler);
   `touch-action: none` on the canvas stops scroll and double-tap zoom.
 - Reduced motion: the ghost has no bob and the game over state has no shake or flash. In the
-  no-preference block, `.game-canvas[data-over='true']` plays a 300 ms horizontal shake once. The
+  no-preference block, `.jump-canvas[data-over='true']` plays a 300 ms horizontal shake once. The
   component sets `data-over` and never an inline animation.
 
 ## Overlay layout and CSS (in `glass.css`)
 ```
-.game-backdrop  position: fixed; inset: 0; z-index: 5; background: rgba(0,0,0,.45) via a token
-                (add --game-backdrop to tokens.css); display: flex; justify-content: center;
+.jump-backdrop  position: fixed; inset: 0; z-index: 5; background: color-mix(in srgb, var(--bg-base) 70%, transparent)
+                (no new token: tokens.css is unchanged); display: flex; justify-content: center;
                 align-items: flex-start; padding: var(--pad); overflow-y: auto
-.game-panel     glass look: --card-fill-solid, --card-border, --radius, --shadow;
+.jump-panel     glass look: --card-fill-solid, --card-border, --radius, --shadow;
                 width: min(680px, 100%); margin-top: 4vh
-.game-canvas    width: 100%; aspect-ratio: 2 / 1; touch-action: none; display: block
-.game-actions   flex row, wraps; Close, three fast-forward buttons; uses .glass-button
+.jump-canvas    width: 100%; aspect-ratio: 2 / 1; touch-action: none; display: block
+.jump-actions   flex row, wraps; Close, three fast-forward buttons; uses .glass-button
 ```
 - `z-index: 5` is below `.toast-host` (10) and above the stage layers, in the same stacking
   context. The backdrop is aligned to the top so that at 360 x 640 the panel (about 16 to 330 px
   tall) stays clear of the bottom-right toast column (which starts near 430 px).
-- Reduced motion rule: nothing in `.game-*` has `animation` or `transition` outside the
+- Reduced motion rule: nothing in `.jump-*` has `animation` or `transition` outside the
   existing no-preference block. The only motion rule is the one-time shake in that block.
 - No `backdrop-filter` on the backdrop (perf on phones), only a flat translucent fill.
 - A `@media (max-width: 400px)` rule reduces the panel padding to `var(--pad)` and stacks the
@@ -258,7 +262,7 @@ backdrop.
 - `App`: `const [playing, setPlaying] = useState(false)`. The overlay is a sibling of
   `<ToastHost>` inside `<main>`. The page grid gets `inert={playing}` (React 19 supports the
   attribute). `App` owns the session and controller instances in refs.
-- `best score`: `App` gets an optional prop `gameBest?: BestStore`. `buildWebApp` creates it from
+- `best score`: `App` gets optional props `gameBest?: BestStore` and `gameRng?: Rng` (a separate rng, so the game never draws from the engine's). `buildWebApp` creates it from
   the existing web key-value store (`src/adapters/web/keyValueStore.ts`), key
   `costume-companion.ghost-jump.best`. Without the prop the best score is simply not shown.
 

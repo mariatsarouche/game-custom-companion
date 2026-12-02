@@ -36,8 +36,8 @@ card, so that I can start the game.
 2. WHEN the app is rendered without a `demo` object (desktop) THE SYSTEM SHALL render no
    "Play a game" button and no overlay markup, and SHALL not start any game code.
    Check: auto (render without demo, assert both absent).
-3. WHEN no game named "Demo game" exists THE SYSTEM SHALL show the button disabled with the hint
-   "Add a game named Demo game to play." (the same rule and wording style as Run demo).
+3. WHEN no game named "Demo game" exists THE SYSTEM SHALL show the button disabled and one combined hint
+   "Add a game named Demo game to run the demo or play." (it replaces the old Run demo hint).
    Check: auto (markup has `disabled` and the hint).
 4. WHEN the visitor activates the button THE SYSTEM SHALL open the overlay (G2) and start the
    session (G3).

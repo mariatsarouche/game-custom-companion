@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { SeededRng } from '../../core/rng';
 import type { Rng } from '../../core/rng';
 import { FAST_FORWARD_STEPS, motionAllowed } from '../forms';
 import ghostRaw from '../ghost/ghost.svg?raw';
@@ -9,10 +8,12 @@ import { browserFrames, browserKeys, browserVisibility, focusTarget, loadSvgImag
 import { draw } from './draw';
 import type { Assets } from './draw';
 import { createFrameLoop } from './frameLoop';
-import { createGame, DEFAULT_CONFIG, jump, step } from './jumpGame';
+import { DEFAULT_CONFIG, jump, step } from './jumpGame';
 import type { GameState, Phase } from './jumpGame';
 import { createOverlayController } from './overlayController';
 import type { OverlayController } from './overlayController';
+import { startRound } from './round';
+import type { Round } from './round';
 import { bundledPumpkinSprite, ghostSprite, readPalette } from './sprites';
 
 export interface GameView {
@@ -49,10 +50,6 @@ export function FastForwardButtons({ shell }: { shell: Pick<Shell, 'advance'> })
 
 const READY_TEXT = 'Press Space, tap or click to start';
 
-function newSeed(rng: Rng): number {
-  return Math.floor(rng.next() * 4294967296);
-}
-
 /**
  * The Ghost jump panel. It draws, reads input and wires the pure modules together; the rules live in
  * jumpGame.ts. It is not a top-layer dialog: it stacks below the toasts so reminders stay visible.
@@ -63,7 +60,7 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const playAgainRef = useRef<HTMLButtonElement>(null);
   const controllerRef = useRef<OverlayController | null>(null);
-  const gameRef = useRef<{ state: GameState; rng: SeededRng } | null>(null);
+  const gameRef = useRef<Round | null>(null);
   const shownRef = useRef<GameView>(initialView ?? { phase: 'ready', score: 0 });
   const onCloseRef = useRef(onClose);
   const returnToRef = useRef(returnTo);
@@ -144,7 +141,7 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
     void loadSvgImage(bundledPumpkinSprite()).then((image) => {
       if (!cancelled) assets.obstacle = image;
     });
-    const game = { state: createGame({ reduced: !motionAllowed() }), rng: new SeededRng(newSeed(rng)) };
+    const game = startRound(rng, motionAllowed);
     gameRef.current = game;
     shownRef.current = { phase: 'ready', score: 0 };
     setView(shownRef.current);
