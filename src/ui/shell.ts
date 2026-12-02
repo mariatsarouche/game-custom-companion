@@ -15,7 +15,8 @@ export interface ShellDeps {
 }
 
 export interface Shell {
-  dispatch(event: EngineEvent): void;
+  /** Returns the outgoing events the engine gave back (they are also logged), so a card can react to a warning. */
+  dispatch(event: EngineEvent): OutgoingEvent[];
   onTierChanged(listener: () => void): () => void;
   acknowledge(reminderId: string): void;
   advance(ms: number): void;
@@ -128,9 +129,11 @@ export function createShell({ engine, platform, scheduler, log }: ShellDeps): Sh
 
   return {
     dispatch(event) {
-      if (isRedundant(event)) return;
-      route(engine.dispatch(event));
+      if (isRedundant(event)) return [];
+      const out = engine.dispatch(event);
+      route(out);
       syncGames();
+      return out;
     },
     acknowledge(reminderId) {
       route(

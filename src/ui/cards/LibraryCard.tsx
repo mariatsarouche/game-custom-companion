@@ -3,7 +3,7 @@ import { activeGames } from '../../core/library';
 import type { Game, Snapshot } from '../../core/types';
 import type { DemoControls } from '../../ports/Platform';
 import { floorMinutes } from '../format';
-import { isGameRunning, parseGameForm } from '../forms';
+import { isGameRunning, matchedRemovedId, parseGameForm, rejectedMessages, UNDO_NOTE_MS } from '../forms';
 import { GlassCard, SavedNote } from '../GlassCard';
 import type { Scheduler } from '../../ports/Scheduler';
 import type { Shell } from '../shell';
@@ -24,6 +24,12 @@ export function LibraryCard({ snapshot, shell, demo, scheduler }: LibraryCardPro
   const [executable, setExecutable] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // The game the "Removed <name>" note can bring back (Undo), while that note is showing.
+  const [undo, setUndo] = useState<{ gameId: string; name: string } | null>(null);
+  // An Add that matched a removed game (R1.6): the removed game, and the name typed in the form.
+  const [prompt, setPrompt] = useState<{ gameId: string; removedName: string; name: string } | null>(null);
+  // The restored game whose name button gets focus as soon as its row is in the list.
+  const focusAfterRestore = useRef<string | null>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const nameButtons = useRef(new Map<string, HTMLButtonElement>());
   const listRef = useRef<HTMLUListElement>(null);
@@ -33,6 +39,13 @@ export function LibraryCard({ snapshot, shell, demo, scheduler }: LibraryCardPro
   const editing = editingId !== null && games.some((game) => game.id === editingId) ? editingId : null;
   // After an Add, bring the new (last) row into view inside the list. The scroll is instant, so reduced motion is respected.
   useEffect(() => {
+    if (focusAfterRestore.current !== null) {
+      const button = nameButtons.current.get(focusAfterRestore.current);
+      if (button !== undefined) {
+        focusAfterRestore.current = null;
+        button.focus();
+      }
+    }
     if (!scrollToNewest.current) return;
     scrollToNewest.current = false;
     listRef.current?.lastElementChild?.scrollIntoView({ block: 'nearest' });
@@ -42,6 +55,15 @@ export function LibraryCard({ snapshot, shell, demo, scheduler }: LibraryCardPro
     setExecutable('');
     setErrors([]);
   }
+  // Typing makes the "You removed ... before" prompt stale, so it goes.
+  function changeName(value: string): void {
+    setName(value);
+    setPrompt(null);
+  }
+  function changeExecutable(value: string): void {
+    setExecutable(value);
+    setPrompt(null);
+  }
   function addGameFromForm(): void {
     const parsed = parseGameForm({ name, executable });
     if (!parsed.ok) {
@@ -49,7 +71,15 @@ export function LibraryCard({ snapshot, shell, demo, scheduler }: LibraryCardPro
       return;
     }
     setErrors([]);
-    shell.dispatch({ type: 'GameAdded', game: parsed.game });
+    const out = shell.dispatch({ type: 'GameAdded', game: parsed.game });
+    const matched = matchedRemovedId(out);
+    if (matched !== null) {
+      // Nothing was added. Ask whether to bring the removed game back instead.
+      const removed = snapshot.games.find((game) => game.id === matched);
+      setPrompt({ gameId: matched, removedName: removed?.name ?? parsed.game.name, name: parsed.game.name });
+      return;
+    }
+    setUndo(null);
     setName('');
     setExecutable('');
     scrollToNewest.current = true;
@@ -65,12 +95,43 @@ export function LibraryCard({ snapshot, shell, demo, scheduler }: LibraryCardPro
       clearForm();
     }
     shell.dispatch({ type: 'GameRemoved', gameId: game.id });
+    setUndo({ gameId: game.id, name: game.name });
     setNoteText(`Removed ${game.name}`);
     setSaves((count) => count + 1);
     if (neighbour === undefined) nameInput.current?.focus();
     else nameButtons.current.get(neighbour.id)?.focus();
   }
+  /** Brings a removed game back: the "Removed" note's Undo, or Restore in the Add prompt. */
+  function restoreRemoved(gameId: string, name: string, edits?: { name: string }): void {
+    const out = shell.dispatch(edits === undefined ? { type: 'GameRestored', gameId } : { type: 'GameRestored', gameId, edits });
+    const rejected = rejectedMessages(out);
+    if (rejected.length > 0) {
+      setErrors(rejected);
+      return;
+    }
+    focusAfterRestore.current = gameId;
+    setNoteText(`Restored ${name}`);
+    setSaves((count) => count + 1);
+  }
+  function undoRemove(): void {
+    if (undo === null) return;
+    const { gameId, name } = undo;
+    setUndo(null);
+    restoreRemoved(gameId, name);
+  }
+  function restoreFromPrompt(): void {
+    if (prompt === null) return;
+    const { gameId, name } = prompt;
+    setPrompt(null);
+    restoreRemoved(gameId, name, { name });
+    clearForm();
+  }
+  function cancelPrompt(): void {
+    setPrompt(null);
+    nameInput.current?.focus();
+  }
   function startEdit(game: Game): void {
+    setPrompt(null);
     setEditingId(game.id);
     setName(game.name);
     setExecutable(game.executable ?? '');
@@ -89,6 +150,7 @@ export function LibraryCard({ snapshot, shell, demo, scheduler }: LibraryCardPro
       return;
     }
     shell.dispatch({ type: 'GameUpdated', gameId, name: parsed.game.name, executable: parsed.game.executable });
+    setUndo(null);
     endEdit(gameId);
     setNoteText('Saved ✓');
     setSaves((count) => count + 1);
@@ -142,14 +204,20 @@ export function LibraryCard({ snapshot, shell, demo, scheduler }: LibraryCardPro
         {editing !== null && <h3 className="form-heading">Edit game</h3>}
         <label>
           <span>Name</span>{' '}
-          <input ref={nameInput} placeholder="Game name" value={name} onChange={(e) => setName(e.target.value)} />
+          <input ref={nameInput} placeholder="Game name" value={name} onChange={(e) => changeName(e.target.value)} />
         </label>
         <label>
           <span>Process name</span>{' '}
-          <input placeholder="game.exe" value={executable} onChange={(e) => setExecutable(e.target.value)} />
+          <input placeholder="game.exe" value={executable} onChange={(e) => changeExecutable(e.target.value)} />
         </label>
         <div className="form-actions form-buttons">
-          <SavedNote scheduler={scheduler} saves={saves} text={noteText} />
+          <SavedNote
+            scheduler={scheduler}
+            saves={saves}
+            text={noteText}
+            ms={undo === null ? undefined : UNDO_NOTE_MS}
+            action={undo === null ? undefined : { label: 'Undo', onClick: undoRemove }}
+          />
           {editing === null ? (
             <button type="button" className="glass-button" onClick={addGameFromForm}>
               Add game
@@ -161,6 +229,19 @@ export function LibraryCard({ snapshot, shell, demo, scheduler }: LibraryCardPro
               </button>
               <button type="button" className="glass-button" onClick={() => saveEdit(editing)}>
                 Save
+              </button>
+            </>
+          )}
+        </div>
+        <div className="restore-prompt" role="status">
+          {prompt !== null && (
+            <>
+              <span>You removed {prompt.removedName} before.</span>
+              <button type="button" className="glass-button" onClick={restoreFromPrompt}>
+                Restore
+              </button>
+              <button type="button" className="glass-button" onClick={cancelPrompt}>
+                Cancel
               </button>
             </>
           )}
