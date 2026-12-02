@@ -108,7 +108,7 @@ describe('every pack in the drafts file and its assets', () => {
     }
   });
 
-  it('every character has sounds for tiers 1 and 2 as resolved URLs, as resolved URLs', () => {
+  it('every character has sounds for tiers 1 and 2 as resolved URLs', () => {
     const characters = loadAll().characters;
     expect(characters.map((c) => c.id)).toStrictEqual(expect.arrayContaining(['coven', ...DRAFTED]));
     for (const pack of characters) {
@@ -150,5 +150,31 @@ describe('xmas', () => {
     expect(xmas?.backdrop).toMatch(/backdrop.*\.webp$/);
     expect(xmas?.rim).toBe('#d5deee');
     expect([0, 1, 2].map((t) => xmas?.tiers[t as 0 | 1 | 2].accent)).toStrictEqual(['#6fb4e8', '#e6b422', '#e8505b']);
+  });
+});
+
+describe('welcome notes', () => {
+  /** The 'pack kind: text' rows of the welcome section of docs/drafts/lines.md. */
+  function draftWelcome(): Map<string, string> {
+    const text = Object.values(draftFiles)[0] ?? '';
+    const out = new Map<string, string>();
+    for (const row of text.split('\n')) {
+      const m = /^- (\w+) (firstOpen|afterBreak): (.*)$/.exec(row);
+      if (m !== null) out.set(`${m[1]} ${m[2]}`, m[3] ?? '');
+    }
+    return out;
+  }
+
+  it('every pack has both notes, copied exactly from the drafts file, at most 90 characters with no braces', () => {
+    const drafts = draftWelcome();
+    expect(drafts.size, 'draft rows').toBe(6);
+    for (const pack of loadAll().characters) {
+      for (const kind of ['firstOpen', 'afterBreak'] as const) {
+        const line = pack.welcome?.[kind];
+        expect(line, `${pack.id} ${kind}`).toBe(drafts.get(`${pack.id} ${kind}`));
+        expect((line ?? '').length, `${pack.id} ${kind}`).toBeLessThanOrEqual(MAX_LINE);
+        expect(line, `${pack.id} ${kind}`).not.toMatch(/[{}]/);
+      }
+    }
   });
 });

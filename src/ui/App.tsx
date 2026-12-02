@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Engine } from '../core/engine';
+import { resolveActive } from '../core/themes';
 import type { CharacterPack, ModifierPack } from '../core/themes';
 import type { Tier } from '../core/types';
 import type { Platform } from '../ports/Platform';
@@ -20,6 +21,9 @@ import type { ToastStore } from './toasts';
 import { shouldShake } from './theme/moment';
 import { useTheme } from './theme/useTheme';
 import { useSnapshot } from './useSnapshot';
+import { useWelcome } from './useWelcome';
+import type { WelcomeStore } from './welcome';
+import { WelcomeNote } from './WelcomeNote';
 import './tokens.css';
 import './glass.css';
 
@@ -33,12 +37,16 @@ export interface AppProps {
   characters: readonly CharacterPack[];
   modifiers: readonly ModifierPack[];
   rawSvg: ReadonlyMap<string, string>;
+  /** The browser store for the welcome notes. Without it no welcome note is shown (desktop). */
+  welcomeStore?: WelcomeStore;
 }
 
-export function App({ platform, shell, engine, scheduler, toasts, log, characters, modifiers, rawSvg }: AppProps) {
+export function App({ platform, shell, engine, scheduler, toasts, log, characters, modifiers, rawSvg, welcomeStore }: AppProps) {
   const snapshot = useSnapshot(engine, shell, scheduler);
   const demo = platform.capabilities.demoControls ? platform.demo : undefined;
   const theme = useTheme(snapshot, { characters, modifiers });
+  const activeCharacter = resolveActive(snapshot.activePackIds, characters, modifiers).character;
+  const welcome = useWelcome(welcomeStore, platform, snapshot, activeCharacter);
   const accessorySvg = theme.accessoryUrl === null ? undefined : rawSvg.get(theme.accessoryUrl);
   // The Wardrobe sits in column 2 after Goals when the Demo card is shown (web), and in column 3 between
   // Notifications and Scare level when it is not (desktop). The two places are never both shown.
@@ -70,6 +78,7 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
     <Stage tier={theme.tier} accent={theme.accent} rim={theme.rim} backdropUrl={theme.backdropUrl ?? undefined} moment={moment} inpageToasts patternUrl={theme.patternUrl ?? undefined}>
       <main>
         <h1>Costume Companion</h1>
+        {welcome.text !== null && <WelcomeNote text={welcome.text} onDismiss={welcome.dismiss} />}
         <div className="page-grid">
           <div className="page-col">
             <div className="area-room">

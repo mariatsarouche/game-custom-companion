@@ -134,6 +134,7 @@ export async function buildWebApp(deps: BuildWebAppDeps): Promise<WebApp> {
     characters: loaded.characters,
     modifiers: loaded.modifiers,
     rawSvg: packs.rawSvg,
+    welcomeStore: store,
     unlockAudio: () => {
       sound.unlock();
     },

@@ -5,6 +5,10 @@
   "tone": "calm and caring, with soft humour",
   "backdrop": "backdrop.webp",
   "rim": "#bfeeff",
+  "welcome": {
+    "firstOpen": "A fresh spectrum for a fresh day. Settle in gently.",
+    "afterBreak": "Welcome back. The light looks clearer after a rest."
+  },
   "tiers": {
     "0": {
       "accent": "#62c6e6"

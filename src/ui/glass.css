@@ -570,6 +570,25 @@ input[type='checkbox']:checked {
 .ghost[data-crop='head'] {
   transform: none;
 }
+/* Welcome note: one solid line above the cards with a Dismiss button. No blur, no motion. */
+.welcome-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  margin-bottom: var(--gap);
+  padding: var(--pad);
+  color: var(--text);
+  background: var(--card-fill-solid);
+  border: 1px solid var(--rim);
+  border-radius: var(--radius);
+}
+.welcome-text {
+  flex: 1 1 16rem;
+  margin: 0;
+  color: var(--text);
+}
 /* Page footer (web demo only): one plain centred line in the dim text colour. Not fixed, not a glass card. */
 .page-footer {
   margin-top: var(--gap);

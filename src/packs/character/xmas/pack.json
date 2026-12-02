@@ -6,6 +6,10 @@
   "accessory": "accessory.svg",
   "backdrop": "backdrop.webp",
   "rim": "#d5deee",
+  "welcome": {
+    "firstOpen": "The fire is lit and the snow is falling. Welcome in.",
+    "afterBreak": "Back from your break? The cocoa was kept warm for you."
+  },
   "tiers": {
     "0": {
       "accent": "#6fb4e8"

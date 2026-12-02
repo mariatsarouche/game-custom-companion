@@ -385,3 +385,31 @@ describe('loadPacks rim and backdrop', () => {
     expect(missing.warnings[0].code).toBe('MISSING_ASSET');
   });
 });
+
+describe('loadPacks welcome', () => {
+  const welcome = { firstOpen: 'Welcome in.', afterBreak: 'Welcome back.' };
+  const load = (value: unknown) =>
+    loadPacks([{ dir: 'character/a', data: { ...minimalPack('a'), welcome: value } }], assetsFor(['character/a']));
+
+  it('keeps a valid welcome, and a pack without one has no welcome key', () => {
+    expect(load(welcome).characters[0].welcome).toStrictEqual(welcome);
+    expect(loadPacks([{ dir: 'character/b', data: minimalPack('b') }], assetsFor(['character/b'])).characters[0]).not.toHaveProperty('welcome');
+  });
+
+  it('rejects a missing, blank, long or braced note, naming the pack and the field', () => {
+    const cases: Array<[string, unknown, string]> = [
+      ['missing afterBreak', { firstOpen: 'x' }, 'a: welcome.afterBreak: '],
+      ['blank firstOpen', { ...welcome, firstOpen: '  ' }, 'a: welcome.firstOpen: '],
+      ['91 characters', { ...welcome, afterBreak: 'x'.repeat(91) }, 'a: welcome.afterBreak: '],
+      ['placeholder', { ...welcome, firstOpen: 'Hi {game}' }, 'a: welcome.firstOpen: '],
+      ['stray brace', { ...welcome, firstOpen: 'Hi }' }, 'a: welcome.firstOpen: '],
+    ];
+    for (const [label, value, prefix] of cases) {
+      const out = load(value);
+      expect(out.characters, label).toStrictEqual([]);
+      expect(out.warnings[0]?.code, label).toBe('INVALID_PACK');
+      expect(out.warnings[0]?.message.startsWith(prefix), `${label}: ${out.warnings[0]?.message}`).toBe(true);
+    }
+    expect(load({ ...welcome, afterBreak: 'x'.repeat(90) }).warnings).toStrictEqual([]);
+  });
+});

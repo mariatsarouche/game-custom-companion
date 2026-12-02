@@ -866,3 +866,15 @@ describe('backdrop layer', () => {
     expect(appSource).toContain('backdropUrl={theme.backdropUrl ?? undefined}');
   });
 });
+
+describe('welcome note', () => {
+  it('is wired in App behind the optional welcomeStore, below the title, and has a solid, still style', () => {
+    expect(appSource).toContain('useWelcome(welcomeStore, platform, snapshot, activeCharacter)');
+    expect(appSource.indexOf('<h1>')).toBeLessThan(appSource.indexOf('<WelcomeNote'));
+    expect(appSource).toContain('welcomeStore?: WelcomeStore');
+    const body = rule(glassCss(), '.welcome-note');
+    expect(declared(body, 'background')).toBe('var(--card-fill-solid)');
+    expect(body, 'no blur').not.toMatch(/backdrop-filter/);
+    expect(body, 'no motion').not.toMatch(/animation|transition/);
+  });
+});
