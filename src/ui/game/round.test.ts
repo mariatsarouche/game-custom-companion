@@ -52,6 +52,14 @@ describe('startRound and reduced motion', () => {
     for (const key of keys) expect(key, key).not.toMatch(/shake|flash|pulse|blink/i);
   });
 
+  it('a round has a separate streak rng (the wind), so it cannot change the obstacles', () => {
+    const round = startRound(new SeededRng(3), () => true);
+    expect(round.streakRng).not.toBe(round.rng);
+    const again = startRound(new SeededRng(3), () => true);
+    expect(again.streakRng.next()).toBe(round.streakRng.next());
+    expect(startRound(new SeededRng(3), () => true).rng.next()).toBe(startRound(new SeededRng(3), () => false).rng.next());
+  });
+
   it('the reduced speed never exceeds the normal speed at the same time', () => {
     for (const t of [1, 10, 40, 79, 150]) expect(speedAt(t, true), `${t} s`).toBeLessThanOrEqual(speedAt(t, false));
   });

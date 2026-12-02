@@ -316,3 +316,14 @@ runs detected.
   `ResizeObserver` resizes and redraws. `draw` takes one `scale` (bitmap pixels per world unit).
 - The ghost is checked at 3:1 against the tint over a white backdrop pixel. Accents are checked against the plain `--bg-base` only.
 - Build note: write `-webkit-backdrop-filter` BEFORE `backdrop-filter`, or the minifier drops the unprefixed line.
+
+## Wind streaks (polish)
+- `GameState.streaks` holds 4 thin lines (config `streakCount`, 3 to 5 allowed). They exist only while a round runs with motion
+  allowed: none before the first jump, none after game over (`step` clears them on the hit), none under reduced motion.
+- `step` moves them left at `speed * streakSpeedFactor (0.7) * dt`, so they speed up with the game. A streak that has left on the left is
+  replaced by one at the right edge (`x` from the world width up to `streakSpawnSpread` beyond). Length, height and spawn offset come from a
+  separate `streakRng` (fifth argument of `step`; `startRound` seeds it with a second draw), so the obstacles never change because of
+  the wind. Without a `streakRng` there are no streaks.
+- `draw` draws them first (behind the ground line, obstacles and ghost) as `fillRect(x, y, length, 1)` in `palette.text` at
+  `globalAlpha = streakAlpha (0.2)`, then sets the alpha back to 1. `draw` also checks the phase and reduced flags itself.
+- Contrast: the ghost keeps 3:1 against the worst case, a streak over the tint over white.

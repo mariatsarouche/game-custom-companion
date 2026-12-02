@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stripMotionBlock } from '../cssMotion';
 import { compositeOver, contrastRatio } from '../theme/contrast';
+import { DEFAULT_CONFIG } from './jumpGame';
 import { PALETTE_FALLBACK } from './sprites';
 
 const files = import.meta.glob<string>('../glass.css', { query: '?raw', import: 'default', eager: true });
@@ -238,6 +239,15 @@ describe('Ghost jump look: glass panel, tinted play area', () => {
     const tintOverWhite = compositeOver(PALETTE_FALLBACK.sky, percent / 100, '#ffffff');
     expect(tintOverWhite).not.toBe('#ffffff');
     expect(contrastRatio(PALETTE_FALLBACK.text, tintOverWhite)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('wind streaks keep the ghost at 3:1: the faintest-to-brightest worst case is a streak under the ghost over the tint over white', () => {
+    const body = rule(CSS, '.jump-canvas') ?? '';
+    const percent = Number(/var\(--bg-base\) (\d+)%/.exec(body)?.[1]);
+    const tintOverWhite = compositeOver(PALETTE_FALLBACK.sky, percent / 100, '#ffffff');
+    const streakUnderGhost = compositeOver(PALETTE_FALLBACK.text, DEFAULT_CONFIG.streakAlpha, tintOverWhite);
+    expect(streakUnderGhost).not.toBe(tintOverWhite);
+    expect(contrastRatio(PALETTE_FALLBACK.text, streakUnderGhost)).toBeGreaterThanOrEqual(3);
   });
 });
 

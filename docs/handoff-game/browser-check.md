@@ -45,3 +45,16 @@ background tab pause (covered by the frame loop tests only); the slower speed-up
 - Blur: `backdrop-filter` computes to `blur(14px)` on the backdrop, panel and canvas.
 - **Found while doing this:** the production CSS minifier keeps only the LAST of two lines `backdrop-filter` and `-webkit-backdrop-filter` in a rule. The existing `.glass-card` rule writes the unprefixed line first, so in a production build it ships only the `-webkit-` line, which Chrome ignores (the cards lose their blur in a Chrome production build; `npm run dev` is not affected). The `.jump-*` rules write the prefixed line first on purpose, and a test pins that. The `.glass-card` rule was not changed (out of scope); the one-line fix is to swap its two lines.
 - Not checked: Safari and Firefox, a real dense screen, the accent colours against a white backdrop (the purple accent would be about 1.5:1 against the tint over pure white; the page backdrop is dark, so only the ghost is held to 3:1 against that worst case, as asked).
+
+## Wind streaks (Chromium, production build, 1280 x 720)
+Method: count canvas pixels in the top half of the bitmap with alpha 40 to 60 and a light red channel (a 0.2 alpha line in the
+text colour), read with `getImageData`.
+
+| Moment | Streak pixels |
+|---|---|
+| Panel open, before the first jump | 0 |
+| Running, 1.3 s after the first jump | 228 (and 229 a moment later: they move) |
+| After game over | 0 |
+| Play again with reduced motion emulated, running 1.3 s | 0 |
+
+The lines are faint by design (alpha 0.2): visible in `screenshots/jump-streaks.png`, easy to miss on a quick look.

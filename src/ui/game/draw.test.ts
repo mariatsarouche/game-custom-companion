@@ -13,6 +13,7 @@ const GHOST_IMAGE = { ghost: true } as unknown as CanvasImageSource;
 function recorder() {
   const calls: string[] = [];
   let fill: string | CanvasGradient | CanvasPattern = '';
+  let alpha = 1;
   const ctx: Ctx2D = {
     get fillStyle() {
       return fill;
@@ -20,6 +21,13 @@ function recorder() {
     set fillStyle(value) {
       fill = value;
       calls.push(`fillStyle=${String(value)}`);
+    },
+    get globalAlpha() {
+      return alpha;
+    },
+    set globalAlpha(value) {
+      alpha = value;
+      calls.push(`alpha=${value}`);
     },
     save: () => calls.push('save'),
     restore: () => calls.push('restore'),
@@ -181,6 +189,56 @@ describe('canvasBacking', () => {
     for (const bad of [0, -5, Number.NaN, Infinity]) {
       expect(canvasBacking(bad, 2), String(bad)).toEqual({ width: 320, height: 160, scale: 1 });
     }
+  });
+});
+
+describe('draw wind streaks', () => {
+  const streaks = [
+    { x: 100, y: 30, length: 20 },
+    { x: 250, y: 60, length: 14 },
+  ];
+  const running = (extra: Partial<GameState> = {}) => stateWith({ phase: 'running', streaks, ...extra });
+
+  it('draws each streak as a thin line in the text colour at low alpha, then puts the alpha back', () => {
+    const { ctx, calls } = recorder();
+    draw(ctx, running(), NONE, PALETTE, 1);
+    const at = calls.indexOf('alpha=0.2');
+    expect(at).toBeGreaterThan(0);
+    expect(calls.slice(at - 1, at + 4)).toEqual(['fillStyle=TEXT', 'alpha=0.2', 'fillRect(100,30,20,1)', 'fillRect(250,60,14,1)', 'alpha=1']);
+  });
+
+  it('the streak alpha is in the 0.15 to 0.25 band', () => {
+    expect(DEFAULT_CONFIG.streakAlpha).toBeGreaterThanOrEqual(0.15);
+    expect(DEFAULT_CONFIG.streakAlpha).toBeLessThanOrEqual(0.25);
+  });
+
+  it('draws the streaks behind the ground line, the obstacles and the ghost', () => {
+    const { ctx, calls } = recorder();
+    draw(ctx, running({ obstacles: [obstacle] }), NONE, PALETTE, 1);
+    const streak = calls.indexOf('fillRect(100,30,20,1)');
+    expect(streak).toBeGreaterThan(0);
+    expect(streak).toBeLessThan(calls.indexOf('fillRect(0,158,320,2)'));
+    expect(streak).toBeLessThan(calls.indexOf('beginPath'));
+    expect(streak).toBeLessThan(calls.lastIndexOf('fillRect(48,124,26,34)'));
+  });
+
+  it('draws no streaks before the first jump, after game over or under reduced motion, even if the state holds some', () => {
+    for (const [label, state] of [
+      ['ready', stateWith({ phase: 'ready', streaks })],
+      ['over', stateWith({ phase: 'over', streaks })],
+      ['reduced', running({ reduced: true })],
+    ] as const) {
+      const { ctx, calls } = recorder();
+      draw(ctx, state, NONE, PALETTE, 1);
+      expect(calls.some((c) => c.startsWith('alpha=')), label).toBe(false);
+      expect(calls.includes('fillRect(100,30,20,1)'), label).toBe(false);
+    }
+  });
+
+  it('draws no streak calls when the state has no streaks', () => {
+    const { ctx, calls } = recorder();
+    draw(ctx, stateWith({ phase: 'running', streaks: [] }), NONE, PALETTE, 1);
+    expect(calls.some((c) => c.startsWith('alpha='))).toBe(false);
   });
 });
 

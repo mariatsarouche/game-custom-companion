@@ -157,7 +157,7 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
       frames: browserFrames,
       visibility: browserVisibility,
       onFrame(dtMs) {
-        game.state = step(game.state, dtMs, game.rng);
+        game.state = step(game.state, dtMs, game.rng, DEFAULT_CONFIG, game.streakRng);
         draw(ctx, game.state, assets, palette, scale);
         publish(game.state);
         if (game.state.phase === 'over') {

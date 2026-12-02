@@ -222,6 +222,109 @@ describe('golden run', () => {
   });
 });
 
+describe('wind streaks', () => {
+  const sr = () => new SeededRng(99);
+
+  /** Runs a no-obstacle round with streaks for totalMs, returning every state. */
+  function runStreaks(state: GameState, totalMs: number, dtMs: number, streakRng = sr()): GameState[] {
+    const states: GameState[] = [];
+    let s = state;
+    for (let t = 0; t < totalMs; t += dtMs) {
+      s = step(s, dtMs, rng(), NO_OBSTACLES, streakRng);
+      states.push(s);
+    }
+    return states;
+  }
+
+  it('there are none in a new round, before the first jump', () => {
+    expect(createGame({ reduced: false }).streaks).toEqual([]);
+    expect(started(NO_OBSTACLES).streaks).toEqual([]);
+    expect(step(createGame({ reduced: false }), 16, rng(), NO_OBSTACLES, sr()).streaks).toEqual([]);
+  });
+
+  it('a running round has the configured count, between 3 and 5, at every step', () => {
+    expect(DEFAULT_CONFIG.streakCount).toBeGreaterThanOrEqual(3);
+    expect(DEFAULT_CONFIG.streakCount).toBeLessThanOrEqual(5);
+    for (const s of runStreaks(started(NO_OBSTACLES), 20_000, 16)) expect(s.streaks).toHaveLength(DEFAULT_CONFIG.streakCount);
+  });
+
+  it('without a streak rng there are no streaks, and the obstacles are the same with or without streaks', () => {
+    expect(run(started(), 2000, 16).streaks).toEqual([]);
+    const withStreaks = (() => {
+      const r = new SeededRng(42);
+      const g = sr();
+      let s = started(DEFAULT_CONFIG);
+      const spawns: string[] = [];
+      for (let i = 0; i < 400; i += 1) {
+        const before = s.nextSpawnAt;
+        s = step({ ...s, ghostY: 200, ghostVy: 0 }, 16, r, DEFAULT_CONFIG, g);
+        if (s.nextSpawnAt !== before) spawns.push(s.nextSpawnAt.toFixed(3));
+      }
+      return spawns;
+    })();
+    expect(withStreaks).toEqual(['408.972', '603.465', '777.066', '961.760', '1143.853', '1356.910']);
+  });
+
+  it('streaks drift left at 0.7 of the game speed, so they are faster when the game is faster', () => {
+    const early = runStreaks(started(NO_OBSTACLES), 1000, 16);
+    const late = runStreaks(started(NO_OBSTACLES), 60_000, 16);
+    const drift = (states: GameState[]) => {
+      const prev = states[states.length - 2] as GameState;
+      const last = states[states.length - 1] as GameState;
+      const moved = prev.streaks.map((p, i) => ({ p, n: last.streaks[i] })).filter((pair) => pair.n !== undefined && pair.n.length === pair.p.length && pair.n.y === pair.p.y);
+      expect(moved.length, 'streaks seen in both frames').toBeGreaterThan(0);
+      return { speed: last.speed, dx: moved.map(({ p, n }) => p.x - (n?.x ?? 0)) };
+    };
+    const a = drift(early);
+    const b = drift(late);
+    for (const dx of a.dx) expect(dx).toBeCloseTo(a.speed * 0.7 * 0.016, 6);
+    for (const dx of b.dx) expect(dx).toBeCloseTo(b.speed * 0.7 * 0.016, 6);
+    expect(b.speed).toBeGreaterThan(a.speed * 1.5);
+    expect(b.dx[0] ?? 0).toBeGreaterThan((a.dx[0] ?? 0) * 1.5);
+  });
+
+  it('a streak that has left on the left is replaced by a new one at or beyond the right edge', () => {
+    const s0 = { ...started(NO_OBSTACLES), streaks: [{ x: -30, y: 40, length: 20 }, { x: 100, y: 50, length: 15 }, { x: 150, y: 60, length: 15 }, { x: 200, y: 70, length: 15 }] };
+    const next = step(s0, 16, rng(), NO_OBSTACLES, sr());
+    expect(next.streaks).toHaveLength(4);
+    expect(next.streaks.some((s) => s.y === 40)).toBe(false);
+    const fresh = next.streaks[next.streaks.length - 1];
+    expect(fresh?.x).toBeGreaterThanOrEqual(DEFAULT_CONFIG.worldWidth);
+    expect(fresh?.x).toBeLessThanOrEqual(DEFAULT_CONFIG.worldWidth + DEFAULT_CONFIG.streakSpawnSpread);
+  });
+
+  it('every streak has a length and a height inside the configured bands, above the ground', () => {
+    for (const s of runStreaks(started(NO_OBSTACLES), 30_000, 16)) {
+      for (const k of s.streaks) {
+        expect(k.length).toBeGreaterThanOrEqual(DEFAULT_CONFIG.streakMinLength);
+        expect(k.length).toBeLessThanOrEqual(DEFAULT_CONFIG.streakMinLength + DEFAULT_CONFIG.streakLengthRange);
+        expect(k.y).toBeGreaterThanOrEqual(DEFAULT_CONFIG.streakMinY);
+        expect(k.y).toBeLessThan(DEFAULT_CONFIG.groundY - 20);
+      }
+    }
+  });
+
+  it('the same streak seed gives the same streaks, another seed gives other ones', () => {
+    const a = runStreaks(started(NO_OBSTACLES), 5000, 16, new SeededRng(5)).pop();
+    const b = runStreaks(started(NO_OBSTACLES), 5000, 16, new SeededRng(5)).pop();
+    const c = runStreaks(started(NO_OBSTACLES), 5000, 16, new SeededRng(6)).pop();
+    expect(a?.streaks).toEqual(b?.streaks);
+    expect(a?.streaks).not.toEqual(c?.streaks);
+  });
+
+  it('under reduced motion there are never any streaks', () => {
+    for (const s of runStreaks(started(NO_OBSTACLES, true), 20_000, 16)) expect(s.streaks).toEqual([]);
+  });
+
+  it('game over clears them, and a finished round keeps none', () => {
+    const live = { ...started(NO_OBSTACLES), streaks: [{ x: 100, y: 40, length: 20 }], obstacles: [{ x: 60, width: 22, height: 22 }] };
+    const over = step(live, 16, rng(), NO_OBSTACLES, sr());
+    expect(over.phase).toBe('over');
+    expect(over.streaks).toEqual([]);
+    expect(step(over, 16, rng(), NO_OBSTACLES, sr()).streaks).toEqual([]);
+  });
+});
+
 describe('jump numbers', () => {
   it('air time, jump distance and peak are what the design says', () => {
     expect(airTime()).toBeCloseTo(0.4769, 3);

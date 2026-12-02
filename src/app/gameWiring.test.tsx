@@ -98,6 +98,10 @@ describe('Play a game wiring in the source', () => {
     expect(app).toContain("lazy(() => import('./game/GameOverlay')");
   });
 
+  it('GameOverlay gives the round its own streak rng, so the wind is not silently dropped', () => {
+    expect(overlay).toContain('step(game.state, dtMs, game.rng, DEFAULT_CONFIG, game.streakRng)');
+  });
+
   it('GameOverlay never touches the session: a game over cannot start or stop it', () => {
     expect(overlay).not.toMatch(/startGame|stopGame|createGameSession|openGameSession/);
   });

@@ -41,6 +41,18 @@ export interface GameConfig {
   unitsPerPoint: number;
   /** The longest time a single step may count, in milliseconds. */
   maxStepMs: number;
+  /** Wind streaks in the play area while a round runs (3 to 5). */
+  streakCount: number;
+  /** Streaks drift left at this share of the game speed, so they speed up with it. */
+  streakSpeedFactor: number;
+  streakMinLength: number;
+  streakLengthRange: number;
+  /** A new streak enters this far (at most) beyond the right edge. */
+  streakSpawnSpread: number;
+  /** Highest point of a streak, from the top of the world. Streaks stay above the ground and the ghost's feet. */
+  streakMinY: number;
+  /** How faint a streak is drawn (0.15 to 0.25). */
+  streakAlpha: number;
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -65,6 +77,13 @@ export const DEFAULT_CONFIG: GameConfig = {
   hitboxFactor: 0.8,
   unitsPerPoint: 10,
   maxStepMs: 50,
+  streakCount: 4,
+  streakSpeedFactor: 0.7,
+  streakMinLength: 12,
+  streakLengthRange: 20,
+  streakSpawnSpread: 160,
+  streakMinY: 10,
+  streakAlpha: 0.2,
 };
 
 export type Phase = 'ready' | 'running' | 'over';
@@ -74,6 +93,13 @@ export interface Obstacle {
   x: number;
   width: number;
   height: number;
+}
+
+/** A thin line of wind, drawn behind everything. x is the left end, y the height from the top of the world. */
+export interface Streak {
+  x: number;
+  y: number;
+  length: number;
 }
 
 export interface GameState {
@@ -89,6 +115,8 @@ export interface GameState {
   /** Seconds of play. */
   elapsed: number;
   obstacles: readonly Obstacle[];
+  /** Wind streaks: empty before the first jump, after game over and under reduced motion. */
+  streaks: readonly Streak[];
   /** The distance at which the next obstacle enters. */
   nextSpawnAt: number;
   score: number;
@@ -105,6 +133,7 @@ export function createGame(options: { reduced: boolean }, config: GameConfig = D
     distance: 0,
     elapsed: 0,
     obstacles: [],
+    streaks: [],
     nextSpawnAt: config.firstSpawnDistance,
     score: 0,
   };
@@ -160,12 +189,20 @@ export function hits(ghostY: number, obstacle: Obstacle, config: GameConfig = DE
   return gRight > oLeft && oRight > gLeft && gTop > oBottom && oTop > gBottom;
 }
 
+function spawnStreak(rng: Rng, config: GameConfig): Streak {
+  const x = config.worldWidth + rng.next() * config.streakSpawnSpread;
+  const y = config.streakMinY + rng.next() * (config.groundY - config.streakMinY - 20);
+  const length = config.streakMinLength + rng.next() * config.streakLengthRange;
+  return { x, y, length };
+}
+
 /**
  * Advance a running round by dtMs (clamped to 0..maxStepMs). Ready and over rounds are returned
  * unchanged. Random numbers are drawn only when an obstacle spawns: first its size, then the
- * extra spacing.
+ * extra spacing. Wind streaks come from their own `streakRng`, so they never change the obstacles; without a
+ * `streakRng`, and under reduced motion, there are none.
  */
-export function step(state: GameState, dtMs: number, rng: Rng, config: GameConfig = DEFAULT_CONFIG): GameState {
+export function step(state: GameState, dtMs: number, rng: Rng, config: GameConfig = DEFAULT_CONFIG, streakRng?: Rng): GameState {
   if (state.phase !== 'running') return state;
   const clamped = Math.min(Math.max(Number.isFinite(dtMs) ? dtMs : 0, 0), config.maxStepMs);
   if (clamped === 0) return state;
@@ -196,6 +233,13 @@ export function step(state: GameState, dtMs: number, rng: Rng, config: GameConfi
     }
   }
 
+  let streaks = state.streaks;
+  if (streakRng !== undefined && !state.reduced) {
+    const drift = speed * config.streakSpeedFactor * dt;
+    streaks = streaks.map((s) => ({ ...s, x: s.x - drift })).filter((s) => s.x + s.length > 0);
+    while (streaks.length < config.streakCount) streaks = [...streaks, spawnStreak(streakRng, config)];
+  }
+
   const score = Math.floor(distance / config.unitsPerPoint);
   const dead = obstacles.some((o) => hits(ghostY, o, config));
   return {
@@ -207,6 +251,7 @@ export function step(state: GameState, dtMs: number, rng: Rng, config: GameConfi
     distance,
     elapsed,
     obstacles,
+    streaks: dead ? [] : streaks,
     nextSpawnAt,
     score,
   };

@@ -5,6 +5,7 @@ import type { Palette } from './sprites';
 /** The part of CanvasRenderingContext2D that draw uses, so a test can record the calls. */
 export interface Ctx2D {
   fillStyle: string | CanvasGradient | CanvasPattern;
+  globalAlpha: number;
   save(): void;
   restore(): void;
   scale(x: number, y: number): void;
@@ -24,6 +25,7 @@ export interface Assets {
 }
 
 const GROUND_LINE_HEIGHT = 2;
+const STREAK_THICKNESS = 1;
 const MAX_PIXEL_RATIO = 3;
 
 export interface CanvasBacking {
@@ -56,6 +58,13 @@ export function draw(ctx: Ctx2D, state: GameState, assets: Assets, palette: Pale
   ctx.save();
   ctx.scale(scale, scale);
   ctx.clearRect(0, 0, config.worldWidth, config.worldHeight);
+  // Wind streaks sit behind everything: thin faint lines in the text colour, only in a running round with motion allowed.
+  if (state.phase === 'running' && !state.reduced && state.streaks.length > 0) {
+    ctx.fillStyle = palette.text;
+    ctx.globalAlpha = config.streakAlpha;
+    for (const s of state.streaks) ctx.fillRect(s.x, s.y, s.length, STREAK_THICKNESS);
+    ctx.globalAlpha = 1;
+  }
   ctx.fillStyle = palette.accent;
   ctx.fillRect(0, config.groundY, config.worldWidth, GROUND_LINE_HEIGHT);
   for (const o of state.obstacles) {
