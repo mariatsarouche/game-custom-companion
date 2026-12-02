@@ -67,7 +67,7 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
     };
   }, [theme.tier, scheduler]);
   return (
-    <Stage tier={theme.tier} accent={theme.accent} moment={moment} inpageToasts patternUrl={theme.patternUrl ?? undefined}>
+    <Stage tier={theme.tier} accent={theme.accent} rim={theme.rim} moment={moment} inpageToasts patternUrl={theme.patternUrl ?? undefined}>
       <main>
         <h1>Costume Companion</h1>
         <div className="page-grid">

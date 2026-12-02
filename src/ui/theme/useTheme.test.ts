@@ -101,3 +101,21 @@ describe('resolveTheme pictures, names and lookFor', () => {
     expect(TIERS.map((tier) => theme.lookFor(tier))).toStrictEqual(['#8a63d2', '#8a63d2', '#8a63d2']);
   });
 });
+
+describe('resolveTheme rim and backdrop', () => {
+  const themes = (c: CharacterPack) => ({ characters: [c], modifiers: [MILD, INTENSE] });
+  it('rim is the pack rim, else the tier-0 accent, else the token rim', () => {
+    expect(resolveTheme({ tier: 0, activePackIds: ['coven'] }, themes(character({ rim: '#c8a24a' }))).rim).toBe('#c8a24a');
+    expect(resolveTheme({ tier: 0, activePackIds: ['coven'] }, themes(character())).rim).toBe('#111111');
+    expect(resolveTheme({ tier: 0, activePackIds: [] }, { characters: [], modifiers: [] }).rim).toBe('#cfd8ee');
+  });
+  it('rim and backdrop do not change with the tier', () => {
+    const pack = character({ rim: '#c8a24a', backdrop: '/a/back.webp' });
+    for (const tier of TIERS) {
+      const theme = resolveTheme({ tier, activePackIds: ['coven', 'intense'] }, themes(pack));
+      expect(theme.rim, `tier ${tier}`).toBe('#c8a24a');
+      expect(theme.backdropUrl, `tier ${tier}`).toBe('/a/back.webp');
+    }
+    expect(resolveTheme({ tier: 0, activePackIds: ['coven'] }, themes(character())).backdropUrl).toBeNull();
+  });
+});

@@ -832,3 +832,17 @@ describe('glass.css focus ring', () => {
     }
   });
 });
+
+describe('per-pack rim', () => {
+  const stageSource = Object.values(import.meta.glob<string>('../ui/Stage.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+  it('Stage writes --rim next to the other variables, and App passes the theme rim', () => {
+    expect(stageSource).toContain("style['--rim'] = rim");
+    expect(appSource).toContain('rim={theme.rim}');
+  });
+  it('the Wardrobe tile shows a dot and a chosen ring in its own rim colour (--tile-rim)', () => {
+    const css = glassCss();
+    expect(declared(rule(css, '.costume-choice::before'), 'background')).toBe('var(--tile-rim, var(--rim))');
+    expect(declared(rule(css, ".costume-choice[aria-pressed='true']"), 'box-shadow')).toBe('0 0 0 2px var(--tile-rim, var(--rim))');
+    expect(costumeSource).toContain("'--tile-rim': choice.rim");
+  });
+});

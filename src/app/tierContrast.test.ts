@@ -295,3 +295,16 @@ describe('tokens and page contrast', () => {
     expect(toastAccentChecks(solid).length, 'accent checks').toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('pack rim colours', () => {
+  it('every pack rim (or its tier-0 accent) is at least 3 to 1 against the solid fill, and the checker rejects a dark rim', () => {
+    const solid = tokenValue('--card-fill-solid');
+    const all = characters();
+    expect(all.length, 'packs loaded').toBeGreaterThanOrEqual(1);
+    for (const pack of all) {
+      const rim = pack.rim ?? pack.tiers[0].accent;
+      expect(contrastRatio(rim, solid), `${pack.id} rim ${rim}`).toBeGreaterThanOrEqual(MIN_BORDER);
+    }
+    expect(contrastRatio('#3a3a55', solid), 'dark rim').toBeLessThan(MIN_BORDER);
+  });
+});

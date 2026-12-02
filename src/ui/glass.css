@@ -477,8 +477,22 @@ input[type='checkbox']:checked {
 }
 
 
+.costume-choice {
+  position: relative;
+}
+/* The dot at the top left shows the pack's rim colour (--tile-rim, set per tile). */
+.costume-choice::before {
+  content: '';
+  position: absolute;
+  top: 0.5rem;
+  left: 0.75rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--tile-rim, var(--rim));
+}
 .costume-choice[aria-pressed='true'] {
-  box-shadow: 0 0 0 2px var(--accent);
+  box-shadow: 0 0 0 2px var(--tile-rim, var(--rim));
 }
 
 .costume-segment[aria-pressed='true'] {

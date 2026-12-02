@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { CharacterPack, ModifierPack } from '../../core/themes';
 import type { Snapshot } from '../../core/types';
 import { nextActiveIds } from '../forms';
@@ -25,7 +26,7 @@ function applyChange(
     activePackIds: nextActiveIds(props.snapshot.activePackIds, props.characters, props.modifiers, { kind, id }),
   });
 }
-/** The Wardrobe: one button per character (the pack name, with its accent as the border). A click applies at once. */
+/** The Wardrobe: one button per character (the pack name, a dot in its rim colour, and a ring in that colour when chosen). A click applies at once. */
 export function CostumeCard(props: CostumeCardProps) {
   const view = costumeView(props.snapshot.activePackIds, props.characters, props.modifiers);
   return (
@@ -37,7 +38,7 @@ export function CostumeCard(props: CostumeCardProps) {
             type="button"
             className="glass-button costume-choice"
             aria-pressed={choice.chosen}
-            style={{ borderColor: choice.accent }}
+            style={{ '--tile-rim': choice.rim } as CSSProperties}
             onClick={() => applyChange(props, 'character', choice.id)}
           >
             <span>{choice.name}</span>

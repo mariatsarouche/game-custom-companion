@@ -17,6 +17,10 @@ export interface CharacterPack {
   accessory: string | null;
   room: string | null;
   pattern: string | null;
+  /** The card rim colour (#rrggbb). Absent: the tier-0 accent is used. */
+  rim?: string;
+  /** Resolved URL of the static page backdrop (.webp). Absent: no backdrop layer. */
+  backdrop?: string;
   tiers: Record<Tier, TierLook>; // asset fields are resolved URLs
   lines: Partial<Record<PoolName, readonly string[]>>;
 }
@@ -64,6 +68,8 @@ const backgroundSchema = assetPath(/\.(svg|webp|png)$/);
 const accessorySchema = assetPath(/\.svg$/);
 const roomSchema = assetPath(/\.(svg|webp|png)$/);
 const patternSchema = assetPath(/\.svg$/);
+const rimSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+const backdropSchema = assetPath(/\.webp$/);
 const nonBlankSchema = z.string().refine((value) => value.trim().length > 0);
 
 // Tier 0 may omit its sound; tiers 1 and 2 must have one.
@@ -115,6 +121,8 @@ export const characterPackSchema = z.object({
   accessory: accessorySchema.optional(),
   room: roomSchema.optional(),
   pattern: patternSchema.optional(),
+  rim: rimSchema.optional(),
+  backdrop: backdropSchema.optional(),
   tiers: z.object({
     '0': optionalSoundTierSchema,
     '1': requiredSoundTierSchema,
@@ -164,6 +172,8 @@ function buildCharacter(
     accent: tier.accent,
     sound: url(tier.sound),
   });
+  const backdropUrl = url(parsed.backdrop);
+  const backdropEntry = backdropUrl === null ? {} : { backdrop: backdropUrl };
   const pack: CharacterPack = {
     id: parsed.id,
     name: parsed.name,
@@ -172,6 +182,8 @@ function buildCharacter(
     accessory: url(parsed.accessory),
     room: url(parsed.room),
     pattern: url(parsed.pattern),
+    ...(parsed.rim === undefined ? {} : { rim: parsed.rim }),
+    ...backdropEntry,
     tiers: { 0: look(parsed.tiers['0']), 1: look(parsed.tiers['1']), 2: look(parsed.tiers['2']) },
     lines: {
       tier1: parsed.lines.tier1,
