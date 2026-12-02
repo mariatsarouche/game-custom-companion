@@ -16,8 +16,8 @@
     inset 0 1px 0 var(--highlight),
     inset 0 10px 14px -10px var(--inner-light),
     inset 0 -10px 14px -10px var(--inner-dark);
-  backdrop-filter: blur(var(--blur));
   -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
 }
 
 .glass-card > summary {
@@ -261,8 +261,8 @@ input[type='checkbox']:checked {
 @supports not ((backdrop-filter: none) or (-webkit-backdrop-filter: none)) {
   .glass-card {
     background: var(--card-fill-solid);
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 

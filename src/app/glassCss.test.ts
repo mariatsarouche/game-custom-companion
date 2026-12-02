@@ -71,6 +71,16 @@ describe('glass.css card', () => {
     expect(rule, 'cards keep the blur').toContain('backdrop-filter: blur(var(--blur));');
   });
 
+  it('in every rule with both, -webkit-backdrop-filter is written before backdrop-filter (the minifier keeps only the last one)', () => {
+    const bodies = [...glassCss().matchAll(/\{([^{}]*)\}/g)].map((m) => m[1] ?? '');
+    const both = bodies.filter((body) => /(^|[\s;])-webkit-backdrop-filter:/.test(body) && /(^|[\s;])backdrop-filter:/.test(body));
+    expect(both.length, 'at least the card rule and its @supports fallback have both lines').toBeGreaterThanOrEqual(2);
+    for (const body of both) {
+      const prefixed = body.search(/(^|[\s;])-webkit-backdrop-filter:/);
+      const plain = body.search(/(^|[\s;])backdrop-filter:/);
+      expect(prefixed, `prefixed line first in: ${body.trim().slice(0, 60)}`).toBeLessThan(plain);
+    }
+  });
   it('card falls back to var(--card-fill-solid) with no blur under @supports not backdrop-filter', () => {
     const supports = blockBody(glassCss(), /@supports\s+not\s*\(\(backdrop-filter:\s*none\)\s*or\s*\(-webkit-backdrop-filter:\s*none\)\)\s*\{/);
     expect(supports, '@supports not block exists').not.toBeNull();
