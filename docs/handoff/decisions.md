@@ -18,8 +18,9 @@ with the date.
   a note was added there).
 - D7. Scope exception: an unpacked app first, then an optional .deb (scope.md said
   installable .deb is out of scope; the .deb stays optional, one hour).
-- D8. Schedule: scope.md says freeze Dec 2 and the .deb gate Dec 1. The Electron
-  work freezes Tuesday night, Dec 1; later fixes are bug fixes only.
+- D8. Schedule: the code freeze is Thursday Dec 3, 2026, 12:00 EET; later fixes are bug fixes
+  only. (Corrected on 2026-12-01, see D30. The first text said the Electron work freezes Tuesday
+  night, Dec 1, following scope.md's freeze of Dec 2 and .deb gate of Dec 1.)
 
 ## User answers
 
@@ -156,3 +157,10 @@ Recorded 2026-11-29, newest last.
   line moves into its known limits. 6d lists every file the branch changes against main 25a61b7; two
   files are outside the written list and were accepted earlier: src/app/buildDesktopApp.test.ts (the test of
   the new composition) and docs/asset-licenses.md (the icon rows the user asked for).
+- D30 (2026-12-01). Task 6b: Vercel previews of the builder's commits are blocked (the commit author is
+  not on the Vercel team). The user accepts as 6b evidence that the web dist on electron is
+  byte-identical to main 25a61b7, which is live. ELECTRON_SKIP_BINARY_DOWNLOAD=1 is set for Preview and
+  Production in the Vercel project (the user's word; whether it was already set or added now was not
+  stated). Task 6e: electron-branch.md inclusion is set to manual (the branch rules no longer load in
+  every session once electron is merged), and D8 is corrected to the code freeze of Thu Dec 3, 12:00
+  EET. .kiro/steering/scope.md still says Dec 2; it is outside the allowed list and was not changed.

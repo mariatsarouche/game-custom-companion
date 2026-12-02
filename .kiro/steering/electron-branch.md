@@ -1,5 +1,5 @@
 ---
-inclusion: always
+inclusion: manual
 ---
 # Branch electron: rules for the desktop-electron loop
 
