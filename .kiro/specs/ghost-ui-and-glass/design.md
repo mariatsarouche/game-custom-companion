@@ -148,8 +148,11 @@ used in this spec.
   margin-right var(--toast-space), max-width none, width auto). --toast-space is 360 px in
   tokens.css.
 - Page footer: App renders `<footer className="page-footer">` after `<main>` only when
-  platform.capabilities.demoControls is true. One centred line in --text-dim (no fixed position,
-  no glass); the link is underlined in the same colour and takes the global focus ring.
+  platform.capabilities.demoControls is true. One centred line in --text-dim (no fixed or sticky
+  position, no glass), in normal flow, with margin-top var(--footer-gap) (3 x --gap, a token). D-37:
+  `.stage-content` is a flex column with min-height 100vh, raised to 100dvh in its own `@supports (min-height: 100dvh)` block (the minifier keeps only the last of two min-height lines in one rule), and `.stage-content > main` has
+  flex: 1, so a short page puts the footer at the bottom of the window and a long page puts it after
+  the cards. The desktop has no footer and fills the window as before; the link is underlined in the same colour and takes the global focus ring.
 - RoomCard: a transparent glass card, at least 400 px tall, with the ghost centred. No gradient and
   no room picture.
 - CompanionCard (titled Playtime): today as the large number, week, continuous or "idle", and "Mood:" with the tier name in a `.tier-badge` pill (no "Tier N"). RoomCard is titled Companion. Component, file and class names are unchanged (D-31).

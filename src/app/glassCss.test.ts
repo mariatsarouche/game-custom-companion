@@ -384,6 +384,26 @@ describe('wardrobe and scare level cards', () => {
     expect(cards, 'the blurred cards: at most eight').toBe(8);
   });
 });
+describe('page footer spacing', () => {
+  it('the footer is below the cards by the --footer-gap token (3 x --gap, pinned in tierContrast.test.ts), and never fixed or sticky', () => {
+    const css = glassCss();
+    const footer = rule(css, '.page-footer');
+    expect(declared(footer, 'margin-top'), 'footer gap token').toBe('var(--footer-gap)');
+    expect(declared(footer, 'position'), 'no position on the footer').toBeNull();
+    expect(footer, 'not fixed or sticky').not.toMatch(/fixed|sticky/);
+  });
+  it('the stage content is a flex column at least a window tall (100vh, 100dvh in @supports) and main grows', () => {
+    const css = glassCss();
+    const content = blockBody(css, /\.stage-content\s*\{/) ?? '';
+    expect(declared(content, 'display'), 'flex').toBe('flex');
+    expect(declared(content, 'flex-direction'), 'column').toBe('column');
+    expect(declared(content, 'min-height'), 'the plain rule has 100vh and only one min-height line').toBe('100vh');
+    expect((content.match(/min-height/g) ?? []).length, 'one min-height line in the plain rule').toBe(1);
+    const supports = blockBody(css, /@supports\s*\(min-height:\s*100dvh\)\s*\{/) ?? '';
+    expect(declared(blockBody(supports, /\.stage-content\s*\{/) ?? '', 'min-height'), 'the @supports block has 100dvh').toBe('100dvh');
+    expect(declared(rule(css, '.stage-content > main'), 'flex'), 'main grows').toBe('1');
+  });
+});
 describe('page footer', () => {
   it('the footer is plain, centred and dim, with a link in the same colour', () => {
     const css = glassCss();

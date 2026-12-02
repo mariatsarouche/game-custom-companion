@@ -146,6 +146,7 @@ describe('tokens and page contrast', () => {
       '--toast-space': '360px',
       '--log-max-height': '220px',
       '--list-max-height': '220px',
+      '--footer-gap': 'calc(var(--gap) * 3)',
       '--scrollbar-thumb': 'color-mix(in srgb, var(--rim) 30%, transparent)',
       '--scrollbar-thumb-hover': 'color-mix(in srgb, var(--rim) 50%, transparent)',
       '--scrollbar-track': 'transparent',

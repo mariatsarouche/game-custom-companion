@@ -99,6 +99,19 @@
   max-width: 1480px;
   margin: 0 auto;
   padding: var(--pad);
+  /* A flex column at least as tall as the window: main grows, so a footer after it sits at the bottom. */
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+/* The dynamic viewport height in its own block: the minifier keeps only the last of two min-height lines in one rule. */
+@supports (min-height: 100dvh) {
+  .stage-content {
+    min-height: 100dvh;
+  }
+}
+.stage-content > main {
+  flex: 1;
 }
 
 /* Three fixed columns from 900 px. Web (Demo card shown): Companion, Playtime | library, goals, wardrobe | notifications, scare level, demo.
@@ -556,9 +569,11 @@ input[type='checkbox']:checked {
 .ghost[data-crop='head'] {
   transform: none;
 }
-/* Page footer (web demo only): one plain centred line in the dim text colour. Not fixed, not a glass card. */
+/* Page footer (web demo only): one plain centred line in the dim text colour, in normal flow (never fixed or sticky, so it
+   cannot cover a card). At least --footer-gap (3 x --gap) below the cards; when the page is shorter than the window,
+   main grows (.stage-content is a min-height flex column) and the footer sits at the bottom of the window. */
 .page-footer {
-  margin-top: var(--gap);
+  margin-top: var(--footer-gap);
   padding: var(--pad) 0;
   text-align: center;
   font-size: 1rem;
