@@ -237,8 +237,14 @@ still chosen).
    at least 4.5 to 1 on the card). It is visible for about 2 seconds, then fades out over
    300 ms (the text stays until the fade ends) and is cleared; under prefers-reduced-motion it
    appears and is cleared at once. A new save during the wait or the fade shows it again for a
-   full 2 seconds. Nothing shows for a failed validation, and the Library Add button does not
-   show it. The timing uses the injected scheduler.
+   full 2 seconds. Nothing shows for a failed validation. WHEN a game is added successfully
+   (validation passed, GameAdded dispatched) the same note shows "Added ✓" with the same timing,
+   and the new row is scrolled into view inside the list (block "nearest", never a smooth
+   scroll). A failed add shows its errors and no note. WHEN a game is removed (GameRemoved
+   dispatched) the same note shows "Removed <name>" (no check mark) with the same timing, and
+   focus moves to the name button of the next row, else the previous row, else (the list is
+   empty) the Name input, so focus never stays on the body. If the removed game was being
+   edited, the edit ends first. The timing uses the injected scheduler.
 **Check:** manual (bad goal, good goal, errors gone; each switch).
 
 ### R10: Toast

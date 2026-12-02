@@ -171,7 +171,14 @@ used in this spec.
   The fade time is read when the fade starts and is 0 when motion is not allowed
   (`savedFadeMs(motionAllowed())`), so under reduced motion the text clears at once. A new save
   cancels the pending step. GoalsCard and LibraryCard count a save (`setSaves`) after a valid
-  Goals submit and after a valid edit Save; Add game does not.
+  Goals submit, after a valid edit Save ("Saved ✓") and after a valid Add game ("Added ✓").
+  SavedNote takes an optional `text` prop (default "Saved ✓"); LibraryCard keeps the text in state
+  and sets it before it counts the save. After an Add the last row is scrolled into view with
+  `scrollIntoView({ block: 'nearest' })` (instant, so no motion under reduced motion).
+  Remove (D-35): `removeGame(game)` picks the neighbour (`games[index + 1] ?? games[index - 1]`), ends
+  an edit of that game (`setEditingId(null)`, `clearForm()`), dispatches `GameRemoved`, sets the text
+  to `Removed ${game.name}`, counts a save, then focuses the neighbour's name button or, with no
+  neighbour, the Name input.
 - LibraryCard edit mode (D-29): state `editingId`. The game name in each row is a
   `<button class="game-name-button" aria-label="Edit <name>" title="<name>">` (the ": N min
   today" text is plain text after it, in `.game-minutes`); pressing it fills name and

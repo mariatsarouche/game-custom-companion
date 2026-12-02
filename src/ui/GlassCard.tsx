@@ -24,12 +24,12 @@ export function GlassCard({ title, defaultOpen, children }: GlassCardProps) {
   );
 }
 /**
- * A small status next to a Save button. It is always in the page (so a screen reader announces the change)
+ * A small status next to a Save button (the text defaults to "Saved ✓"; Library Add passes "Added ✓"). It is always in the page (so a screen reader announces the change)
  * and empty when idle. Each time `saves` goes up it shows "Saved ✓" for about two seconds, fades out over
  * 300 ms (the text stays until the fade ends; under reduced motion it goes at once), and then clears. The
  * time comes from the scheduler; a pending step is cancelled when the card goes away or saves again.
  */
-export function SavedNote({ scheduler, saves }: { scheduler: Scheduler; saves: number }) {
+export function SavedNote({ scheduler, saves, text = 'Saved ✓' }: { scheduler: Scheduler; saves: number; text?: string }) {
   const [state, setState] = useState<SavedState>('idle');
   useEffect(() => {
     if (saves === 0) return undefined;
@@ -39,7 +39,7 @@ export function SavedNote({ scheduler, saves }: { scheduler: Scheduler; saves: n
   }, [saves, scheduler]);
   return (
     <span role="status" className="saved-note" data-visible={state === 'visible' ? 'true' : 'false'}>
-      {state === 'idle' ? '' : 'Saved ✓'}
+      {state === 'idle' ? '' : text}
     </span>
   );
 }

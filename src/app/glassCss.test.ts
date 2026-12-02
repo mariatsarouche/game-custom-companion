@@ -455,7 +455,9 @@ describe('Saved note', () => {
   it('SavedNote is a role="status" element that shows "Saved ✓" only while saved, timed by the scheduler', () => {
     expect(glassCardSource, 'role status').toMatch(/<span role="status" className="saved-note" data-visible=/);
     expect(glassCardSource, 'visible only in the visible state, so the fade runs on the text').toContain("data-visible={state === 'visible' ? 'true' : 'false'}");
-    expect(glassCardSource, 'the text stays through the fade and is empty only when idle').toContain("{state === 'idle' ? '' : 'Saved ✓'}");
+    expect(glassCardSource, 'the text stays through the fade and is empty only when idle').toContain("{state === 'idle' ? '' : text}");
+    expect(glassCardSource, 'the default text is "Saved ✓"').toContain("text = 'Saved ✓'");
+    expect(glassCardSource, 'the text is an optional string prop').toContain('text?: string');
     expect(glassCardSource, 'timing comes from the scheduler; the fade is 0 under reduced motion').toContain(
       'createSavedFlag(scheduler, setState, () => savedFadeMs(motionAllowed()))',
     );
@@ -473,11 +475,46 @@ describe('Saved note', () => {
     expect((submit.match(/setSaves\(/g) ?? []).length, 'exactly one save is counted in submitGoals').toBe(1);
     expect(submit.indexOf('setSaves('), 'and only after the GoalsChanged dispatch').toBeGreaterThan(submit.indexOf("type: 'GoalsChanged'"));
     expect(submit.indexOf("type: 'GoalsChanged'"), 'which is after the validation return').toBeGreaterThan(submit.indexOf('return;'));
-    expect(librarySource, 'Library note in the form buttons').toMatch(/<div className="form-actions form-buttons">\s*<SavedNote scheduler=\{scheduler\} saves=\{saves\} \/>/);
-    expect(librarySource, 'Library counts a save after Save leaves edit mode').toMatch(/GameUpdated[^]*?endEdit\(gameId\);\s*setSaves\(\(count\) => count \+ 1\);/);
-    expect((librarySource.match(/setSaves\(/g) ?? []).length, 'only the edit Save counts, not Add').toBe(1);
+    expect(librarySource, 'Library note in the form buttons').toMatch(/<div className="form-actions form-buttons">\s*<SavedNote scheduler=\{scheduler\} saves=\{saves\} text=\{noteText\} \/>/);
+    expect(librarySource, 'Library counts a save after Save leaves edit mode').toMatch(/GameUpdated[^]*?endEdit\(gameId\);\s*setNoteText\('Saved ✓'\);\s*setSaves\(\(count\) => count \+ 1\);/);
+    const add = /function addGameFromForm[^]*?\n {2}\}/.exec(librarySource)?.[0] ?? '';
+    const addFailed = /if \(!parsed\.ok\) \{[^]*?\n {4}\}/.exec(add)?.[0] ?? '';
+    expect(addFailed, 'the failed-add branch is found').toContain('return;');
+    expect(addFailed, 'a failed add flashes no note').not.toMatch(/setSaves|setNoteText/);
+    expect((librarySource.match(/setSaves\(/g) ?? []).length, 'one count each in Add, the edit Save and Remove').toBe(3);
+    expect(add, 'Add flashes "Added ✓"').toContain("setNoteText('Added ✓');");
+    expect(add.indexOf('setSaves('), 'only after the GameAdded dispatch').toBeGreaterThan(add.indexOf("type: 'GameAdded'"));
+    expect(add.indexOf("type: 'GameAdded'"), 'which is after the validation return').toBeGreaterThan(add.indexOf('return;'));
+    expect(add.indexOf("setNoteText('Added ✓')"), 'the text is set before the count goes up').toBeLessThan(add.indexOf('setSaves('));
+    expect(librarySource, 'Add scrolls the new row into view, never smooth').toContain("scrollIntoView({ block: 'nearest' })");
+    expect(librarySource, 'no smooth scrolling').not.toContain('smooth');
     expect(appSource, 'App gives both cards the scheduler').toMatch(/<LibraryCard[^>]*scheduler=\{scheduler\}/);
     expect(appSource).toMatch(/<GoalsCard[^>]*scheduler=\{scheduler\}/);
+  });
+});
+describe('Library Remove', () => {
+  const remove = /function removeGame[^]*?\n {2}\}/.exec(librarySource)?.[0] ?? '';
+  it('the Remove button calls removeGame and the note says "Removed <name>" only after the GameRemoved dispatch', () => {
+    expect(remove, 'removeGame is found').toContain('GameRemoved');
+    expect(librarySource, 'the Remove button uses removeGame').toContain('onClick={() => removeGame(game)}');
+    expect((librarySource.match(/GameRemoved/g) ?? []).length, 'GameRemoved is dispatched once, in removeGame').toBe(1);
+    expect(remove, 'the text is "Removed <name>" with no check mark').toContain('setNoteText(`Removed ${game.name}`);');
+    expect(remove, 'no "Saved" or check mark on Remove').not.toMatch(/Saved|✓/);
+    expect(remove, 'the save is counted so the note flashes').toContain('setSaves((count) => count + 1);');
+    const dispatchAt = remove.indexOf("type: 'GameRemoved'");
+    expect(dispatchAt, 'dispatch found').toBeGreaterThan(-1);
+    expect(remove.indexOf('setNoteText('), 'text after the dispatch').toBeGreaterThan(dispatchAt);
+    expect(remove.indexOf('setSaves('), 'count after the dispatch').toBeGreaterThan(dispatchAt);
+    expect(remove.indexOf('setNoteText('), 'text set before the count goes up').toBeLessThan(remove.indexOf('setSaves('));
+  });
+  it('Remove ends an edit of that game first, then moves focus to the next row, else the previous row, else the Name input', () => {
+    const dispatchAt = remove.indexOf("type: 'GameRemoved'");
+    expect(remove, 'an edit of the removed game ends first').toMatch(/if \(editing === game\.id\) \{\s*setEditingId\(null\);\s*clearForm\(\);\s*\}/);
+    expect(remove.indexOf('setEditingId(null)'), 'the edit ends before the dispatch').toBeLessThan(dispatchAt);
+    expect(remove, 'neighbour is the next row, else the previous row').toContain('games[index + 1] ?? games[index - 1]');
+    expect(remove, 'a neighbour gets focus on its name button').toContain('nameButtons.current.get(neighbour.id)?.focus()');
+    expect(remove, 'with no neighbour the Name input gets focus').toMatch(/if \(neighbour === undefined\) nameInput\.current\?\.focus\(\);/);
+    expect(remove.indexOf('.focus()'), 'focus moves after the dispatch').toBeGreaterThan(dispatchAt);
   });
 });
 describe('library edit mode', () => {
