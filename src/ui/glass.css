@@ -39,6 +39,17 @@
   color: var(--text);
 }
 
+/* The pack's static backdrop: under the blobs, cover, the same at every tier. The scrim is raised with it (below). */
+.stage-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  pointer-events: none;
+}
+
 .stage-blob {
   position: fixed;
   z-index: 0;
@@ -84,6 +95,10 @@
   z-index: 2;
   background: var(--bg-base);
   opacity: var(--scrim);
+}
+
+.stage[data-backdrop] .stage-scrim {
+  opacity: var(--scrim-backdrop);
 }
 
 .stage-vignette {

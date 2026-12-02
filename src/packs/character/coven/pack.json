@@ -4,6 +4,7 @@
   "setting": "witchy",
   "tone": "dry",
   "accessory": "accessory.svg",
+  "backdrop": "backdrop.webp",
   "tiers": {
     "0": {
       "accent": "#8a63d2"

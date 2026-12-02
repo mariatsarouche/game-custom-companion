@@ -846,3 +846,23 @@ describe('per-pack rim', () => {
     expect(costumeSource).toContain("'--tile-rim': choice.rim");
   });
 });
+
+describe('backdrop layer', () => {
+  const stageSource = Object.values(import.meta.glob<string>('../ui/Stage.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+  it('sits above the base and below the blobs, is static, and raises the scrim', () => {
+    const css = glassCss();
+    const layer = rule(css, '.stage-backdrop');
+    expect(Number(declared(layer, 'z-index')), 'below the blobs').toBeLessThan(Number(declared(rule(css, '.stage-blob'), 'z-index')));
+    expect(declared(layer, 'position')).toBe('fixed');
+    expect(declared(layer, 'background-size')).toBe('cover');
+    expect(layer, 'no animation or transition').not.toMatch(/animation|transition/);
+    expect(declared(rule(css, '.stage[data-backdrop] .stage-scrim'), 'opacity')).toBe('var(--scrim-backdrop)');
+    expect(css.indexOf('.stage[data-backdrop] .stage-scrim'), 'override after the base scrim rule').toBeGreaterThan(css.indexOf('.stage-scrim {'));
+  });
+  it('Stage renders the layer first, only with a backdropUrl, and App passes it', () => {
+    expect(stageSource).toContain('backdropUrl !== undefined && (');
+    expect(stageSource.indexOf('stage-backdrop'), 'before the blobs').toBeLessThan(stageSource.indexOf('stage-blob-1'));
+    expect(stageSource).toContain("data-backdrop={backdropUrl === undefined ? undefined : ''}");
+    expect(appSource).toContain('backdropUrl={theme.backdropUrl ?? undefined}');
+  });
+});

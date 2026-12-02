@@ -143,6 +143,7 @@ describe('tokens and page contrast', () => {
       '--vignette': '0.55',
       '--pattern': '0.05',
       '--scrim': '0.40',
+      '--scrim-backdrop': '0.75',
       '--toast-space': '360px',
       '--log-max-height': '220px',
       '--list-max-height': '220px',
@@ -306,5 +307,47 @@ describe('pack rim colours', () => {
       expect(contrastRatio(rim, solid), `${pack.id} rim ${rim}`).toBeGreaterThanOrEqual(MIN_BORDER);
     }
     expect(contrastRatio('#3a3a55', solid), 'dark rim').toBeLessThan(MIN_BORDER);
+  });
+});
+
+describe('backdrop under the scrim', () => {
+  /** The brightest a backdrop pack page can get: a white backdrop pixel, the accent blob, then the raised scrim. */
+  function backdropPage(accent: string, glow: number): string {
+    const blob = compositeOver(accent, glow, '#ffffff');
+    return compositeOver(tokenValue('--bg-base'), Number(tokenValue('--scrim-backdrop')), blob);
+  }
+  function backdropCard(accent: string, glow: number): string {
+    let colour = backdropPage(accent, glow);
+    for (const name of ['--card-fill', '--sheen', '--specular']) {
+      const layer = rgbaToken(name);
+      colour = compositeOver(layer.colour, layer.alpha, colour);
+    }
+    return colour;
+  }
+  const withBackdrop = () => characters().filter((c) => c.backdrop !== undefined);
+
+  it('text, dim text, controls, fields and the footer keep their ratios over a white backdrop pixel, for every pack with a backdrop', () => {
+    const packs = withBackdrop();
+    expect(packs.length, 'packs with a backdrop').toBeGreaterThanOrEqual(1);
+    for (const pack of packs) {
+      for (const tier of TIERS) {
+        const glow = tierAtmosphere(tier).glow;
+        const accent = pack.tiers[0].accent;
+        const card = backdropCard(accent, glow);
+        const label = `${pack.id} glow ${glow}`;
+        for (const text of ['--text', '--text-dim']) {
+          expect(contrastRatio(tokenValue(text), card), `${label} ${text} on card`).toBeGreaterThanOrEqual(MIN_GLASS_TEXT);
+          expect(contrastRatio(tokenValue(text), controlOn(card)), `${label} ${text} on control`).toBeGreaterThanOrEqual(MIN_TEXT);
+          expect(contrastRatio(tokenValue(text), controlOn(card, '--field-fill')), `${label} ${text} on field`).toBeGreaterThanOrEqual(MIN_TEXT);
+        }
+        expect(contrastRatio(tokenValue('--placeholder'), controlOn(card, '--field-fill')), `${label} placeholder`).toBeGreaterThanOrEqual(MIN_TEXT);
+        expect(contrastRatio(tokenValue('--text-dim'), backdropPage(accent, glow)), `${label} footer`).toBeGreaterThanOrEqual(MIN_TEXT);
+      }
+    }
+  });
+
+  it('the checker rejects the normal scrim over a white backdrop pixel', () => {
+    const weak = compositeOver(tokenValue('--bg-base'), Number(tokenValue('--scrim')), compositeOver('#ffffff', 0.6, '#ffffff'));
+    expect(contrastRatio(tokenValue('--text'), weak), 'white page under the normal scrim').toBeLessThan(MIN_TEXT);
   });
 });
