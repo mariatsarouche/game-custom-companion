@@ -5,6 +5,7 @@ import { toInlineSvg } from '../ui/ghost/inlineSvg';
 const copy = import.meta.glob<string>('../ui/ghost/ghost.svg', { query: '?raw', import: 'default', eager: true });
 const favicon = import.meta.glob<string>('../../public/favicon.svg', { query: '?raw', import: 'default', eager: true });
 const hat = import.meta.glob<string>('../packs/character/coven/accessory.svg', { query: '?raw', import: 'default', eager: true });
+const xmasHat = import.meta.glob<string>('../packs/character/xmas/accessory.svg', { query: '?raw', import: 'default', eager: true });
 const original = import.meta.glob<string>('../../docs/art/ghost.svg', { query: '?raw', import: 'default', eager: true });
 
 function only(files: Record<string, string>, label: string): string {
@@ -17,6 +18,8 @@ function only(files: Record<string, string>, label: string): string {
 const EYES = { x1: 52, y1: 125, x2: 124, y2: 167 };
 // Bounding box of the witch hat in accessory.svg (user units), from inkscape --query-all.
 const HAT = { x1: 9.28, y1: 16.43, x2: 175.23, y2: 116.04 };
+// Bounding box of the Christmas hat in the Xmas accessory.svg (path coordinates incl. control points).
+const XMAS_HAT = { x1: 36.52, y1: 33.35, x2: 176.76, y2: 119.2 };
 
 describe('ghost asset', () => {
   it('src/ui/ghost/ghost.svg is identical to docs/art/ghost.svg and is not empty', () => {
@@ -79,6 +82,19 @@ describe('ghost asset', () => {
     expect(y, 'above the hat').toBeLessThanOrEqual(HAT.y1);
     expect(x + w, 'right of the hat').toBeGreaterThanOrEqual(HAT.x2);
     expect(y + h, 'below the hat').toBeGreaterThanOrEqual(HAT.y2);
+  });
+
+  it('xmas hat svg has no ids, url or defs, toInlineSvg accepts it, and HEAD_BOX holds it', () => {
+    const raw = only(xmasHat, 'xmas accessory.svg');
+    expect(raw, 'no id attribute').not.toMatch(/\sid=/);
+    expect(raw, 'no url(').not.toContain('url(');
+    expect(raw, 'no defs').not.toContain('<defs');
+    expect(toInlineSvg(raw), 'accepted').not.toBeNull();
+    const [x, y, w, h] = HEAD_BOX.split(' ').map(Number) as [number, number, number, number];
+    expect(x, 'left of the hat').toBeLessThanOrEqual(XMAS_HAT.x1);
+    expect(y, 'above the hat').toBeLessThanOrEqual(XMAS_HAT.y1);
+    expect(x + w, 'right of the hat').toBeGreaterThanOrEqual(XMAS_HAT.x2);
+    expect(y + h, 'below the hat').toBeGreaterThanOrEqual(XMAS_HAT.y2);
   });
 
   it('public/favicon.svg is a ghost that toInlineSvg accepts, not the old Vite logo', () => {

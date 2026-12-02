@@ -90,7 +90,7 @@ function draftLines(section: string): string[] {
 }
 
 /** Packs written by the author in docs/drafts/lines.md: their lines must be copied exactly. */
-const DRAFTED = ['prism'];
+const DRAFTED = ['prism', 'xmas'];
 
 describe('every pack in the drafts file and its assets', () => {
   it('the drafts file is found and has lines', () => {
@@ -108,7 +108,7 @@ describe('every pack in the drafts file and its assets', () => {
     }
   });
 
-  it('every character has sounds for tiers 1 and 2 as resolved URLs, and every set backdrop resolves too', () => {
+  it('every character has sounds for tiers 1 and 2 as resolved URLs, as resolved URLs', () => {
     const characters = loadAll().characters;
     expect(characters.map((c) => c.id)).toStrictEqual(expect.arrayContaining(['coven', ...DRAFTED]));
     for (const pack of characters) {
@@ -139,5 +139,16 @@ describe('prism', () => {
     expect(prism?.rim).toBe('#bfeeff');
     expect(prism?.backdrop).toMatch(/backdrop.*\.webp$/);
     expect([0, 1, 2].map((t) => prism?.tiers[t as 0 | 1 | 2].accent)).toStrictEqual(['#62c6e6', '#b79df0', '#f29bb8']);
+  });
+});
+
+describe('xmas', () => {
+  it('has the hat, a backdrop, a silver rim and accents for all three tiers', () => {
+    const xmas = loadAll().characters.find((c) => c.id === 'xmas');
+    expect(xmas?.name).toBe('Xmas');
+    expect(xmas?.accessory).toMatch(/accessory.*\.svg$/);
+    expect(xmas?.backdrop).toMatch(/backdrop.*\.webp$/);
+    expect(xmas?.rim).toBe('#d5deee');
+    expect([0, 1, 2].map((t) => xmas?.tiers[t as 0 | 1 | 2].accent)).toStrictEqual(['#6fb4e8', '#e6b422', '#e8505b']);
   });
 });
