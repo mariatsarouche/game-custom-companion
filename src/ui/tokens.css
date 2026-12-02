@@ -17,6 +17,8 @@
   --pattern: 0.05;
   --scrim: 0.40;
   --toast-space: 360px;
+  --toast-top: 6.375rem;
+  --toast-heading-height: calc(2 * var(--pad) + 1.5rem);
   --log-max-height: 220px;
   --list-max-height: 220px;
   --footer-gap: calc(var(--gap) * 3);

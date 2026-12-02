@@ -56,7 +56,8 @@ listed in a task) or manual (a step on the running page, listed as a task).
    centred line in --text-dim, "Made with Kiro for Kiroween 2026 · Source on GitHub · MIT
    licence", where "Source on GitHub" links to
    https://github.com/mariatsarouche/game-custom-companion. The footer is not fixed and not a
-   glass card, in text no smaller than the body text (1rem), uses the normal focus ring, and --text-dim on the page background (the base
+   glass card, is at least --footer-gap (3 x --gap) below the cards, sits at the bottom of the window when the page is
+   short, is centred on the full page width (the cards and the toast column together, from 1100 px), in text no smaller than the body text (1rem), uses the normal focus ring, and --text-dim on the page background (the base
    colour, and the accent blob at each glow) is at least 4.5 to 1.
 
 **Check:** auto (grep in Task 1d); manual (screenshots at 1366x768, 390 px and 360 px).
@@ -265,6 +266,11 @@ still chosen).
 2. THE SYSTEM SHALL stack several toasts in issue order, with role status and aria-live
    polite on the toast host. From 900 px the host is fixed at the top right, 340 px wide,
    with the newest toast on top (column-reverse); below 900 px it stays at the bottom right.
+   From 1100 px, the width that reserves --toast-space (every target, the desktop app too), the toast column starts with a heading "Whispers"
+   (same style as a card title, --text), fixed at --toast-top (the top of the first card row), outside the
+   live region, with --toast-heading-height reserved for it; the toasts stack below it and never cover it (from 1100 px).
+   Only while there are no toasts, an empty line under the heading reads "Your ghost will whisper here
+   when it's time for a break." in --text-dim. Below 1100 px there is no heading and no empty line, and from 900 to 1099 px the toasts keep their old top (--gap).
    On every target, from 1100 px, whenever in-page toasts show, the page content leaves --toast-space (360 px) free on the
    right so the toasts do not cover the cards.
 3. WHEN the presentation tier falls after a break THE SYSTEM SHALL remove the reminder toasts

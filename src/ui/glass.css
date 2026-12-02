@@ -594,6 +594,23 @@ input[type='checkbox']:checked {
   color: var(--text-dim);
 }
 /* Toasts from 900 px: a column at the top right, newest on top. Below 900 px they stay at the bottom right. */
+/* The "Whispers" heading and the empty line above the toasts: hidden below 1100 px (the width that reserves --toast-space), fixed in the toast column from 1100 px. */
+.toast-column {
+  display: none;
+}
+.toast-column-title {
+  margin: 0;
+  height: var(--toast-heading-height);
+  padding: var(--pad) var(--pad) 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.toast-column-empty {
+  margin: 0;
+  padding: 0 var(--pad);
+  color: var(--text-dim);
+}
 @media (min-width: 900px) {
   .toast-host {
     top: var(--gap);
@@ -612,6 +629,24 @@ input[type='checkbox']:checked {
     max-width: none;
     margin-left: var(--gap);
     margin-right: var(--toast-space);
+  }
+  .toast-column {
+    display: block;
+    position: fixed;
+    top: var(--toast-top);
+    right: var(--gap);
+    width: 340px;
+    z-index: 10;
+    pointer-events: none;
+  }
+  /* The toasts start under the heading. */
+  .toast-host {
+    top: calc(var(--toast-top) + var(--toast-heading-height));
+  }
+  /* The footer is centred on the whole page: it reaches back over the page margin on the left and the toast column on the right. */
+  .stage[data-inpage-toasts] .page-footer {
+    margin-left: calc(-1 * (var(--gap) + var(--pad)));
+    margin-right: calc(-1 * (var(--toast-space) + var(--pad)));
   }
 }
 /* Motion: only for visitors who have not asked for less. Without it nothing moves. This block stays last in the file. */

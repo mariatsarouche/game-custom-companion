@@ -141,7 +141,14 @@ used in this spec.
   24 px. A costume choice is a fixed 120 px wide button with the pack name.
 - Toasts: below 900 px the host is fixed at the bottom right. From 900 px it is fixed at the
   top right (top and right var(--gap), 340 px wide, column-reverse, justify flex-end), so the
-  newest toast is on top; ToastHost still renders in store order. Stage takes `inpageToasts`
+  newest toast is on top; ToastHost still renders in store order. D-38: ToastHost also renders
+  `<aside class="toast-column">` (outside the live host) with the h2 "Whispers" and, only when the store is
+  empty, the empty line. CSS: display none below 1100 px; from 1100 px (the width that reserves --toast-space) position fixed, top var(--toast-top)
+  (6.375rem, the top of the first card row: page padding plus the h1 block, measured in Chrome), right var(--gap), 340 px,
+  pointer-events none. The heading is --toast-heading-height tall (calc(2 * var(--pad) + 1.5rem)) and the
+  host top is calc(var(--toast-top) + var(--toast-heading-height)) from 1100 px; at 900 to 1099 px the host keeps top var(--gap). From 1100 px
+  `.stage[data-inpage-toasts] .page-footer` has negative margins (the page margin and the page padding
+  on the left, --toast-space and the padding on the right) so it is centred on the whole page. Stage takes `inpageToasts`
   and writes data-inpage-toasts on the root; App always sets it (every target shows in-page
   toasts, so it does not depend on demoControls). From
   1100 px and only then, `.stage-content` is left aligned (margin-left var(--gap),

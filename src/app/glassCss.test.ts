@@ -384,6 +384,47 @@ describe('wardrobe and scare level cards', () => {
     expect(cards, 'the blurred cards: at most eight').toBe(8);
   });
 });
+describe('toast column heading', () => {
+  const from900 = '@media\\s*\\(min-width:\\s*900px\\)\\s*\\{';
+  const from1100 = '@media\\s*\\(min-width:\\s*1100px\\)\\s*\\{';
+  it('the Whispers heading is hidden below 1100 px (so also at 1000 px) and fixed in the toast column from 1100 px, styled like a card title', () => {
+    const css = glassCss();
+    expect(declared(rule(css, '.toast-column'), 'display'), 'hidden by default (below 1100 px)').toBe('none');
+    expect(rule(css, '.toast-column', from900), 'no heading rule in the 900 px block, so none at 1000 px').toBe('');
+    const wide = rule(css, '.toast-column', from1100);
+    expect(declared(wide, 'display'), 'shown from 1100 px').toBe('block');
+    expect(declared(wide, 'position'), 'fixed with the toasts').toBe('fixed');
+    expect(declared(wide, 'top'), 'at the first card row token').toBe('var(--toast-top)');
+    expect(declared(wide, 'right'), 'same right edge as the toasts').toBe('var(--gap)');
+    expect(declared(wide, 'width'), 'same width as the toasts').toBe('340px');
+    const title = rule(css, '.toast-column-title');
+    expect(declared(title, 'color'), 'card title colour').toBe('var(--text)');
+    expect(declared(title, 'font-weight'), 'card title weight').toBe('600');
+    expect(declared(title, 'height'), 'height is the token').toBe('var(--toast-heading-height)');
+    expect(declared(rule(css, '.toast-column-empty'), 'color'), 'empty line is dim').toBe('var(--text-dim)');
+  });
+  it('from 1100 px the toasts start below the heading by the heading height token (900 to 1099 px keep the old top), and the toast host is still the only live region', () => {
+    const css = glassCss();
+    expect(declared(rule(css, '.toast-host', from900), 'top'), 'old toast top at 900 to 1099 px').toBe('var(--gap)');
+    expect(declared(rule(css, '.toast-host', from1100), 'top'), 'toast offset from 1100 px').toBe('calc(var(--toast-top) + var(--toast-heading-height))');
+    expect(toastHostSource, 'one role status').toMatch(/<div className="toast-host" role="status" aria-live="polite">/);
+    expect((toastHostSource.match(/role="status"|aria-live/g) ?? []).length, 'role and aria-live appear once each, on the host').toBe(2);
+    const column = /<aside className="toast-column"[^]*?<\/aside>/.exec(toastHostSource)?.[0] ?? '';
+    expect(column, 'the column is found').toContain('Whispers');
+    expect(column, 'no live region in the heading column').not.toMatch(/role=|aria-live/);
+    expect(toastHostSource.indexOf('</aside>'), 'the column is outside the live host').toBeLessThan(toastHostSource.indexOf('className="toast-host"'));
+  });
+  it('the empty line shows only when there are no toasts', () => {
+    expect(toastHostSource, 'text').toContain("Your ghost will whisper here when it's time for a break.");
+    expect(toastHostSource, 'rendered only with no toasts').toMatch(/\{toasts\.length === 0 && <p className="toast-column-empty">Your ghost will whisper here when it's time for a break\.<\/p>\}/);
+    expect((toastHostSource.match(/toast-column-empty/g) ?? []).length, 'one empty line').toBe(1);
+  });
+  it('the footer is centred on the full page width: it reaches over the page margin and the toast column', () => {
+    const footer = rule(glassCss(), '.stage[data-inpage-toasts] .page-footer', from1100);
+    expect(declared(footer, 'margin-left'), 'left reach').toBe('calc(-1 * (var(--gap) + var(--pad)))');
+    expect(declared(footer, 'margin-right'), 'right reach').toBe('calc(-1 * (var(--toast-space) + var(--pad)))');
+  });
+});
 describe('page footer spacing', () => {
   it('the footer is below the cards by the --footer-gap token (3 x --gap, pinned in tierContrast.test.ts), and never fixed or sticky', () => {
     const css = glassCss();
@@ -471,6 +512,7 @@ describe('glass.css controls', () => {
 const demoSource = Object.values(import.meta.glob<string>('../ui/cards/DemoCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
 const companionSource = Object.values(import.meta.glob<string>('../ui/cards/CompanionCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
 const roomSource = Object.values(import.meta.glob<string>('../ui/cards/RoomCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+const toastHostSource = Object.values(import.meta.glob<string>('../ui/ToastHost.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
 const librarySource = Object.values(import.meta.glob<string>('../ui/cards/LibraryCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
 const goalsSource = Object.values(import.meta.glob<string>('../ui/cards/GoalsCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
 const glassCardSource = Object.values(import.meta.glob<string>('../ui/GlassCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
@@ -785,7 +827,7 @@ describe('glass.css toast', () => {
     expect(declared(host, 'flex-direction'), 'host direction below 900px').toBe('column');
     expect(declared(host, 'bottom'), 'host bottom below 900px').toBe('var(--pad)');
     const wide = rule(css, '.toast-host', '@media\\s*\\(min-width:\\s*900px\\)\\s*\\{');
-    expect(declared(wide, 'top'), 'host top from 900px').toBe('var(--gap)');
+    expect(declared(wide, 'top'), 'host top from 900px (below the heading only from 1100 px)').toBe('var(--gap)');
     expect(declared(wide, 'right'), 'host right from 900px').toBe('var(--gap)');
     expect(declared(wide, 'bottom'), 'host bottom from 900px').toBe('auto');
     expect(declared(wide, 'width'), 'host width from 900px').toBe('340px');
