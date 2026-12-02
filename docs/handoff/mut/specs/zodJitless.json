@@ -1,0 +1,17 @@
+[
+ {
+  "name": "J1 config call removed",
+  "from": "config({ jitless: true });",
+  "to": ""
+ },
+ {
+  "name": "J2 jitless false",
+  "from": "config({ jitless: true });",
+  "to": "config({ jitless: false });"
+ },
+ {
+  "name": "J3 config without the option",
+  "from": "config({ jitless: true });",
+  "to": "config({});"
+ }
+]

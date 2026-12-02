@@ -33,11 +33,11 @@ describe('companionView', () => {
     expect(companionView(snapshot({ continuous: 30, open: true }), 0).continuousMinutes).toBe(30);
   });
 
-  it('companionView names the tier and badge from the argument, not from the snapshot', () => {
+  it('companionView names the tier from the argument, not from the snapshot', () => {
     const view = companionView(snapshot({ tier: 2 }), 1);
     expect(view.tierName).toBe('scary');
-    expect(view.badge).toBe('Tier 1');
-    expect(companionView(snapshot({ tier: 0 }), 0)).toMatchObject({ tierName: 'spooky', badge: 'Tier 0' });
-    expect(companionView(snapshot({ tier: 0 }), 2)).toMatchObject({ tierName: 'nightmare', badge: 'Tier 2' });
+    expect('badge' in view, 'the badge field is gone').toBe(false);
+    expect(companionView(snapshot({ tier: 0 }), 0)).toMatchObject({ tierName: 'spooky' });
+    expect(companionView(snapshot({ tier: 0 }), 2)).toMatchObject({ tierName: 'nightmare' });
   });
 });

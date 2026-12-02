@@ -1,0 +1,37 @@
+[
+ {
+  "name": "C1 existing warnings not flushed at start",
+  "from": "  flush();\n  return log.subscribe(flush);",
+  "to": "  return log.subscribe(flush);"
+ },
+ {
+  "name": "C2 not subscribed",
+  "from": "  return log.subscribe(flush);",
+  "to": "  return () => {};"
+ },
+ {
+  "name": "C3 entries not marked as seen",
+  "from": "      seen.add(entry);\n",
+  "to": ""
+ },
+ {
+  "name": "C4 seen check removed",
+  "from": "      if (seen.has(entry)) continue;\n",
+  "to": ""
+ },
+ {
+  "name": "C5 every entry type forwarded",
+  "from": "if (entry.type === 'Warning') warn(",
+  "to": "if (entry.type !== 'Warning') warn("
+ },
+ {
+  "name": "C6 message format changed",
+  "from": "`[Costume Companion] ${entry.code}: ${entry.message}`",
+  "to": "`${entry.code}: ${entry.message}`"
+ },
+ {
+  "name": "C7 message without the code",
+  "from": "`[Costume Companion] ${entry.code}: ${entry.message}`",
+  "to": "`[Costume Companion] ${entry.message}`"
+ }
+]

@@ -71,6 +71,16 @@ describe('glass.css card', () => {
     expect(rule, 'cards keep the blur').toContain('backdrop-filter: blur(var(--blur));');
   });
 
+  it('in every rule with both, -webkit-backdrop-filter is written before backdrop-filter (the minifier keeps only the last one)', () => {
+    const bodies = [...glassCss().matchAll(/\{([^{}]*)\}/g)].map((m) => m[1] ?? '');
+    const both = bodies.filter((body) => /(^|[\s;])-webkit-backdrop-filter:/.test(body) && /(^|[\s;])backdrop-filter:/.test(body));
+    expect(both.length, 'at least the card rule and its @supports fallback have both lines').toBeGreaterThanOrEqual(2);
+    for (const body of both) {
+      const prefixed = body.search(/(^|[\s;])-webkit-backdrop-filter:/);
+      const plain = body.search(/(^|[\s;])backdrop-filter:/);
+      expect(prefixed, `prefixed line first in: ${body.trim().slice(0, 60)}`).toBeLessThan(plain);
+    }
+  });
   it('card falls back to var(--card-fill-solid) with no blur under @supports not backdrop-filter', () => {
     const supports = blockBody(glassCss(), /@supports\s+not\s*\(\(backdrop-filter:\s*none\)\s*or\s*\(-webkit-backdrop-filter:\s*none\)\)\s*\{/);
     expect(supports, '@supports not block exists').not.toBeNull();
@@ -360,12 +370,12 @@ describe('wardrobe and scare level cards', () => {
     const columnsFor = (withDemo: boolean): string[][] =>
       placed.map((column) => column.filter((p) => p.condition === 'always' || (p.condition === 'demo') === withDemo).map((p) => p.name));
     const web = columnsFor(true);
-    expect(web[0], 'web column 1: Room, Companion').toStrictEqual(['room', 'companion']);
+    expect(web[0], 'web column 1: Companion, Playtime').toStrictEqual(['room', 'companion']);
     expect(web[1], 'web column 2: Library, Goals, Wardrobe').toStrictEqual(['library', 'goals', 'costume']);
     expect(web[2], 'web column 3: Notifications, Scare level, Demo controls').toStrictEqual(['notifications', 'scare', 'demo']);
     expect(web.flat(), 'web single-column order').toStrictEqual(['room', 'companion', 'library', 'goals', 'costume', 'notifications', 'scare', 'demo']);
     const desktop = columnsFor(false);
-    expect(desktop[0], 'desktop column 1: Room, Companion').toStrictEqual(['room', 'companion']);
+    expect(desktop[0], 'desktop column 1: Companion, Playtime').toStrictEqual(['room', 'companion']);
     expect(desktop[1], 'desktop column 2: Library, Goals').toStrictEqual(['library', 'goals']);
     expect(desktop[2], 'desktop column 3: Notifications, Wardrobe, Scare level').toStrictEqual(['notifications', 'costume', 'scare']);
     expect(desktop.flat(), 'desktop single-column order').toStrictEqual(['room', 'companion', 'library', 'goals', 'notifications', 'costume', 'scare']);
@@ -441,6 +451,8 @@ describe('glass.css controls', () => {
   });
 });
 const demoSource = Object.values(import.meta.glob<string>('../ui/cards/DemoCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+const companionSource = Object.values(import.meta.glob<string>('../ui/cards/CompanionCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+const roomSource = Object.values(import.meta.glob<string>('../ui/cards/RoomCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
 const librarySource = Object.values(import.meta.glob<string>('../ui/cards/LibraryCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
 const goalsSource = Object.values(import.meta.glob<string>('../ui/cards/GoalsCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
 const glassCardSource = Object.values(import.meta.glob<string>('../ui/GlassCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
@@ -492,6 +504,26 @@ describe('Saved note', () => {
     expect(librarySource, 'no smooth scrolling').not.toContain('smooth');
     expect(appSource, 'App gives both cards the scheduler').toMatch(/<LibraryCard[^>]*scheduler=\{scheduler\}/);
     expect(appSource).toMatch(/<GoalsCard[^>]*scheduler=\{scheduler\}/);
+  });
+});
+describe('card names and the mood pill', () => {
+  it('the ghost card is titled "Companion" and the stats card "Playtime"', () => {
+    expect(roomSource, 'RoomCard title').toContain('<GlassCard title="Companion" defaultOpen>');
+    expect(companionSource, 'CompanionCard title').toContain('<GlassCard title="Playtime" defaultOpen>');
+  });
+  it('the Playtime card shows the tier name inside .tier-badge and no "Tier " text', () => {
+    expect(companionSource, 'tier name in the pill').toContain('Mood: <span className="tier-badge">{view.tierName}</span>');
+    expect(companionSource, 'no "Tier " text and no badge field').not.toMatch(/[>"'`{]\s*Tier |view\.badge/);
+  });
+  it('only the two scroll boxes get dark thin scroll bars, from tokens, with no webkit rules and no root color-scheme', () => {
+    const css = glassCss();
+    const box = rule(css, '.list-box,\n.log-box');
+    expect(declared(box, 'color-scheme'), 'dark controls').toBe('dark');
+    expect(declared(box, 'scrollbar-width'), 'thin').toBe('thin');
+    expect(declared(box, 'scrollbar-color'), 'thumb and track tokens').toBe('var(--scrollbar-thumb) var(--scrollbar-track)');
+    expect(declared(rule(css, '.list-box:hover,\n.log-box:hover'), 'scrollbar-color'), 'hover thumb').toBe('var(--scrollbar-thumb-hover) var(--scrollbar-track)');
+    expect(css, 'no webkit scrollbar rules').not.toContain('::-webkit-scrollbar');
+    expect((css.match(/color-scheme/g) ?? []).length, 'color-scheme appears once, on the two boxes').toBe(1);
   });
 });
 describe('Library Remove', () => {

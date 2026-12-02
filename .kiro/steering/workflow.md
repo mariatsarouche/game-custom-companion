@@ -1,5 +1,7 @@
 # Working Agreement: step by step, validate, stop
 
+This is the web and UI workflow.
+
 Applies to every task, spec or not.
 
 1. Break the work into small steps before writing code. List the steps and wait for my OK.

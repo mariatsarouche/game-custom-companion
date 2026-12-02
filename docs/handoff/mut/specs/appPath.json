@@ -1,0 +1,87 @@
+[
+ {
+  "name": "V-M22 host check removed",
+  "from": "if (url.protocol !== 'app:' || url.host !== 'companion') return null;",
+  "to": "if (url.protocol !== 'app:') return null;"
+ },
+ {
+  "name": "protocol check removed",
+  "from": "url.protocol !== 'app:' || ",
+  "to": ""
+ },
+ {
+  "name": "V-M23 rel empty allowed",
+  "from": "rel === '' || ",
+  "to": ""
+ },
+ {
+  "name": "V-M24 startsWith ..",
+  "from": "rel.startsWith('..' + path.sep)",
+  "to": "rel.startsWith('..')"
+ },
+ {
+  "name": "V-M25 ../ prefix check removed",
+  "from": "rel === '..' || rel.startsWith('..' + path.sep) || ",
+  "to": "rel === '..' || "
+ },
+ {
+  "name": "rel === '..' removed",
+  "from": "rel === '..' || ",
+  "to": ""
+ },
+ {
+  "name": "V-M26 isAbsolute removed (equivalent on POSIX)",
+  "from": "path.isAbsolute(rel)",
+  "to": "false"
+ },
+ {
+  "name": "username check removed",
+  "from": "url.username !== '' || url.password !== ''",
+  "to": "url.password !== ''"
+ },
+ {
+  "name": "password check removed",
+  "from": "url.username !== '' || url.password !== ''",
+  "to": "url.username !== ''"
+ },
+ {
+  "name": "V-M28 no decode",
+  "from": "decodeURIComponent(url.pathname)",
+  "to": "url.pathname"
+ },
+ {
+  "name": "decode error not caught",
+  "from": "  try {\n    pathname = decodeURIComponent(url.pathname);\n  } catch {\n    return null;\n  }",
+  "to": "  pathname = decodeURIComponent(url.pathname);"
+ },
+ {
+  "name": "NUL check removed",
+  "from": "if (pathname.includes('\\0')) return null;",
+  "to": ""
+ },
+ {
+  "name": "V-M29 no dot prefix",
+  "from": "path.resolve(root, '.' + pathname)",
+  "to": "path.resolve(root, pathname)"
+ },
+ {
+  "name": "empty path not mapped to page",
+  "from": "pathname === '' || pathname === '/'",
+  "to": "pathname === '/'"
+ },
+ {
+  "name": "root path not mapped to page",
+  "from": "pathname === '' || pathname === '/'",
+  "to": "pathname === ''"
+ },
+ {
+  "name": "page name changed",
+  "from": "'/index.desktop.html'",
+  "to": "'/index.html'"
+ },
+ {
+  "name": "URL parse error not caught",
+  "from": "  try {\n    url = new URL(urlString);\n  } catch {\n    return null;\n  }",
+  "to": "  url = new URL(urlString);"
+ }
+]

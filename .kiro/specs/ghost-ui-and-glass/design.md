@@ -130,13 +130,13 @@ used in this spec.
   Without backdrop-filter support the card falls back to var(--card-fill-solid) with no blur.
 - Layout: `.page-grid` is a flex row (gap var(--gap), align-items flex-start) of three
   `.page-col` columns (flex 1 1 0, a flex column with the same gap), in a container of width
-  100%, at most 1480 px, centred. Column 1: room, companion. Web (the Demo
+  100%, at most 1480 px, centred. Column 1: Companion (the ghost card), Playtime. Web (the Demo
   card is shown, from the existing `demo` prop in App): column 2 library, goals, wardrobe;
   column 3 notifications, scare level, demo. Desktop (no Demo card): column 2 library, goals;
   column 3 notifications, wardrobe, scare level. App renders one `wardrobe` element in one of the
   two places (`demo !== undefined` or `demo === undefined`); no flag, no CSS switch. The cards keep their DOM order. Below 900 px
   `.page-grid` is a block and `.page-col` is `display: contents`, so it is one column in the
-  same order (the cards keep a bottom margin there). The room card is at least 400 px tall,
+  same order (the cards keep a bottom margin there). The Companion card is at least 400 px tall,
   with the ghost centred in it, 180 px wide from 700 px, 240 px from 1100 px and 160 px below. The gap token is
   24 px. A costume choice is a fixed 120 px wide button with the pack name.
 - Toasts: below 900 px the host is fixed at the bottom right. From 900 px it is fixed at the
@@ -152,7 +152,7 @@ used in this spec.
   no glass); the link is underlined in the same colour and takes the global focus ring.
 - RoomCard: a transparent glass card, at least 400 px tall, with the ghost centred. No gradient and
   no room picture.
-- CompanionCard: today as the large number, week, continuous or "idle", tier name, badge.
+- CompanionCard (titled Playtime): today as the large number, week, continuous or "idle", and "Mood:" with the tier name in a `.tier-badge` pill (no "Tier N"). RoomCard is titled Companion. Component, file and class names are unchanged (D-31).
   Idle means the snapshot has no open session.
 - CostumeCard (the Wardrobe): the summary reads "Wardrobe". Open: one button per character as
   a vertical list (the pack name, accent border, no ghost image).

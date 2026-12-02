@@ -1,0 +1,187 @@
+[
+ {
+  "name": "normalize: no lowercase",
+  "from": "const lower = name.toLowerCase();",
+  "to": "const lower = name;"
+ },
+ {
+  "name": "normalize: .exe kept",
+  "from": "return lower.endsWith('.exe') ? lower.slice(0, -4) : lower;",
+  "to": "return lower;"
+ },
+ {
+  "name": "normalize: endsWith to includes",
+  "from": "lower.endsWith('.exe')",
+  "to": "lower.includes('.exe')"
+ },
+ {
+  "name": "normalize: slice -3",
+  "from": "lower.slice(0, -4)",
+  "to": "lower.slice(0, -3)"
+ },
+ {
+  "name": "normalize: slice -5",
+  "from": "lower.slice(0, -4)",
+  "to": "lower.slice(0, -5)"
+ },
+ {
+  "name": "normalize: always strip 4",
+  "from": "return lower.endsWith('.exe') ? lower.slice(0, -4) : lower;",
+  "to": "return lower.slice(0, -4);"
+ },
+ {
+  "name": "default limit 2 to 3",
+  "from": "createPresenceTracker(missingLimit = 2)",
+  "to": "createPresenceTracker(missingLimit = 3)"
+ },
+ {
+  "name": "default limit 2 to 1",
+  "from": "createPresenceTracker(missingLimit = 2)",
+  "to": "createPresenceTracker(missingLimit = 1)"
+ },
+ {
+  "name": "duplicate id check removed",
+  "from": "if (inLibrary.has(game.id)) continue;",
+  "to": ""
+ },
+ {
+  "name": "inLibrary.add removed",
+  "from": "inLibrary.add(game.id);",
+  "to": ""
+ },
+ {
+  "name": "no-exe game uses 'undefined'",
+  "from": "game.executable === undefined ? '' : normalizeName(game.executable)",
+  "to": "normalizeName(String(game.executable))"
+ },
+ {
+  "name": "no-exe check inverted",
+  "from": "game.executable === undefined ? '' : normalizeName(game.executable)",
+  "to": "game.executable !== undefined ? '' : normalizeName(String(game.executable))"
+ },
+ {
+  "name": "no normalization of executable",
+  "from": "normalizeName(game.executable)",
+  "to": "game.executable"
+ },
+ {
+  "name": "matched: empty key allowed",
+  "from": "const matched = key !== '' && present.has(key);",
+  "to": "const matched = present.has(key);"
+ },
+ {
+  "name": "matched: always false",
+  "from": "const matched = key !== '' && present.has(key);",
+  "to": "const matched = false;"
+ },
+ {
+  "name": "matched: always key check dropped (or)",
+  "from": "const matched = key !== '' && present.has(key);",
+  "to": "const matched = key !== '' || present.has(key);"
+ },
+ {
+  "name": "start: not started when matched",
+  "from": "if (matched) {\n            running.set(game.id, 0);\n            started.push(game.id);",
+  "to": "if (!matched) {\n            running.set(game.id, 0);\n            started.push(game.id);"
+ },
+ {
+  "name": "start: running not set",
+  "from": "running.set(game.id, 0);\n            started.push(game.id);",
+  "to": "started.push(game.id);"
+ },
+ {
+  "name": "start: started not pushed",
+  "from": "running.set(game.id, 0);\n            started.push(game.id);",
+  "to": "running.set(game.id, 0);"
+ },
+ {
+  "name": "start: initial miss count 1",
+  "from": "running.set(game.id, 0);\n            started.push(game.id);",
+  "to": "running.set(game.id, 1);\n            started.push(game.id);"
+ },
+ {
+  "name": "reset removed",
+  "from": "} else if (matched) {\n          running.set(game.id, 0);",
+  "to": "} else if (matched) {\n          void 0;"
+ },
+ {
+  "name": "reset to 1",
+  "from": "} else if (matched) {\n          running.set(game.id, 0);",
+  "to": "} else if (matched) {\n          running.set(game.id, 1);"
+ },
+ {
+  "name": "stop: >= to >",
+  "from": "misses + 1 >= missingLimit",
+  "to": "misses + 1 > missingLimit"
+ },
+ {
+  "name": "stop: misses + 1 to misses",
+  "from": "misses + 1 >= missingLimit",
+  "to": "misses >= missingLimit"
+ },
+ {
+  "name": "stop: misses + 2",
+  "from": "misses + 1 >= missingLimit",
+  "to": "misses + 2 >= missingLimit"
+ },
+ {
+  "name": "stop: running not deleted",
+  "from": "running.delete(game.id);\n          stopped.push(game.id);\n        } else {",
+  "to": "stopped.push(game.id);\n        } else {"
+ },
+ {
+  "name": "stop: stopped not pushed",
+  "from": "running.delete(game.id);\n          stopped.push(game.id);\n        } else {",
+  "to": "running.delete(game.id);\n        } else {"
+ },
+ {
+  "name": "miss count not incremented",
+  "from": "running.set(game.id, misses + 1);",
+  "to": "running.set(game.id, misses);"
+ },
+ {
+  "name": "miss count incremented by 2",
+  "from": "running.set(game.id, misses + 1);",
+  "to": "running.set(game.id, misses + 2);"
+ },
+ {
+  "name": "removed: loop dropped",
+  "from": "if (!inLibrary.has(id)) {",
+  "to": "if (false) {"
+ },
+ {
+  "name": "removed: check inverted",
+  "from": "if (!inLibrary.has(id)) {",
+  "to": "if (inLibrary.has(id)) {"
+ },
+ {
+  "name": "removed: not deleted",
+  "from": "running.delete(id);\n          stopped.push(id);",
+  "to": "stopped.push(id);"
+ },
+ {
+  "name": "removed: not pushed",
+  "from": "running.delete(id);\n          stopped.push(id);",
+  "to": "running.delete(id);"
+ },
+ {
+  "name": "removed: iterates live keys (no copy)",
+  "from": "for (const id of [...running.keys()]) {",
+  "to": "for (const id of running.keys()) {"
+ },
+ {
+  "name": "present never filled",
+  "from": "for (const name of names) present.add(normalizeName(name));",
+  "to": ""
+ },
+ {
+  "name": "present: names not normalized",
+  "from": "present.add(normalizeName(name))",
+  "to": "present.add(name)"
+ },
+ {
+  "name": "present: only lowercased",
+  "from": "present.add(normalizeName(name))",
+  "to": "present.add(name.toLowerCase())"
+ }
+]

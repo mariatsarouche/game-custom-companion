@@ -1,0 +1,122 @@
+[
+ {
+  "name": "parity: max names 2001 in function",
+  "from": "if (value.length > MAX_NAMES) return null;",
+  "to": "if (value.length > MAX_NAMES + 1) return null;"
+ },
+ {
+  "name": "parity: copy removed",
+  "from": "return value.slice();",
+  "to": "return value;"
+ },
+ {
+  "name": "parity: comment added in function",
+  "from": "if (!Array.isArray(value)) return null;",
+  "to": "if (!Array.isArray(value)) return null; // x"
+ },
+ {
+  "name": "limit const changed",
+  "from": "const MAX_NAMES = 2000;",
+  "to": "const MAX_NAMES = 3000;"
+ },
+ {
+  "name": "limit len const changed",
+  "from": "const MAX_NAME_LENGTH = 256;",
+  "to": "const MAX_NAME_LENGTH = 255;"
+ },
+ {
+  "name": "validation not applied",
+  "from": "const names = validateProcessNames(payload);\n    if (names !== null) callback(names);",
+  "to": "callback(payload);"
+ },
+ {
+  "name": "null check dropped",
+  "from": "if (names !== null) callback(names);",
+  "to": "callback(names);"
+ },
+ {
+  "name": "subscribe not sent",
+  "from": "ipcRenderer.send('processes:subscribe');",
+  "to": ""
+ },
+ {
+  "name": "subscribe sent with data",
+  "from": "ipcRenderer.send('processes:subscribe');",
+  "to": "ipcRenderer.send('processes:subscribe', 1);"
+ },
+ {
+  "name": "listener not registered",
+  "from": "ipcRenderer.on('processes', listener);",
+  "to": ""
+ },
+ {
+  "name": "wrong channel",
+  "from": "ipcRenderer.on('processes', listener);",
+  "to": "ipcRenderer.on('other', listener);"
+ },
+ {
+  "name": "unsubscribe does nothing",
+  "from": "ipcRenderer.removeListener('processes', listener);",
+  "to": ""
+ },
+ {
+  "name": "callback type check removed",
+  "from": "if (typeof callback !== 'function') return () => {};",
+  "to": ""
+ },
+ {
+  "name": "third exposed function",
+  "from": "{ subscribeProcesses, showWindow }",
+  "to": "{ subscribeProcesses, showWindow, extra() {} }"
+ },
+ {
+  "name": "second expose call",
+  "from": "contextBridge.exposeInMainWorld('desktopBridge', { subscribeProcesses, showWindow });",
+  "to": "contextBridge.exposeInMainWorld('desktopBridge', { subscribeProcesses, showWindow });\ncontextBridge.exposeInMainWorld('x', {});"
+ },
+ {
+  "name": "object renamed",
+  "from": "exposeInMainWorld('desktopBridge'",
+  "to": "exposeInMainWorld('bridge'"
+ },
+ {
+  "name": "extra require",
+  "from": "const { contextBridge, ipcRenderer } = require('electron');",
+  "to": "const { contextBridge, ipcRenderer } = require('electron');\nrequire('./lib/validate.cjs');"
+ },
+ {
+  "name": "ipc invoke added",
+  "from": "return () => {\n    ipcRenderer.removeListener",
+  "to": "ipcRenderer.invoke('x');\n  return () => {\n    ipcRenderer.removeListener"
+ },
+ {
+  "name": "validation function renamed",
+  "from": "function validateProcessNames(value) {",
+  "to": "function validateNames(value) {"
+ },
+ {
+  "name": "P-S1 showWindow not exposed",
+  "from": "{ subscribeProcesses, showWindow }",
+  "to": "{ subscribeProcesses }"
+ },
+ {
+  "name": "P-S2 showWindow sends on another channel",
+  "from": "ipcRenderer.send('window:show');",
+  "to": "ipcRenderer.send('window:shows');"
+ },
+ {
+  "name": "P-S3 showWindow forwards page data",
+  "from": "function showWindow() {\n  ipcRenderer.send('window:show');",
+  "to": "function showWindow(...args) {\n  ipcRenderer.send('window:show', ...args);"
+ },
+ {
+  "name": "P-S4 showWindow sends nothing",
+  "from": "  ipcRenderer.send('window:show');\n",
+  "to": ""
+ },
+ {
+  "name": "P-S5 showWindow returns something",
+  "from": "  ipcRenderer.send('window:show');\n}",
+  "to": "  ipcRenderer.send('window:show');\n  return true;\n}"
+ }
+]

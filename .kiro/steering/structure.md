@@ -23,16 +23,16 @@ src/
     Storage.ts, ProcessWatcher.ts, Notifier.ts, SoundPlayer.ts, Scheduler.ts, Platform.ts
   adapters/
     web/                localStorage storage, fake ProcessWatcher, in-page notifier, WebAudio sound
-    electron/           renderer-side clients for IPC (storage, watcher, notifier)
+    desktop/            renderer-side desktop adapters (process watcher, OS notifier; folder was electron/)
   app/                  composition roots (the only place adapters are chosen)
     main.web.tsx        builds the Platform from web adapters, renders <App/>
-    main.desktop.tsx    builds the Platform from electron adapters, renders <App/>
+    main.desktop.tsx    builds the Platform from desktop adapters, renders <App/>
   ui/                   shared React: App, pages, glass boxes, ghost, theme picker, library, settings
     tokens.css          glass design tokens (blur, tint, glow, borders)
   demo/                 web-only: guided tour, fast-forward panel, fake game launcher
   packs/                theme packs (JSON manifests + assets), one folder per axis
     character/  modifier/
-electron/               desktop-only main process: window, tray, IPC handlers, process polling,
+desktop/                desktop-only package and main process (was electron/): window, tray, IPC handlers, process polling,
                         native notifications, file storage, auto-start at login, Steam/LLM calls (later)
 index.web.html          web entry
 index.desktop.html      desktop renderer entry
@@ -74,7 +74,7 @@ The UI shows or hides features from `capabilities`, never from "am I on web or d
 - Named exports only; no default exports. One module per concept.
 - `src/core` may import only from `src/core` and types from `src/ports`.
 - Only `src/app/*` may import from `src/adapters/*`.
-- `src/demo` is imported only by `main.web.tsx`. `electron/` is never imported by the renderer.
+- `src/demo` is imported only by `main.web.tsx`. `desktop/` is never imported by the renderer.
 - Theme packs are data validated by zod. Adding a theme must not require code changes.
 - Glass styling lives in `tokens.css` and shared box components, not per-page CSS.
 - Standard term for the ghost's messages is **notification**. **Mute** (sound only) and **disable

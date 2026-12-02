@@ -151,3 +151,8 @@ vite.config.ts.timestamp-*
 .idea/
 
 .vitest/
+
+# Electron desktop app (branch electron)
+desktop/app
+desktop/release
+desktop/node_modules

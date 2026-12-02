@@ -1,0 +1,32 @@
+[
+ {
+  "name": "main changed",
+  "from": "\"main\": \"main.cjs\"",
+  "to": "\"main\": \"index.js\""
+ },
+ {
+  "name": "start has no-sandbox",
+  "from": "\"start\": \"electron .\"",
+  "to": "\"start\": \"electron . --no-sandbox\""
+ },
+ {
+  "name": "dev lacks no-sandbox",
+  "from": "\"dev\": \"electron . --no-sandbox\"",
+  "to": "\"dev\": \"electron .\""
+ },
+ {
+  "name": "build:page changed",
+  "from": "cd .. && vite build --mode desktop",
+  "to": "cd .. && vite build"
+ },
+ {
+  "name": "dist is not builder",
+  "from": "\"dist\": \"electron-builder --linux deb\"",
+  "to": "\"dist\": \"echo none\""
+ },
+ {
+  "name": "build:page has no-sandbox",
+  "from": "\"build:page\": \"cd .. && vite build --mode desktop\"",
+  "to": "\"build:page\": \"cd .. && vite build --mode desktop --no-sandbox\""
+ }
+]
