@@ -263,7 +263,8 @@ still chosen).
    the Name input. Typing in either field, or pressing a game name to edit it, closes the
    prompt. A restore the engine refuses (for example the game is already active) shows the
    engine's message in the form errors, keeps the typed form, and uses up the Undo and the
-   prompt. The new elements use only existing tokens and have no animation or transition of
+   prompt. The new elements add no colour (colour, border colour, radius, gap and padding come from
+   existing tokens; the font size is the same 0.875rem as the note) and have no animation or transition of
    their own; the note fade is the one that already exists and stays instant under
    prefers-reduced-motion.
 **Check:** manual (bad goal, good goal, errors gone; each switch; Remove then Undo; Add a removed game's process name, then Restore and Cancel).
