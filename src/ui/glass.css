@@ -7,7 +7,7 @@
   background-image:
     radial-gradient(ellipse 55% 35% at 12% 0%, var(--specular), transparent),
     linear-gradient(to bottom, var(--sheen), transparent 50%);
-  border-width: 2px;
+  border-width: 3px;
   border-style: solid;
   border-color: color-mix(in srgb, var(--rim) var(--rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--rim-mix), transparent) color-mix(in srgb, var(--rim) var(--rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--rim-mix), transparent);
   border-radius: var(--radius);
@@ -457,10 +457,11 @@ input[type='checkbox']:checked {
   padding: 0;
 }
 
-/* Wardrobe: the character packs as a vertical list. Scare level: the two-segment control. The chosen one gets a ring, never an outline. */
+/* Wardrobe: the character packs as tiles in a row that wraps. Scare level: the two-segment control. The chosen one gets a ring, never an outline. */
 .costume-grid {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--pad);
 }
@@ -669,5 +670,50 @@ input[type='checkbox']:checked {
   }
   .saved-note {
     transition: opacity 300ms ease;
+  }
+  /* Costume change on the room ghost (the wrapper inside the shell; the scale stays on .ghost). Steps are set by
+     data-phase from the costume swap: rise 120 ms, swirl out 200 ms, hidden 80 ms (no transition), swirl in 200 ms. */
+  .ghost-swirl {
+    transform-origin: center;
+    transition: transform 200ms ease, opacity 200ms ease;
+  }
+  .ghost-swirl[data-phase='rise'] {
+    transform: translateY(-6px);
+    transition: transform 120ms ease;
+  }
+  .ghost-swirl[data-phase='out'] {
+    transform: translateY(-6px) rotate(180deg) scale(0.6);
+    opacity: 0;
+  }
+  .ghost-swirl[data-phase='hidden'] {
+    transform: translateY(-6px) rotate(180deg) scale(0.6);
+    opacity: 0;
+    transition: none;
+  }
+  .ghost-swirl[data-phase='in'] {
+    transform: none;
+    opacity: 1;
+  }
+  /* A slow, soft glint across the chosen Wardrobe tile only. It moves by transform and is mostly still. */
+  @keyframes tile-glint {
+    0% {
+      transform: translateX(-120%);
+    }
+    35%,
+    100% {
+      transform: translateX(120%);
+    }
+  }
+  .costume-choice[aria-pressed='true'] {
+    overflow: hidden;
+  }
+  .costume-choice[aria-pressed='true']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 30%, var(--shine) 50%, transparent 70%);
+    pointer-events: none;
+    transform: translateX(-120%);
+    animation: tile-glint 10s ease-in-out infinite;
   }
 }

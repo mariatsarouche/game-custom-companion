@@ -19,7 +19,9 @@ import { toastIdsToClear } from './staleToasts';
 import { ToastHost } from './ToastHost';
 import type { ToastStore } from './toasts';
 import { shouldShake } from './theme/moment';
+import { useCostumeSwap } from './theme/useCostumeSwap';
 import { useTheme } from './theme/useTheme';
+import { SwirlContext } from './ghost/SwirlContext';
 import { useSnapshot } from './useSnapshot';
 import { useWelcome } from './useWelcome';
 import type { WelcomeStore } from './welcome';
@@ -48,6 +50,8 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
   const activeCharacter = resolveActive(snapshot.activePackIds, characters, modifiers).character;
   const welcome = useWelcome(welcomeStore, platform, snapshot, activeCharacter);
   const accessorySvg = theme.accessoryUrl === null ? undefined : rawSvg.get(theme.accessoryUrl);
+  // The room ghost keeps the old hat until it is invisible in the costume change. Toasts use accessorySvg at once.
+  const roomGhost = useCostumeSwap(scheduler, activeCharacter?.id ?? null, accessorySvg);
   // The Wardrobe sits in column 2 after Goals when the Demo card is shown (web), and in column 3 between
   // Notifications and Scare level when it is not (desktop). The two places are never both shown.
   const wardrobe = (
@@ -86,7 +90,9 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
         <div className="page-grid">
           <div className="page-col">
             <div className="area-room">
-              <RoomCard tier={theme.tier} accessorySvg={accessorySvg} />
+              <SwirlContext.Provider value={roomGhost.phase}>
+                <RoomCard tier={theme.tier} accessorySvg={roomGhost.accessory} />
+              </SwirlContext.Provider>
             </div>
             <div className="area-companion">
               <CompanionCard snapshot={snapshot} tier={theme.tier} />

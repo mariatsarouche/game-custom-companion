@@ -13,3 +13,5 @@ docs/handoff-worlds/NN-verdict.md. Cut from the bottom if time runs out.
 - [x] 7. R15 docs: licence rows, README themes section
 
 Dropped: R4, R7.5. Later: R5.5, R9, R10.
+
+Later additions (2026-12-02): R17 toasts on a pack change, R18 rim strength, R19 costume-change swirl, R20 Wardrobe row, glint and 3px rim. All done.

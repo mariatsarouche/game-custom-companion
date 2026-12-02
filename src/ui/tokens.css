@@ -42,4 +42,5 @@
   --inner-dark: rgba(0, 0, 0, 0.30);
   --shadow-small: 0 2px 8px rgba(0, 0, 0, 0.35);
   --radius-pill: 999px;
+  --shine: rgba(255, 255, 255, 0.10);
 }

@@ -11,7 +11,7 @@ already built inside ghost-ui-and-glass and is marked done below.
 
 Done earlier: R1, R5.1-R5.3, R5.7, R6, R8.2, R8.3.
 Dropped: R4 (tier words), R7.5 (Prism tier words).
-Later (not in this build): R5.5 (tile sweep), R9 (animated rim), R10 (cleanup).
+Later (not in this build): R9 (animated rim, now dropped: no animated card borders), R10 (cleanup). R5.5 is done (R20).
 In this build: R2, R3, R7, R8.1, R13, R14, plus licence rows and a README section.
 Out: Electron, the extension, the mini game, run-time pack import.
 
@@ -43,7 +43,7 @@ Check: auto (loader, layer order, contrast); manual for readability.
 
 ### R5: Wardrobe
 R5.1-R5.3 and R5.7: DONE (ghost-ui-and-glass). R5.4 (tile finish): as built.
-R5.5 (tile sweep): LATER. R5.6: as built.
+R5.5 (tile light): DONE as a slow glint on the chosen tile only (R20); the card-rim animation R9 stays out. R5.6: as built.
 
 ### R6: Costume card after the change. DONE (ghost-ui-and-glass)
 
@@ -104,3 +104,22 @@ Check: auto (pure toastIdsToClear, App source check); manual.
 Card rims were too faint on backdrops. --rim-mix, --rim-mix-top and --rim-mix-bottom are
 raised by about half (22/45/8 % to 33/68/12 %). Controls keep their rim. Rim colours stay
 at 3:1 against --card-fill-solid.
+
+### R19: Costume change on the room ghost (2026-12-02) DONE
+1. WHEN the active character changes (never on a load or reload), the room ghost rises about 6 px
+   (120 ms), swirls out (rotate about 180 deg, scale to about 0.6, opacity to 0; 200 ms), stays hidden
+   80 ms, then swirls back in (200 ms) and settles. About 600 ms in all.
+2. The old accessory stays until the ghost is invisible. It swaps at the hidden midpoint (320 ms),
+   timed with the injected Scheduler (costumeSwap.ts).
+3. Room ghost only (crop full), on a wrapper inside the shell; the scale stays on the inner element.
+   Toast avatars change at once.
+4. A second change during the animation restarts it; the ghost ends visible with the latest accessory.
+5. Only transform and opacity animate, only inside prefers-reduced-motion: no-preference. Under
+   reduced motion nothing moves and the accessory swaps at once.
+Check: auto (costumeSwap tests with a manual scheduler, CSS-text and motion-scan tests); manual.
+
+### R20: Wardrobe tiles (2026-12-02) DONE
+1. Tiles sit in a row that wraps (flex, wrap, gap); keyboard order and aria-pressed are unchanged.
+2. The chosen tile has a slow soft glint (10 s loop, --shine at 0.10 alpha, transform only), inside the
+   no-preference block, on that tile only. No card border animates anywhere.
+3. The card rim is 3px (was 2px); toasts stay 2px; controls keep 1px.

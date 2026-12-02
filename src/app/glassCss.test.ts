@@ -56,7 +56,7 @@ describe('glass.css card', () => {
     const body = blockBody(glassCss(), /\.glass-card\s*\{/);
     expect(body, '.glass-card rule exists').not.toBeNull();
     const rule = body ?? '';
-    expect(declared(rule, 'border-width'), 'rim is 2px, a whole pixel').toBe('2px');
+    expect(declared(rule, 'border-width'), 'card rim is 3px, a whole pixel').toBe('3px');
     expect(declared(rule, 'border-style'), 'rim style').toBe('solid');
     expect(declared(rule, 'border-color'), 'rim is lighter on top, darker at the bottom, built from --rim').toBe('color-mix(in srgb, var(--rim) var(--rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--rim-mix), transparent) color-mix(in srgb, var(--rim) var(--rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--rim-mix), transparent)');
     expect(rule).toMatch(/border-radius:\s*var\(--radius\);/);
@@ -324,11 +324,13 @@ describe('glass.css game rows and forms', () => {
 const appSource = Object.values(import.meta.glob<string>('../ui/App.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
 const costumeSource = Object.values(import.meta.glob<string>('../ui/cards/CostumeCard.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
 describe('wardrobe and scare level cards', () => {
-  it('wardrobe lists the packs as a vertical list and the segment control is no longer pushed to a side', () => {
+  it('wardrobe lists the packs as tiles in a wrapping row and the segment control is no longer pushed to a side', () => {
     const css = glassCss();
     const packs = rule(css, '.costume-grid');
     expect(declared(packs, 'display'), 'packs display').toBe('flex');
-    expect(declared(packs, 'flex-direction'), 'packs are a vertical list').toBe('column');
+    expect(declared(packs, 'flex-direction'), 'tiles sit in a row').toBe('row');
+    expect(declared(packs, 'flex-wrap'), 'and wrap to the next line').toBe('wrap');
+    expect(declared(packs, 'gap'), 'with a gap').toBe('var(--pad)');
     expect(css, 'no wardrobe side-by-side layout left').not.toContain('.costume-layout');
     expect(declared(rule(css, '.costume-segments'), 'margin-left'), 'control sits at the start of its own card').toBeNull();
     expect(rule(css, ".costume-choice[aria-pressed='true']"), 'chosen ring, not an outline').not.toMatch(/outline/);
@@ -801,7 +803,15 @@ describe('glass.css transitions', () => {
   it('only three transitions (two tier ones and the Saved note fade) and nothing registers glow or scale', () => {
     const css = glassCss();
     const transitions = [...css.matchAll(/transition\s*:\s*([^;]+);/g)].map((m) => (m[1] ?? '').trim());
-    expect(transitions.length, 'exactly three transition declarations').toBe(3);
+    // Three as before, plus the costume swirl on the room ghost: base, rise, hidden (none) and nothing else.
+    expect(transitions, 'the transitions of the file').toStrictEqual([
+      'opacity 400ms ease',
+      'transform 400ms ease',
+      'opacity 300ms ease',
+      'transform 200ms ease, opacity 200ms ease',
+      'transform 120ms ease',
+      'none',
+    ]);
     expect(rule(css, '.saved-note', MOTION_WITHIN), 'the fade lives inside the no-preference block').toContain(`transition: opacity ${SAVED_FADE_MS}ms ease`);
     expect(transitions, 'the fade time in CSS is SAVED_FADE_MS, the time the text is kept').toContain(`opacity ${SAVED_FADE_MS}ms ease`);
     expect(rule(stripMotionBlock(css), '.saved-note'), 'outside the block the note is instant').not.toContain('transition');
@@ -876,5 +886,77 @@ describe('welcome note', () => {
     expect(declared(body, 'background')).toBe('var(--card-fill-solid)');
     expect(body, 'no blur').not.toMatch(/backdrop-filter/);
     expect(body, 'no motion').not.toMatch(/animation|transition/);
+  });
+});
+
+describe('card rim width, tiles and motion for the costume change', () => {
+  it('cards have a 3px rim; toasts stay 2px; controls keep 1px; card padding is unchanged', () => {
+    const css = glassCss();
+    expect(declared(rule(css, '.glass-card'), 'border-width')).toBe('3px');
+    expect(rule(css, '.toast')).toContain('border: 2px solid var(--toast-accent)');
+    expect(declared(rule(css, '.glass-button'), 'border-width')).toBe('1px');
+    expect(declared(rule(css, '.glass-card-body'), 'padding')).toBe('0 var(--pad) var(--pad)');
+    expect(declared(rule(css, '.glass-card > summary'), 'padding')).toBe('var(--pad)');
+  });
+
+  it('the tile row wraps: more packs go to the next line, and the tile keeps its fixed width', () => {
+    const css = glassCss();
+    const grid = rule(css, '.costume-grid');
+    expect(declared(grid, 'display')).toBe('flex');
+    expect(declared(grid, 'flex-wrap')).toBe('wrap');
+    expect(declared(rule(css, '.costume-choice'), 'width')).toBe('120px');
+    expect(css, 'a tile does not stretch to a full line').not.toMatch(/\.costume-choice\s*\{[^}]*flex:\s*1/);
+  });
+
+  it('the swirl and the glint live only inside the no-preference block, and only transform and opacity move', () => {
+    const css = glassCss();
+    const outside = stripMotionBlock(css);
+    expect(outside, 'no swirl rule outside').not.toContain('ghost-swirl');
+    expect(outside, 'no glint outside').not.toMatch(/tile-glint|costume-choice[^{]*::after/);
+    const swirl = ['rise', 'out', 'hidden', 'in'].map((p) => rule(css, `.ghost-swirl[data-phase='${p}']`, MOTION_WITHIN));
+    for (const body of swirl) expect(body, 'swirl step exists').not.toBe('');
+    expect(rule(css, '.ghost-swirl', MOTION_WITHIN)).not.toBe('');
+    expect(declared(swirl[0] ?? '', 'transform')).toBe('translateY(-6px)');
+    expect(declared(swirl[1] ?? '', 'transform')).toBe('translateY(-6px) rotate(180deg) scale(0.6)');
+    expect(declared(swirl[1] ?? '', 'opacity')).toBe('0');
+    expect(declared(swirl[2] ?? '', 'opacity')).toBe('0');
+    expect(declared(swirl[3] ?? '', 'transform')).toBe('none');
+    expect(declared(swirl[3] ?? '', 'opacity')).toBe('1');
+    // Every property named by a transition or keyframe of the motion block is transform or opacity.
+    const block = blockBody(css, new RegExp(MOTION_WITHIN)) ?? '';
+    for (const m of block.matchAll(/transition\s*:\s*([^;]+);/g)) {
+      for (const part of (m[1] ?? '').split(',')) {
+        const property = part.trim().split(/\s+/)[0] ?? '';
+        expect(['transform', 'opacity', 'none'], `transition property ${property}`).toContain(property);
+      }
+    }
+    const glint = rule(css, '@keyframes tile-glint', MOTION_WITHIN);
+    expect(glint, 'glint moves by transform only').toMatch(/transform:\s*translateX/);
+    expect(glint.replace(/transform:[^;]+;/g, '').replace(/[\d.%,\s{}]/g, ''), 'only transform inside the keyframes').toBe('');
+  });
+
+  it('the glint is on the chosen tile only, loops in 8 to 12 s, uses --shine, and cards have no animated border', () => {
+    const css = glassCss();
+    const headers = [...css.matchAll(/([^{}]*)\{[^{}]*tile-glint[^{}]*\}/g)].map((m) => (m[1] ?? '').trim()).filter((h) => !h.startsWith('@keyframes'));
+    expect(headers).toStrictEqual([".costume-choice[aria-pressed='true']::after"]);
+    const glint = rule(css, ".costume-choice[aria-pressed='true']::after", MOTION_WITHIN);
+    const seconds = Number(/tile-glint (\d+(?:\.\d+)?)s/.exec(declared(glint, 'animation') ?? '')?.[1]);
+    expect(seconds).toBeGreaterThanOrEqual(8);
+    expect(seconds).toBeLessThanOrEqual(12);
+    expect(declared(glint, 'background')).toContain('var(--shine)');
+    expect(glint, 'no raw colour').not.toMatch(/#[0-9a-f]{3,8}|rgba?\(/i);
+    const users = [...css.matchAll(/([^{}]*)\{[^{}]*animation:[^;}]*;/g)].map((m) => (m[1] ?? '').trim());
+    for (const user of users) expect(user, 'no card or toast border animates').not.toMatch(/\.glass-card|\.toast/);
+    expect(css, 'no animated border-color').not.toMatch(/@keyframes[^{]*\{[^@]*border/);
+  });
+
+  it('the room ghost alone gets the wrapper: Ghost renders it for the full crop only, and App feeds the delayed hat', () => {
+    const ghostSource = Object.values(import.meta.glob<string>('../ui/ghost/Ghost.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+    expect(ghostSource).toContain("crop === 'full' ? (");
+    expect(ghostSource).toContain('className="ghost-swirl"');
+    expect(appSource).toContain('useCostumeSwap(scheduler, activeCharacter?.id ?? null, accessorySvg)');
+    expect(appSource).toContain('<RoomCard tier={theme.tier} accessorySvg={roomGhost.accessory} />');
+    expect(appSource, 'toasts get the new hat at once').toContain('accessorySvg={accessorySvg} />');
+    expect(appSource).toContain('<SwirlContext.Provider value={roomGhost.phase}>');
   });
 });

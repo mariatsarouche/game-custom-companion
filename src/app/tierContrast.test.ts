@@ -181,6 +181,7 @@ describe('tokens and page contrast', () => {
       '--inner-dark': 'rgba(0, 0, 0, 0.30)',
       '--shadow-small': '0 2px 8px rgba(0, 0, 0, 0.35)',
       '--radius-pill': '999px',
+      '--shine': 'rgba(255, 255, 255, 0.10)',
     };
     const actual = tokens();
     expect(actual.size, 'token count').toBe(Object.keys(expected).length);
@@ -361,5 +362,24 @@ describe('backdrop under the scrim', () => {
   it('the checker rejects the normal scrim over a white backdrop pixel', () => {
     const weak = compositeOver(tokenValue('--bg-base'), Number(tokenValue('--scrim')), compositeOver('#ffffff', 0.6, '#ffffff'));
     expect(contrastRatio(tokenValue('--text'), weak), 'white page under the normal scrim').toBeLessThan(MIN_TEXT);
+  });
+});
+
+describe('tile glint', () => {
+  it('text on a chosen tile (control fill over the worst card) with the glint at full alpha stays at least 4.5 to 1', () => {
+    const shine = rgbaToken('--shine');
+    let checked = 0;
+    for (const source of accentSources()) {
+      for (const tier of TIERS) {
+        const glow = tierAtmosphere(tier).glow;
+        const tile = compositeOver(shine.colour, shine.alpha, controlOn(worstCard(source.accent, glow, 0, source.backdrop)));
+        for (const text of ['--text', '--text-dim']) {
+          expect(contrastRatio(tokenValue(text), tile), `${source.label} glow ${glow} ${text}`).toBeGreaterThanOrEqual(MIN_TEXT);
+          checked += 1;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(12);
+    expect(shine.alpha, 'the glint is low alpha').toBeLessThanOrEqual(0.15);
   });
 });
