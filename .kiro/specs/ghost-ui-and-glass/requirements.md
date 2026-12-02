@@ -69,8 +69,8 @@ listed in a task) or manual (a step on the running page, listed as a task).
    ghostScale) in src/ui/theme/atmosphere.ts. No component CSS shall repeat a raw colour.
 2. THE SYSTEM SHALL provide one GlassCard with a title, content, and an optional collapse
    state, built on details and summary so keyboard and screen readers work.
-3. WHEN the page loads THE SYSTEM SHALL open Companion, Playtime, Costume, Scare level, Library, Goals and
-   Notifications, and collapse Demo controls. The open state is not saved.
+3. WHEN the page loads THE SYSTEM SHALL open Companion, Playtime, Costume, Scare level, Library, Goals,
+   Notifications and, on the web, Demo controls (the desktop has no Demo card). The open state is not saved.
 4. THE SYSTEM SHALL use at most eight blurred cards, one blur radius, and no animated blur.
 5. THE SYSTEM SHALL give buttons, text fields, switches and the Mild/Intense segments a dark
    translucent fill (--control-fill), a thin light rim (--control-rim) and a pill radius
@@ -276,8 +276,10 @@ still chosen).
 ### R11: Demo controls and Run demo
 **User story:** As a visitor, I want to see the whole escalation in one click.
 
-1. THE SYSTEM SHALL keep Demo controls collapsed by default, with the fast-forward buttons,
+1. THE SYSTEM SHALL open Demo controls by default, with the fast-forward buttons,
    Run demo, Reset demo, the log, the engine tier and ignored count, and the background-tab note.
+   The Run demo row and the fast-forward and Reset row are a --gap apart, and the buttons in a
+   row are --gap apart; the rows may wrap at narrow widths.
    The engine tier, the ignored count and the note are their own block under the log, with a
    gap above, in smaller --text-dim text (at least 4.5 to 1 on the card).
    The log is its own scroll box (max height from the --log-max-height token, keyboard

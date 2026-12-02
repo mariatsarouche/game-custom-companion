@@ -199,7 +199,7 @@ used in this spec.
   color-mix(in srgb, var(--toast-accent) 40%, transparent). No raw colours in any css file.
   The ghost head avatar shows that tier (eye state). This is where the
   tiers look different.
-- DemoCard (collapsed): fast-forward buttons, Run demo, Reset demo, the log, the engine
+- DemoCard (open by default, D-36; two `.field-row` rows a --gap apart via `.field-row ~ .field-row`): fast-forward buttons, Run demo, Reset demo, the log, the engine
   tier, the ignored count, the background-tab note.
 
 ## Pure functions

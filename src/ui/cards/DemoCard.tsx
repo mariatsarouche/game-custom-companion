@@ -32,7 +32,7 @@ function formatLogEntry(event: OutgoingEvent): string {
   }
 }
 
-/** The demo controls, collapsed by default. This card shows the raw engine tier; every other card shows the presentation tier. */
+/** The demo controls, open by default (the web page only). This card shows the raw engine tier; every other card shows the presentation tier. */
 export function DemoCard({ snapshot, shell, demo, log, scheduler }: DemoCardProps) {
   const [entries, setEntries] = useState<OutgoingEvent[]>(() => log.list());
   useEffect(() => {
@@ -81,7 +81,7 @@ export function DemoCard({ snapshot, shell, demo, log, scheduler }: DemoCardProp
   }
 
   return (
-    <GlassCard title="Demo controls" defaultOpen={false}>
+    <GlassCard title="Demo controls" defaultOpen>
       <div className="field-row">
         <button type="button" className="glass-button" disabled={!running && gameId === null} onClick={toggleRun}>
           {running ? 'Cancel demo' : 'Run demo'}

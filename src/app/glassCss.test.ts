@@ -504,6 +504,19 @@ describe('Saved note', () => {
     expect(appSource).toMatch(/<GoalsCard[^>]*scheduler=\{scheduler\}/);
   });
 });
+describe('Demo controls card', () => {
+  it('is open by default', () => {
+    expect(demoSource, 'Demo card has defaultOpen').toContain('<GlassCard title="Demo controls" defaultOpen>');
+    expect(demoSource, 'and is not collapsed').not.toContain('defaultOpen={false}');
+  });
+  it('its two button rows are a gap apart and the buttons in a row are a gap apart, from the gap token', () => {
+    const css = glassCss();
+    expect(declared(rule(css, '.field-row'), 'gap'), 'buttons in a row').toBe('var(--gap)');
+    expect(declared(rule(css, '.field-row'), 'flex-wrap'), 'rows may wrap').toBe('wrap');
+    expect(declared(rule(css, '.field-row ~ .field-row'), 'margin-top'), 'between the two rows').toBe('var(--gap)');
+    expect((demoSource.match(/className="field-row"/g) ?? []).length, 'the card has two rows').toBe(2);
+  });
+});
 describe('card names and the mood pill', () => {
   it('the ghost card is titled "Companion" and the stats card "Playtime"', () => {
     expect(roomSource, 'RoomCard title').toContain('<GlassCard title="Companion" defaultOpen>');

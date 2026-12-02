@@ -255,7 +255,7 @@ ticks the task and commits.
   - Checklist (the author ticks each item by hand while checking; nothing here is ticked by the builder):
   - A. 1366x768, Intense, default goals 240/120/10:
     - A1 One page, open states right (Room, Companion, Costume, Library, Goals,
-         Notifications open; Demo collapsed), tab title "Costume Companion (web)",
+         Notifications and Demo controls open), tab title "Costume Companion (web)",
          favicon is the ghost.
     - A2 The Room card is a transparent glass card with the ghost on it, no
          gradient, no picture; the hat is visible; ghost about 240px wide; the

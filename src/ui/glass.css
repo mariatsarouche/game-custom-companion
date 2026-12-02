@@ -299,6 +299,10 @@ input[type='checkbox']:checked {
   align-items: center;
   gap: var(--gap);
 }
+/* Two rows in a card (the Demo controls) are a gap apart, even when a hint sits between them. */
+.field-row ~ .field-row {
+  margin-top: var(--gap);
+}
 
 .form-errors {
   color: var(--text);
