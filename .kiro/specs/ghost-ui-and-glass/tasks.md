@@ -268,7 +268,7 @@ ticks the task and commits.
          relaxed, narrowed, wide; tier name and badge show at every tier.
     - A5 The toast accent follows the tier; tiers 1 and 2 toasts look different;
          avatar, tier name, badge, line, both buttons present; several toasts
-         stack in issue order; a pack switch recolours open toasts (known).
+         stack in issue order; a pack switch removes all open toasts (pack-worlds R17; was: recolours them).
     - A6 Float at tier 0; one shake on the rise to 2; NO shake on reload at tier 2
          (a shake there is a blocking defect); glow and scale ease over 400 ms.
     - A7 Take a break after tier 2: toasts above the tier clear.

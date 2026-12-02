@@ -90,3 +90,17 @@ Check: auto (pure decision function, loader); manual.
 ### R16: Process
 verify green after each task; one read-only verdict per task in docs/handoff-worlds/;
 no change in desktop/ or extension/.
+
+### R17: Open toasts on a pack change (2026-12-02)
+1. WHEN the active character pack changes, THE SYSTEM SHALL remove every open reminder
+   toast from the page. This replaces the old note "a pack switch recolours open toasts".
+2. THE SYSTEM SHALL do this in the UI only, like the stale-toast clearing: no engine event,
+   so the toasts count as neither ignored nor acknowledged.
+3. WHEN only the modifier (Mild/Intense) changes, the existing rule applies: toasts above the
+   new ceiling are removed, the others stay.
+Check: auto (pure toastIdsToClear, App source check); manual.
+
+### R18: Card rim strength (2026-12-02)
+Card rims were too faint on backdrops. --rim-mix, --rim-mix-top and --rim-mix-bottom are
+raised by about half (22/45/8 % to 33/68/12 %). Controls keep their rim. Rim colours stay
+at 3:1 against --card-fill-solid.

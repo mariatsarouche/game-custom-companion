@@ -15,7 +15,7 @@ import { RoomCard } from './cards/RoomCard';
 import type { LogStore } from './logStore';
 import type { Shell } from './shell';
 import { Stage } from './Stage';
-import { staleToastIds } from './staleToasts';
+import { toastIdsToClear } from './staleToasts';
 import { ToastHost } from './ToastHost';
 import type { ToastStore } from './toasts';
 import { shouldShake } from './theme/moment';
@@ -55,11 +55,15 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
       <CostumeCard snapshot={snapshot} shell={shell} characters={characters} modifiers={modifiers} rawSvg={rawSvg} />
     </div>
   );
-  // A toast shown above the presentation tier is stale: remove it (never acknowledge it). The effect
-  // depends on the tier and the store, not on the list, so it runs when the tier changes.
+  // A toast shown above the presentation tier is stale: remove it (never acknowledge it). A change of the
+  // active character removes every toast. UI only, no engine event. The effect depends on the tier, the
+  // character and the store, not on the list.
+  const characterId = activeCharacter?.id ?? null;
+  const previousCharacterId = useRef<string | null>(null);
   useEffect(() => {
-    for (const id of staleToastIds(toasts.list(), theme.tier)) toasts.dismiss(id);
-  }, [theme.tier, toasts]);
+    for (const id of toastIdsToClear(toasts.list(), theme.tier, previousCharacterId.current, characterId)) toasts.dismiss(id);
+    previousCharacterId.current = characterId;
+  }, [theme.tier, characterId, toasts]);
   // The tier 2 moment: a 450 ms flag when the tier rises to 2 while the page is open, never on load.
   const previousTier = useRef<Tier | null>(null);
   const [moment, setMoment] = useState(false);
