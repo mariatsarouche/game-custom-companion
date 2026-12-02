@@ -1,0 +1,167 @@
+[
+ {
+  "name": "baseName split only on /",
+  "from": "/[\\\\/]/",
+  "to": "/\\//"
+ },
+ {
+  "name": "baseName split only on backslash",
+  "from": "/[\\\\/]/",
+  "to": "/\\\\/"
+ },
+ {
+  "name": "baseName takes first part",
+  "from": "parts[parts.length - 1].trim()",
+  "to": "parts[0].trim()"
+ },
+ {
+  "name": "baseName no trim",
+  "from": "parts[parts.length - 1].trim()",
+  "to": "parts[parts.length - 1]"
+ },
+ {
+  "name": "add: empty check removed",
+  "from": "if (name === '' || seen.has(name)) return;",
+  "to": "if (seen.has(name)) return;"
+ },
+ {
+  "name": "add: dedupe removed",
+  "from": "if (name === '' || seen.has(name)) return;",
+  "to": "if (name === '') return;"
+ },
+ {
+  "name": "entries not array returns names (non-array loop)",
+  "from": "if (!Array.isArray(entries)) return names;",
+  "to": ""
+ },
+ {
+  "name": "null entry check dropped",
+  "from": "if (entry === null || typeof entry !== 'object') continue;",
+  "to": "if (entry === null) continue;"
+ },
+ {
+  "name": "object check dropped",
+  "from": "if (entry === null || typeof entry !== 'object') continue;",
+  "to": "if (typeof entry !== 'object') continue;"
+ },
+ {
+  "name": "comm not trimmed",
+  "from": "entry.comm.trim() : ''",
+  "to": "entry.comm : ''"
+ },
+ {
+  "name": "comm not added",
+  "from": "    add(comm);\n",
+  "to": ""
+ },
+ {
+  "name": "comm type check always true",
+  "from": "typeof entry.comm === 'string' ? entry.comm.trim() : ''",
+  "to": "entry.comm.trim()"
+ },
+ {
+  "name": "cmdline type check always true",
+  "from": "typeof entry.cmdline === 'string' ? entry.cmdline : ''",
+  "to": "entry.cmdline"
+ },
+ {
+  "name": "split on newline not NUL",
+  "from": "cmdline.split('\\0')",
+  "to": "cmdline.split('\\n')"
+ },
+ {
+  "name": "empty args kept",
+  "from": ".filter((arg) => arg !== '')",
+  "to": ""
+ },
+ {
+  "name": "first arg not added",
+  "from": "if (args.length > 0) add(baseName(args[0]));",
+  "to": ""
+ },
+ {
+  "name": "first arg: wrong index",
+  "from": "add(baseName(args[0]))",
+  "to": "add(baseName(args[args.length - 1]))"
+ },
+ {
+  "name": "first arg guard >= 0",
+  "from": "args.length > 0",
+  "to": "args.length >= 0"
+ },
+ {
+  "name": ".exe: case sensitive",
+  "from": "arg.toLowerCase().endsWith('.exe')",
+  "to": "arg.endsWith('.exe')"
+ },
+ {
+  "name": ".exe: includes instead of endsWith",
+  "from": "arg.toLowerCase().endsWith('.exe')",
+  "to": "arg.toLowerCase().includes('.exe')"
+ },
+ {
+  "name": ".exe: startsWith",
+  "from": "arg.toLowerCase().endsWith('.exe')",
+  "to": "arg.toLowerCase().startsWith('.exe')"
+ },
+ {
+  "name": ".exe: full arg added, not base name",
+  "from": "add(baseName(arg));\n    }",
+  "to": "add(arg);\n    }"
+ },
+ {
+  "name": ".exe loop removed",
+  "from": "if (arg.toLowerCase().endsWith('.exe')) add(baseName(arg));",
+  "to": ""
+ },
+ {
+  "name": "parseFake: no trim",
+  "from": "const name = line.trim();",
+  "to": "const name = line;"
+ },
+ {
+  "name": "parseFake: blank kept",
+  "from": "if (name === '' || name.startsWith('#') || seen.has(name)) continue;",
+  "to": "if (name.startsWith('#') || seen.has(name)) continue;"
+ },
+ {
+  "name": "parseFake: comments kept",
+  "from": "if (name === '' || name.startsWith('#') || seen.has(name)) continue;",
+  "to": "if (name === '' || seen.has(name)) continue;"
+ },
+ {
+  "name": "parseFake: dedupe removed",
+  "from": "if (name === '' || name.startsWith('#') || seen.has(name)) continue;",
+  "to": "if (name === '' || name.startsWith('#')) continue;"
+ },
+ {
+  "name": "parseFake: comment test includes",
+  "from": "name.startsWith('#')",
+  "to": "name.includes('#')"
+ },
+ {
+  "name": "parseFake: LF only split",
+  "from": "text.split(/\\r?\\n/)",
+  "to": "text.split(/\\n/)"
+ },
+ {
+  "name": "parseFake: non-string guard removed",
+  "from": "if (typeof text !== 'string') return names;",
+  "to": ""
+ },
+ {
+  "name": "parseFake: seen.add removed",
+  "from": "    seen.add(name);\n    names.push(name);\n  }\n  return names;\n}\n\nmodule",
+  "to": "    names.push(name);\n  }\n  return names;\n}\n\nmodule"
+ },
+ {
+  "name": "add: seen.add removed",
+  "from": "    seen.add(name);\n    names.push(name);\n  };",
+  "to": "    names.push(name);\n  };"
+ },
+ {
+  "name": "verifier mutant: endsWith('exe') without dot",
+  "from": "arg.toLowerCase().endsWith('.exe')",
+  "to": "arg.toLowerCase().endsWith('exe')"
+ }
+]

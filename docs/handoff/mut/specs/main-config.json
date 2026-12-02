@@ -1,0 +1,232 @@
+[
+ {
+  "name": "preload path removed",
+  "from": "preload: path.join(__dirname, 'preload.cjs'),",
+  "to": ""
+ },
+ {
+  "name": "contextIsolation false",
+  "from": "contextIsolation: true,",
+  "to": "contextIsolation: false,"
+ },
+ {
+  "name": "nodeIntegration true",
+  "from": "nodeIntegration: false,",
+  "to": "nodeIntegration: true,"
+ },
+ {
+  "name": "sandbox false",
+  "from": "sandbox: true,",
+  "to": "sandbox: false,"
+ },
+ {
+  "name": "backgroundThrottling true",
+  "from": "backgroundThrottling: false,",
+  "to": "backgroundThrottling: true,"
+ },
+ {
+  "name": "webSecurity false added",
+  "from": "sandbox: true,",
+  "to": "sandbox: true,\n      webSecurity: false,"
+ },
+ {
+  "name": "width 1000",
+  "from": "width: 1280,",
+  "to": "width: 1000,"
+ },
+ {
+  "name": "height 600",
+  "from": "height: 800,",
+  "to": "height: 600,"
+ },
+ {
+  "name": "remote start url",
+  "from": "const START_URL = `${APP_ORIGIN}/index.desktop.html`;",
+  "to": "const START_URL = 'https://example.com/index.desktop.html';"
+ },
+ {
+  "name": "second window",
+  "from": "mainWindow.loadURL(START_URL);\n}",
+  "to": "mainWindow.loadURL(START_URL);\n  new BrowserWindow({});\n}"
+ },
+ {
+  "name": "scheme not secure",
+  "from": "standard: true, secure: true, supportFetchAPI: true",
+  "to": "standard: true, secure: false, supportFetchAPI: true"
+ },
+ {
+  "name": "scheme not fetch",
+  "from": "standard: true, secure: true, supportFetchAPI: true",
+  "to": "standard: true, secure: true"
+ },
+ {
+  "name": "scheme registered after ready (moved)",
+  "from": "protocol.registerSchemesAsPrivileged([\n  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },\n]);",
+  "to": ""
+ },
+ {
+  "name": "app dir wrong",
+  "from": "path.join(__dirname, 'app')",
+  "to": "path.join(__dirname, '..')"
+ },
+ {
+  "name": "404 removed",
+  "from": "if (file === null) return new Response('Not found', { status: 404 });",
+  "to": ""
+ },
+ {
+  "name": "resolveAppPath bypassed",
+  "from": "resolveAppPath(APP_DIR, request.url)",
+  "to": "path.join(APP_DIR, request.url)"
+ },
+ {
+  "name": "will-navigate allows all",
+  "from": "if (!isAppUrl(navigationTarget(event, legacyUrl))) event.preventDefault();",
+  "to": ""
+ },
+ {
+  "name": "window open allowed",
+  "from": "return { action: 'deny' };",
+  "to": "return { action: 'allow' };"
+ },
+ {
+  "name": "open external removed",
+  "from": "shell.openExternal(url).catch(() => {});",
+  "to": ""
+ },
+ {
+  "name": "permission: allow all",
+  "from": "callback(allowPermission(permission));",
+  "to": "callback(true);"
+ },
+ {
+  "name": "permission: wrong name",
+  "from": "permission === 'notifications'",
+  "to": "permission === 'media'"
+ },
+ {
+  "name": "permission check: allow all",
+  "from": "(_webContents, permission) => allowPermission(permission)",
+  "to": "(_webContents, permission) => true"
+ },
+ {
+  "name": "close not intercepted",
+  "from": "event.preventDefault();\n      mainWindow.hide();",
+  "to": "mainWindow.hide();"
+ },
+ {
+  "name": "close: hide removed",
+  "from": "event.preventDefault();\n      mainWindow.hide();",
+  "to": "event.preventDefault();"
+ },
+ {
+  "name": "close: quitting check inverted",
+  "from": "if (!quitting) {\n      event.preventDefault();",
+  "to": "if (quitting) {\n      event.preventDefault();"
+ },
+ {
+  "name": "before-quit flag removed",
+  "from": "quitting = true;\n  });",
+  "to": "});"
+ },
+ {
+  "name": "menu removed",
+  "from": "function createWindow() {",
+  "to": "function createWindow() {\n  require('electron').Menu.setApplicationMenu(null);"
+ },
+ {
+  "name": "single instance lock removed",
+  "from": "if (!app.requestSingleInstanceLock()) {",
+  "to": "if (false) {"
+ },
+ {
+  "name": "second-instance does not show",
+  "from": "app.on('second-instance', showWindow);",
+  "to": "app.on('second-instance', () => {});"
+ },
+ {
+  "name": "show without focus",
+  "from": "mainWindow.show();\n  mainWindow.focus();",
+  "to": "mainWindow.show();"
+ },
+ {
+  "name": "poll 1000",
+  "from": "POLL_INTERVAL_MS = 5000",
+  "to": "POLL_INTERVAL_MS = 1000"
+ },
+ {
+  "name": "setInterval removed",
+  "from": "setInterval(poll, POLL_INTERVAL_MS);",
+  "to": ""
+ },
+ {
+  "name": "channel renamed",
+  "from": "CHANNEL_PROCESSES = 'processes'",
+  "to": "CHANNEL_PROCESSES = 'procs'"
+ },
+ {
+  "name": "extra send",
+  "from": "function showWindow() {",
+  "to": "function leak(w) { w.webContents.send('x', 1); }\nfunction showWindow() {"
+ },
+ {
+  "name": "extra ipc handle",
+  "from": "// A second launch shows",
+  "to": "ipcMain.handle('x', () => 1);\n// A second launch shows"
+ },
+ {
+  "name": "subscribe origin check removed",
+  "from": "ipcMain.on(CHANNEL_SUBSCRIBE, (event) => {\n  const frameUrl = event.senderFrame ? event.senderFrame.url : '';\n  if (!isAppUrl(frameUrl)) return;\n  if (latestNames",
+  "to": "ipcMain.on(CHANNEL_SUBSCRIBE, (event) => {\n  const frameUrl = event.senderFrame ? event.senderFrame.url : '';\n  if (latestNames"
+ },
+ {
+  "name": "latest not sent",
+  "from": "if (latestNames !== null) sendProcesses(event.sender, latestNames);",
+  "to": ""
+ },
+ {
+  "name": "message not filtered",
+  "from": "names.filter((n) => typeof n === 'string' && n.length <= MAX_NAME_LENGTH).slice(0, MAX_NAMES)",
+  "to": "names"
+ },
+ {
+  "name": "A1 autoplayPolicy removed",
+  "from": "      autoplayPolicy: 'no-user-gesture-required',\n",
+  "to": ""
+ },
+ {
+  "name": "A2 autoplayPolicy needs a gesture",
+  "from": "autoplayPolicy: 'no-user-gesture-required',",
+  "to": "autoplayPolicy: 'user-gesture-required',"
+ },
+ {
+  "name": "M-S1 show handler not registered",
+  "from": "ipcMain.on(CHANNEL_SHOW, (event, ...args) => {",
+  "to": "ipcMain.on('unused', (event, ...args) => {"
+ },
+ {
+  "name": "M-S2 show origin check removed",
+  "from": "  if (!isAppUrl(frameUrl)) return;\n  if (args.length !== 0) return;\n",
+  "to": "  if (args.length !== 0) return;\n"
+ },
+ {
+  "name": "M-S3 show data check removed",
+  "from": "  if (args.length !== 0) return;\n",
+  "to": ""
+ },
+ {
+  "name": "M-S4 show fails open on a null frame",
+  "from": "ipcMain.on(CHANNEL_SHOW, (event, ...args) => {\n  const frameUrl = event.senderFrame ? event.senderFrame.url : '';",
+  "to": "ipcMain.on(CHANNEL_SHOW, (event, ...args) => {\n  const frameUrl = event.senderFrame ? event.senderFrame.url : APP_ORIGIN + '/';"
+ },
+ {
+  "name": "M-S5 show does nothing",
+  "from": "  if (args.length !== 0) return;\n  showWindow();",
+  "to": "  if (args.length !== 0) return;"
+ },
+ {
+  "name": "M-S6 show channel renamed",
+  "from": "const CHANNEL_SHOW = 'window:show';",
+  "to": "const CHANNEL_SHOW = 'window:raise';"
+ }
+]

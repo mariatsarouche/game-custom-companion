@@ -1,0 +1,48 @@
+{
+  "name": "costume-companion-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Costume Companion desktop app (Electron)",
+  "author": "Costume Companion",
+  "license": "MIT",
+  "main": "main.cjs",
+  "desktopName": "costume-companion.desktop",
+  "scripts": {
+    "build:page": "cd .. && vite build --mode desktop",
+    "start": "electron .",
+    "dev": "electron . --no-sandbox",
+    "dist": "electron-builder --linux deb"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "homepage": "https://github.com/mariatsarouche/game-custom-companion",
+  "build": {
+    "appId": "dev.costumecompanion.desktop",
+    "productName": "Costume Companion",
+    "executableName": "costume-companion",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "lib/**/*.cjs",
+      "app/**/*",
+      "package.json"
+    ],
+    "linux": {
+      "target": [
+        "deb"
+      ],
+      "icon": "build/icon.png",
+      "category": "Utility",
+      "maintainer": "Maria Tsarouchi",
+      "synopsis": "A ghost companion that tracks your game sessions",
+      "description": "Costume Companion: a ghost that wears the costume you choose, tracks your game sessions and reminds you to take a break.",
+      "syncDesktopName": true
+    }
+  }
+}

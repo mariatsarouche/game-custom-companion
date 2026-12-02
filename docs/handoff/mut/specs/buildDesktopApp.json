@@ -1,0 +1,252 @@
+[
+ {
+  "name": "capabilities: demoControls true",
+  "from": "capabilities: { realProcessDetection: true, demoControls: false }",
+  "to": "capabilities: { realProcessDetection: true, demoControls: true }"
+ },
+ {
+  "name": "capabilities: realProcessDetection false",
+  "from": "capabilities: { realProcessDetection: true, demoControls: false }",
+  "to": "capabilities: { realProcessDetection: false, demoControls: false }"
+ },
+ {
+  "name": "a demo object is added",
+  "from": "    sound,\n    capabilities:",
+  "to": "    sound,\n    demo: undefined,\n    capabilities:"
+ },
+ {
+  "name": "a demo game is seeded",
+  "from": "  const shell = createShell({ engine, platform, scheduler, log });\n",
+  "to": "  const shell = createShell({ engine, platform, scheduler, log });\n  if (engine.getSnapshot().games.length < 1) shell.dispatch({ type: 'GameAdded', game: { name: 'demodemo', source: 'manual', executable: 'demodemo' } });\n"
+ },
+ {
+  "name": "watcher gets no bridge",
+  "from": "createDesktopProcessWatcher({ clock, bridge: deps.bridge })",
+  "to": "createDesktopProcessWatcher({ clock, bridge: undefined })"
+ },
+ {
+  "name": "watcher gets another clock",
+  "from": "createDesktopProcessWatcher({ clock, bridge: deps.bridge })",
+  "to": "createDesktopProcessWatcher({ clock: { now: () => 0 }, bridge: deps.bridge })"
+ },
+ {
+  "name": "clock is not real time",
+  "from": "const clock: Clock = { now: () => realNow() };",
+  "to": "const clock: Clock = { now: () => 0 };"
+ },
+ {
+  "name": "clock adds a stored offset",
+  "from": "const clock: Clock = { now: () => realNow() };",
+  "to": "const clock: Clock = { now: () => realNow() + Number(store.getItem('gcc.offset') ?? 0) };"
+ },
+ {
+  "name": "OS notifier removed from the chain",
+  "from": "    inner: createOsNotifier({\n      inner: createToastNotifier(toasts),",
+  "to": "    inner: ((x) => x)({\n      inner: createToastNotifier(toasts),"
+ },
+ {
+  "name": "OS notifier gets no Notification",
+  "from": "notification: deps.notification,",
+  "to": "notification: undefined,"
+ },
+ {
+  "name": "OS notifier always thinks the window is focused",
+  "from": "hasFocus: deps.hasFocus,",
+  "to": "hasFocus: () => true,"
+ },
+ {
+  "name": "OS notifier never thinks the window is focused",
+  "from": "hasFocus: deps.hasFocus,",
+  "to": "hasFocus: () => false,"
+ },
+ {
+  "name": "OS notifier focus does nothing",
+  "from": "focusWindow: deps.focusWindow,",
+  "to": "focusWindow: () => {},"
+ },
+ {
+  "name": "toast notifier removed (OS only)",
+  "from": "inner: createToastNotifier(toasts),",
+  "to": "inner: { notify() {} },"
+ },
+ {
+  "name": "OS notifier outside the theme runtime",
+  "from": "    notifier: themeRuntime.notifier,",
+  "to": "    notifier: createOsNotifier({ inner: themeRuntime.notifier, notification: deps.notification, hasFocus: deps.hasFocus, focusWindow: deps.focusWindow }),"
+ },
+ {
+  "name": "theme runtime without the toast store",
+  "from": "inner: createToastNotifier(toasts),",
+  "to": "inner: createToastNotifier(createToastStore()),"
+ },
+ {
+  "name": "storage is not the injected store",
+  "from": "  const storage = createWebStorage({\n    store,",
+  "to": "  const storage = createWebStorage({\n    store: { getItem: () => null, setItem: () => {}, removeItem: () => {} },"
+ },
+ {
+  "name": "audio port ignored",
+  "from": "audio: deps.audio ?? SILENT_AUDIO,",
+  "to": "audio: SILENT_AUDIO,"
+ },
+ {
+  "name": "unlockAudio does nothing",
+  "from": "    unlockAudio: () => {\n      sound.unlock();\n    },",
+  "to": "    unlockAudio: () => {},"
+ },
+ {
+  "name": "ids not from randomUUID",
+  "from": "createWebIds({ randomUUID })",
+  "to": "createWebIds({})"
+ },
+ {
+  "name": "startup events not logged",
+  "from": "  for (const event of engine.startupEvents) {\n    log.append(event);\n  }\n",
+  "to": ""
+ },
+ {
+  "name": "pack warnings not logged",
+  "from": "  for (const warning of loaded.warnings) {\n    log.append(warning);\n  }\n",
+  "to": ""
+ },
+ {
+  "name": "knownPackIds without modifiers",
+  "from": "knownPackIds: [...loaded.characters.map((c) => c.id), ...loaded.modifiers.map((m) => m.id)],",
+  "to": "knownPackIds: [...loaded.characters.map((c) => c.id)],"
+ },
+ {
+  "name": "returned app lacks toasts",
+  "from": "    toasts,\n    log,",
+  "to": "    toasts: createToastStore(),\n    log,"
+ },
+ {
+  "name": "line rng ignored",
+  "from": "rng: deps.lineRng ?? new SeededRng(realNow()),",
+  "to": "rng: new SeededRng(1),"
+ },
+ {
+  "name": "B2 default line rng fixed seed",
+  "from": "rng: deps.lineRng ?? new SeededRng(realNow()),",
+  "to": "rng: deps.lineRng ?? new SeededRng(1),"
+ },
+ {
+  "name": "B3 engine rng seed 2",
+  "from": "const RNG_SEED = 1;",
+  "to": "const RNG_SEED = 2;"
+ },
+ {
+  "name": "B4 default pack id wrong",
+  "from": "defaultPackId: DEFAULT_CHARACTER_ID,",
+  "to": "defaultPackId: 'nope',"
+ },
+ {
+  "name": "B7 rawSvg empty",
+  "from": "    rawSvg: packs.rawSvg,",
+  "to": "    rawSvg: new Map(),"
+ },
+ {
+  "name": "B9 storage fallback code changed",
+  "from": "code: 'STORAGE_FALLBACK',",
+  "to": "code: 'OTHER',"
+ },
+ {
+  "name": "B9b storage fallback message changed",
+  "from": "message: 'storage unavailable; using memory for this run',",
+  "to": "message: 'x',"
+ },
+ {
+  "name": "B11 sound player without the theme sound url",
+  "from": "soundUrl: themeRuntime.soundUrl,",
+  "to": "soundUrl: () => null,"
+ },
+ {
+  "name": "B13 shell created without the shared log",
+  "from": "createShell({ engine, platform, scheduler, log })",
+  "to": "createShell({ engine, platform, scheduler, log: createLogStore() })"
+ },
+ {
+  "name": "B14 sound warnings not logged",
+  "from": "    onWarning: (warning) => {\n      log.append(warning);\n    },",
+  "to": "    onWarning: () => {},"
+ },
+ {
+  "name": "B15 an extra notifier key overrides the real one",
+  "from": "    capabilities: { realProcessDetection: true, demoControls: false },\n  };",
+  "to": "    capabilities: { realProcessDetection: true, demoControls: false },\n    notifier: { notify() {} },\n  };"
+ },
+ {
+  "name": "B16 characters empty",
+  "from": "    toasts,\n    log,\n    characters: loaded.characters,",
+  "to": "    toasts,\n    log,\n    characters: [],"
+ },
+ {
+  "name": "B17 modifiers empty",
+  "from": "    modifiers: loaded.modifiers,\n    rawSvg: packs.rawSvg,",
+  "to": "    modifiers: [],\n    rawSvg: packs.rawSvg,"
+ },
+ {
+  "name": "N9 the snapshot is frozen once the engine exists",
+  "from": "  getSnapshot = () => engine.getSnapshot();\n",
+  "to": "  const frozen = engine.getSnapshot();\n  getSnapshot = () => frozen;\n"
+ },
+ {
+  "name": "N9b theme runtime snapshot is always empty",
+  "from": "getSnapshot: () => getSnapshot(),",
+  "to": "getSnapshot: () => ({ continuousMinutes: 0, activePackIds: ['coven'] }),"
+ },
+ {
+  "name": "N9c theme runtime ignores the active packs",
+  "from": "getSnapshot: () => getSnapshot(),",
+  "to": "getSnapshot: () => ({ ...getSnapshot(), activePackIds: [] }),"
+ },
+ {
+  "name": "N9d getSnapshot never wired to the engine",
+  "from": "  getSnapshot = () => engine.getSnapshot();\n",
+  "to": ""
+ },
+ {
+  "name": "U1 no unlock at start",
+  "from": "  sound.unlock();\n  return {",
+  "to": "  return {"
+ },
+ {
+  "name": "U2 unlock at start only when a warn function is given",
+  "from": "  sound.unlock();\n  return {",
+  "to": "  if (deps.warn !== undefined) sound.unlock();\n  return {"
+ },
+ {
+  "name": "W1 warnings not forwarded",
+  "from": "  if (deps.warn !== undefined) forwardWarnings(log, deps.warn);\n",
+  "to": ""
+ },
+ {
+  "name": "W2 warnings forwarded to a no-op",
+  "from": "forwardWarnings(log, deps.warn);",
+  "to": "forwardWarnings(log, () => {});"
+ },
+ {
+  "name": "W3 warnings forwarded from another log",
+  "from": "forwardWarnings(log, deps.warn);",
+  "to": "forwardWarnings(createLogStore(), deps.warn);"
+ },
+ {
+  "name": "W4 warn presence not checked",
+  "from": "  if (deps.warn !== undefined) forwardWarnings(log, deps.warn);\n",
+  "to": "  forwardWarnings(log, deps.warn as (message: string) => void);\n"
+ },
+ {
+  "name": "B-S1 showWindow not passed",
+  "from": "      showWindow: () => deps.bridge?.showWindow?.(),\n",
+  "to": ""
+ },
+ {
+  "name": "B-S2 showWindow is a no-op",
+  "from": "showWindow: () => deps.bridge?.showWindow?.(),",
+  "to": "showWindow: () => {},"
+ },
+ {
+  "name": "B-S3 showWindow calls focusWindow instead",
+  "from": "showWindow: () => deps.bridge?.showWindow?.(),",
+  "to": "showWindow: () => deps.focusWindow(),"
+ }
+]
