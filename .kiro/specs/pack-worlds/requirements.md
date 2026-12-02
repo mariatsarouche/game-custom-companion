@@ -75,8 +75,8 @@ readability.
 1. A character pack MAY set tierNames as three strings for tiers 0, 1 and 2, each
    1 to 20 characters after trim, with no braces. Without it THE SYSTEM SHALL use
    spooky, scary and nightmare.
-2. THE SYSTEM SHALL use the pack's words for the toast heading, the Companion mood
-   and everywhere else the tier is named. The badge stays "Tier n".
+2. THE SYSTEM SHALL use the pack's words for the toast heading, the Playtime mood
+   and everywhere else the tier is named. The toast badge stays "Tier n".
 3. WHEN tierNames is invalid, THE SYSTEM SHALL report INVALID_PACK naming the pack
    and the field.
 
@@ -99,8 +99,8 @@ Check: auto.
 6. THE SYSTEM SHALL allow at most eight blurred cards (this replaces R2.4 of
    ghost-ui-and-glass). Tiles are not counted.
 7. THE SYSTEM SHALL order the cards as ghost-ui-and-glass R1.3 says. Web (Demo card shown):
-   Room, Companion | Library, Goals, Wardrobe | Notifications, Scare level, Demo controls.
-   Desktop (no Demo card): Room, Companion | Library, Goals | Notifications, Wardrobe,
+   Companion, Playtime | Library, Goals, Wardrobe | Notifications, Scare level, Demo controls.
+   Desktop (no Demo card): Companion, Playtime | Library, Goals | Notifications, Wardrobe,
    Scare level. Below 900 px: one column in that reading order.
 
 Check: auto (CSS-text tests, a pure tile-view function); manual.

@@ -101,8 +101,8 @@
   padding: var(--pad);
 }
 
-/* Three fixed columns from 900 px. Web (Demo card shown): room, companion | library, goals, wardrobe | notifications, scare level, demo.
-   Desktop (no Demo card): room, companion | library, goals | notifications, wardrobe, scare level. One column below. */
+/* Three fixed columns from 900 px. Web (Demo card shown): Companion, Playtime | library, goals, wardrobe | notifications, scare level, demo.
+   Desktop (no Demo card): Companion, Playtime | library, goals | notifications, wardrobe, scare level. One column below. */
 .page-grid {
   display: flex;
   gap: var(--gap);
@@ -430,6 +430,17 @@ input[type='checkbox']:checked {
 .log-box {
   max-height: var(--log-max-height);
   overflow-y: auto;
+}
+/* Dark, thin scroll bars for the two scroll boxes only (nothing on :root or body, no webkit rules). */
+.list-box,
+.log-box {
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+.list-box:hover,
+.log-box:hover {
+  scrollbar-color: var(--scrollbar-thumb-hover) var(--scrollbar-track);
 }
 .log-list {
   list-style: none;

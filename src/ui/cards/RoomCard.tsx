@@ -10,7 +10,7 @@ export interface RoomCardProps {
 /** A transparent glass card with the ghost standing at the top left. */
 export function RoomCard({ tier, accessorySvg }: RoomCardProps) {
   return (
-    <GlassCard title="Room" defaultOpen>
+    <GlassCard title="Companion" defaultOpen>
       <div className="room">
         <Ghost tier={tier} accessorySvg={accessorySvg} />
       </div>

@@ -115,9 +115,9 @@ CostumeCard shows the pack name, the one-line tone and the Mild/Intense control.
 Its pack chips are removed. The title keeps "<pack> · <modifier>".
 
 R2.4 of ghost-ui-and-glass becomes "at most eight blurred cards". The page layout belongs to
-ghost-ui-and-glass (D-32, D-32b). Web (Demo card shown): column 1 Room, Companion; column 2
+ghost-ui-and-glass (D-32, D-32b). Web (Demo card shown): column 1 Companion, Playtime; column 2
 Library, Goals, Wardrobe; column 3 Notifications, Scare level, Demo controls. Desktop (no Demo
-card): column 1 Room, Companion; column 2 Library, Goals; column 3 Notifications, Wardrobe,
+card): column 1 Companion, Playtime; column 2 Library, Goals; column 3 Notifications, Wardrobe,
 Scare level. Below 900 px it is one column in the same order.
 
 ## The packs

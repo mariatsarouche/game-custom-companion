@@ -19,7 +19,7 @@ listed in a task) or manual (a step on the running page, listed as a task).
   scale. The palette, vignette, pattern and scrim are fixed.
 - **Tier 2 moment**: the one-shot ghost shake when the presentation tier rises to 2.
 - **Accessory**: the pack's costume SVG (a hat) drawn over the ghost.
-- **Room**: the pack's picture of the ghost's room, shown in the room card.
+- **Room**: the pack's picture of the ghost's room, shown in the Companion card (the card that holds the ghost).
 
 ## Ownership
 | Area | Owned by |
@@ -41,13 +41,13 @@ listed in a task) or manual (a step on the running page, listed as a task).
    of index.web.html and index.desktop.html, and the README title.
 3. THE SYSTEM SHALL lay out the cards, from 900 px, in three fixed columns of equal width
    (flex, in a container at most 1480 px wide). The Wardrobe's place depends on the Demo card.
-   Web (Demo card shown): column 1 Room, Companion; column 2 Library, Goals, Wardrobe; column 3
-   Notifications, Scare level, Demo controls. Desktop (no Demo card): column 1 Room, Companion;
+   Web (Demo card shown): column 1 Companion, Playtime; column 2 Library, Goals, Wardrobe; column 3
+   Notifications, Scare level, Demo controls. Desktop (no Demo card): column 1 Companion, Playtime;
    column 2 Library, Goals; column 3 Notifications, Wardrobe, Scare level. A collapsed card is
    only as tall as its summary.
 4. WHEN the viewport is narrower than 900 px THE SYSTEM SHALL stack the cards in one column,
-   in the same order as the columns read: Room, Companion, Library, Goals, Wardrobe,
-   Notifications, Scare level, Demo controls on the web; Room, Companion, Library, Goals,
+   in the same order as the columns read: Companion, Playtime, Library, Goals, Wardrobe,
+   Notifications, Scare level, Demo controls on the web; Companion, Playtime, Library, Goals,
    Notifications, Wardrobe, Scare level on the desktop; and
    SHALL NOT scroll sideways at 360 px or 1366 px wide.
 5. THE SYSTEM SHALL use a small version of the ghost as the favicon.
@@ -69,7 +69,7 @@ listed in a task) or manual (a step on the running page, listed as a task).
    ghostScale) in src/ui/theme/atmosphere.ts. No component CSS shall repeat a raw colour.
 2. THE SYSTEM SHALL provide one GlassCard with a title, content, and an optional collapse
    state, built on details and summary so keyboard and screen readers work.
-3. WHEN the page loads THE SYSTEM SHALL open Room, Companion, Costume, Scare level, Library, Goals and
+3. WHEN the page loads THE SYSTEM SHALL open Companion, Playtime, Costume, Scare level, Library, Goals and
    Notifications, and collapse Demo controls. The open state is not saved.
 4. THE SYSTEM SHALL use at most eight blurred cards, one blur radius, and no animated blur.
 5. THE SYSTEM SHALL give buttons, text fields, switches and the Mild/Intense segments a dark
@@ -128,14 +128,14 @@ as #add are not scanned or are accepted false positives); manual (looks the same
    the same viewBox. WHEN it has none THE SYSTEM SHALL show the plain ghost.
 4. (Removed: the accessory is a hat only, with no flame groups.)
 5. THE SYSTEM SHALL draw the ghost about 160 px wide below 700 px, 180 px from 700 px and 240 px
-   from 1100 px, centred in the room card. The toast avatar and the head crop are unchanged. The room card is at least 400 px tall.
+   from 1100 px, centred in the Companion card. The toast avatar and the head crop are unchanged. The Companion card is at least 400 px tall.
 
 **Check:** auto (the eye map); manual (the three tiers side by side).
 
 ### R5: Room and atmosphere
 **User story:** As a player, I want the room to show how worked up the ghost is.
 
-1. THE SYSTEM SHALL show the room card as a transparent glass card with the ghost standing
+1. THE SYSTEM SHALL show the Companion card (the ghost card, RoomCard in code) as a transparent glass card with the ghost standing
    on it, with no gradient and no per-pack room picture. The page backdrop and the rim are
    outside this spec.
 2. THE SYSTEM SHALL light the page from a dark base with blurred blobs in the pack's page
@@ -158,11 +158,12 @@ The optional per-tier "background" of a pack is not used in this spec.
 
 **Check:** auto (a pure tierAtmosphere(tier) table test); manual (the tier 2 moment on video).
 
-### R6: Companion card
+### R6: Playtime card
 **User story:** As a player, I want today's play at a glance.
 
 1. THE SYSTEM SHALL show today's minutes as the largest number, then the week, the
-   continuous minutes, the tier name and the badge, all minutes through floorMinutes.
+   continuous minutes and the line "Mood: <tier name>", with the tier name in a pill
+   (.tier-badge) and no "Tier N" text, all minutes through floorMinutes.
 2. WHEN no game is running THE SYSTEM SHALL show "idle" in place of the continuous minutes.
 3. THE SYSTEM SHALL show the presentation tier here and the engine tier in Demo controls.
 
