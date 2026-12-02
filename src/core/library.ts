@@ -15,11 +15,12 @@ export type IdGenerator = () => string;
 /**
  * Outcome of add/edit. On success: the new library, the stored game, and any
  * OTHER games sharing its executable (R1.5; empty when none). On failure: one
- * readable error per problem, and the caller keeps its old library.
+ * readable error per problem, and the caller keeps its old library. An add that
+ * only matches a REMOVED game fails with `matchesRemoved` set to that game (R1.6).
  */
 export type LibraryResult =
   | { ok: true; library: Game[]; game: Game; conflicts: Game[] }
-  | { ok: false; errors: string[] };
+  | { ok: false; errors: string[]; matchesRemoved?: Game };
 
 type Normalized =
   | { ok: true; fields: Omit<Game, 'id'> }
@@ -97,10 +98,34 @@ function findConflicts(library: readonly Game[], game: Game): Game[] {
   );
 }
 
+/** True when the two games share an executable (trimmed, case-insensitive) or a steam app id (R1.6). */
+function sameGame(a: Omit<Game, 'id'>, b: Omit<Game, 'id'>): boolean {
+  if (a.steamAppId !== undefined && a.steamAppId === b.steamAppId) return true;
+  if (a.executable === undefined || b.executable === undefined) return false;
+  return a.executable.trim().toLowerCase() === b.executable.trim().toLowerCase();
+}
+
+/**
+ * The removed game a new game matches, or undefined. The most recently removed one wins; on equal
+ * `removedAt` the one later in the library wins (R1.6).
+ */
+function findRemovedMatch(library: readonly Game[], fields: Omit<Game, 'id'>): Game | undefined {
+  let best: Game | undefined;
+  for (const other of library) {
+    if (other.removedAt === undefined || !sameGame(other, fields)) continue;
+    if (best === undefined || (best.removedAt ?? 0) <= other.removedAt) best = other;
+  }
+  return best;
+}
+
 /**
  * Add a game (R1.1, R1.2, R1.4). Invalid input or an id collision yields
  * `{ ok: false }` and the library is untouched. A shared executable does not
  * block the add; the other games are reported in `conflicts` (R1.5).
+ * When the game matches a removed game (same executable or steam app id) and
+ * no active game matches, nothing is created and NO id is consumed: the result
+ * is `{ ok: false, matchesRemoved }` with the removed game (R1.6). An active
+ * match too means a normal add.
  */
 export function addGame(
   library: readonly Game[],
@@ -109,6 +134,18 @@ export function addGame(
 ): LibraryResult {
   const normalized = normalizeGame(input);
   if (!normalized.ok) return normalized;
+
+  const hasActiveMatch = library.some((g) => g.removedAt === undefined && sameGame(g, normalized.fields));
+  if (!hasActiveMatch) {
+    const removed = findRemovedMatch(library, normalized.fields);
+    if (removed !== undefined) {
+      return {
+        ok: false,
+        errors: [`'${removed.name}' was removed before; restore it instead`],
+        matchesRemoved: removed,
+      };
+    }
+  }
 
   const id = newId();
   // Looks at ALL games, removed included, so ids are never reused (R1.3).
@@ -178,6 +215,49 @@ export function updateGame(
   if (existing.steamAppId !== undefined) input.steamAppId = existing.steamAppId;
   return editGame(library, id, input);
 }
+
+/**
+ * Restore a removed game (R1.7): clears `removedAt`, keeps the id (so past sessions reattach) and the
+ * position in the library. `edits` may change name, source, executable and steamAppId; `id` and
+ * `removedAt` in it are ignored and `undefined` values count as not given. The edited game is
+ * validated as a whole, like an add. Conflicts are reported against ACTIVE games only. Unknown id,
+ * an active game, a non-object `edits` or invalid edits give `{ ok: false }` and the library is untouched.
+ * Sessions are not touched.
+ */
+export function restoreGame(
+  library: readonly Game[],
+  id: string,
+  edits?: unknown,
+): LibraryResult {
+  const index = library.findIndex((g) => g.id === id);
+  const existing = library[index];
+  if (existing === undefined) {
+    return { ok: false, errors: [`no game with id '${id}'`] };
+  }
+  if (existing.removedAt === undefined) {
+    return { ok: false, errors: [`game '${id}' is not removed`] };
+  }
+  const merged: Record<string, unknown> = { name: existing.name, source: existing.source };
+  if (existing.executable !== undefined) merged.executable = existing.executable;
+  if (existing.steamAppId !== undefined) merged.steamAppId = existing.steamAppId;
+  if (edits !== undefined) {
+    if (typeof edits !== 'object' || edits === null || Array.isArray(edits)) {
+      return { ok: false, errors: ['edits must be an object'] };
+    }
+    const given = edits as Record<string, unknown>;
+    // Only the four editable fields are read: id, removedAt and anything unknown are ignored.
+    for (const key of ['name', 'source', 'executable', 'steamAppId'] as const) {
+      if (given[key] !== undefined) merged[key] = given[key];
+    }
+  }
+  const normalized = normalizeGame(merged);
+  if (!normalized.ok) return normalized;
+
+  const game: Game = { id, ...normalized.fields };
+  const next = library.map((g, i) => (i === index ? game : g));
+  return { ok: true, library: next, game, conflicts: findConflicts(library, game) };
+}
+
 /** Games that have not been removed (a game is removed iff `removedAt` is set). */
 export function activeGames(library: readonly Game[]): Game[] {
   return library.filter((g) => g.removedAt === undefined);

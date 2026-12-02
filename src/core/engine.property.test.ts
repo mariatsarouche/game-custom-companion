@@ -30,6 +30,7 @@ type Op =
   | { kind: 'GameStarted'; game: number; lag: Ms }
   | { kind: 'GameStopped'; game: number; lag: Ms }
   | { kind: 'GameRemoved'; game: number }
+  | { kind: 'GameRestored'; game: number }
   | { kind: 'ReminderAcknowledged'; reminder: number; lag: Ms }
   | { kind: 'GoalsChanged'; goals: Goals }
   | { kind: 'ActivePacksChanged'; ids: string[] }
@@ -109,6 +110,7 @@ const fullOpArb: fc.Arbitrary<Op> = fc.oneof(
     arbitrary: fc.tuple(indexArb, lagArb).map(([game, lag]): Op => ({ kind: 'GameStopped', game, lag })),
   },
   { weight: 1, arbitrary: indexArb.map((game): Op => ({ kind: 'GameRemoved', game })) },
+  { weight: 1, arbitrary: indexArb.map((game): Op => ({ kind: 'GameRestored', game })) },
   {
     weight: 2,
     arbitrary: fc
@@ -249,6 +251,12 @@ async function runLockstep(ops: readonly Op[], options: RunOptions = {}): Promis
         return op.kind === 'GameRemoved'
           ? { type: 'GameRemoved', gameId: game.id }
           : { type: op.kind, gameId: game.id, at: Math.max(0, now - op.lag) };
+      }
+      case 'GameRestored': {
+        // Only a removed game is restored, so the driver never sends an invalid event.
+        const removed = a.engine.getSnapshot().games.filter((g) => g.removedAt !== undefined);
+        const game = removed[op.game % Math.max(1, removed.length)];
+        return game === undefined ? null : { type: 'GameRestored', gameId: game.id };
       }
       case 'ReminderAcknowledged': {
         if (unacknowledged.length === 0) return null;
@@ -401,6 +409,7 @@ const EVENT_TYPES = [
   'GoalsChanged',
   'GameAdded',
   'GameRemoved',
+  'GameRestored',
   'ActivePacksChanged',
   'NotificationSettingsChanged',
 ] as const satisfies readonly EngineEvent['type'][];
@@ -557,7 +566,7 @@ describe('P11 determinism', () => {
     expect(message).toContain('step 0,');
   });
 
-  it('driver generates all eight event types', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
+  it('driver generates all nine event types', { timeout: PROPERTY_TIMEOUT_MS }, async () => {
     const tally = new Map<string, number>(EVENT_TYPES.map((type) => [type, 0]));
     await runProperty(fullOpsArb, {
       dispatched: (event) => tally.set(event.type, (tally.get(event.type) ?? 0) + 1),
