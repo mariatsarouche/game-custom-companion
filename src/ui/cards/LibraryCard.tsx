@@ -90,6 +90,7 @@ export function LibraryCard({ snapshot, shell, demo, scheduler }: LibraryCardPro
     const index = games.findIndex((candidate) => candidate.id === game.id);
     // Focus goes to the next row, else the previous row, else (empty list) the Name input.
     const neighbour = games[index + 1] ?? games[index - 1];
+    focusAfterRestore.current = null; // this Remove sets the focus itself
     if (editing === game.id) {
       setEditingId(null);
       clearForm();
@@ -101,36 +102,37 @@ export function LibraryCard({ snapshot, shell, demo, scheduler }: LibraryCardPro
     if (neighbour === undefined) nameInput.current?.focus();
     else nameButtons.current.get(neighbour.id)?.focus();
   }
-  /** Brings a removed game back: the "Removed" note's Undo, or Restore in the Add prompt. */
-  function restoreRemoved(gameId: string, name: string, edits?: { name: string }): void {
+  /** Brings a removed game back: the "Removed" note's Undo, or Restore in the Add prompt. Returns false when the engine refused. */
+  function restoreRemoved(gameId: string, name: string, edits?: { name: string }): boolean {
+    // Whatever the outcome, the pending Undo and the Add prompt are used up: both would name a game that is no longer removed.
+    setUndo(null);
+    setPrompt(null);
     const out = shell.dispatch(edits === undefined ? { type: 'GameRestored', gameId } : { type: 'GameRestored', gameId, edits });
     const rejected = rejectedMessages(out);
     if (rejected.length > 0) {
       setErrors(rejected);
-      return;
+      return false;
     }
     focusAfterRestore.current = gameId;
     setNoteText(`Restored ${name}`);
     setSaves((count) => count + 1);
+    return true;
   }
   function undoRemove(): void {
     if (undo === null) return;
-    const { gameId, name } = undo;
-    setUndo(null);
-    restoreRemoved(gameId, name);
+    restoreRemoved(undo.gameId, undo.name);
   }
   function restoreFromPrompt(): void {
     if (prompt === null) return;
-    const { gameId, name } = prompt;
-    setPrompt(null);
-    restoreRemoved(gameId, name, { name });
-    clearForm();
+    // A refused restore keeps the typed form and its error.
+    if (restoreRemoved(prompt.gameId, prompt.name, { name: prompt.name })) clearForm();
   }
   function cancelPrompt(): void {
     setPrompt(null);
     nameInput.current?.focus();
   }
   function startEdit(game: Game): void {
+    focusAfterRestore.current = null;
     setPrompt(null);
     setEditingId(game.id);
     setName(game.name);

@@ -59,15 +59,19 @@ describe('Library Undo on the Removed note', () => {
   it('Undo dispatches GameRestored for that game, with no edits, and moves focus to its name button', () => {
     const undo = fn('undoRemove');
     expect(undo, 'does nothing without a pending removal').toContain('if (undo === null) return;');
-    expect(undo, 'ends the pending Undo').toContain('setUndo(null)');
-    expect(undo, 'restores the remembered game').toContain('restoreRemoved(gameId, name);');
+    expect(undo, 'restores the remembered game').toContain('restoreRemoved(undo.gameId, undo.name);');
     const restore = fn('restoreRemoved');
     expect(restore, 'GameRestored is dispatched').toMatch(/type: 'GameRestored', gameId \}/);
+    expect(restore.indexOf('setUndo(null)'), 'the pending Undo is used up before the dispatch, restored or refused').toBeGreaterThan(-1);
+    expect(restore.indexOf('setUndo(null)')).toBeLessThan(restore.indexOf('shell.dispatch'));
+    expect(restore.indexOf('setPrompt(null)'), 'and so is the Add prompt').toBeGreaterThan(-1);
+    expect(restore.indexOf('setPrompt(null)')).toBeLessThan(restore.indexOf('shell.dispatch'));
+    expect(restore, 'it reports whether the engine accepted').toMatch(/return false;[^]*return true;/);
     expect(restore, 'focus is asked for after a successful restore').toContain('focusAfterRestore.current = gameId;');
     expect(restore.indexOf('focusAfterRestore.current = gameId'), 'only after the rejection check returns').toBeGreaterThan(restore.indexOf('return;'));
     expect(restore, 'the note says "Restored <name>" with no check mark').toContain('setNoteText(`Restored ${name}`);');
     expect(restore.indexOf('setNoteText('), 'text before the count').toBeLessThan(restore.indexOf('setSaves('));
-    expect(restore, 'a rejected restore shows its errors and flashes no note').toMatch(/rejected\.length > 0\) \{\s*setErrors\(rejected\);\s*return;\s*\}/);
+    expect(restore, 'a rejected restore shows its errors, flashes no note and returns false').toMatch(/rejected\.length > 0\) \{\s*setErrors\(rejected\);\s*return false;\s*\}/);
   });
   it('focus goes to the restored game name button as soon as its row exists, then stops asking', () => {
     expect(library).toMatch(/if \(focusAfterRestore\.current !== null\) \{\s*const button = nameButtons\.current\.get\(focusAfterRestore\.current\);\s*if \(button !== undefined\) \{\s*focusAfterRestore\.current = null;\s*button\.focus\(\);/);
@@ -124,10 +128,10 @@ describe('Library Add that matches a removed game (R1.6)', () => {
   });
   it('Restore restores that game with the form name as the only edit, and does not add a game', () => {
     const restore = fn('restoreFromPrompt');
-    expect(restore).toContain('restoreRemoved(gameId, name, { name });');
+    expect(restore).toContain('restoreRemoved(prompt.gameId, prompt.name, { name: prompt.name })');
     expect(restore).not.toContain('GameAdded');
-    expect(restore, 'the prompt closes').toContain('setPrompt(null);');
-    expect(restore, 'the form is cleared').toContain('clearForm();');
+    expect(restore, 'the form is cleared only when the restore was accepted, so a refusal keeps the typed values and the error').toMatch(/if \(restoreRemoved\([^)]*\{ name: prompt\.name \}\)\) clearForm\(\);/);
+    expect(restore, 'the prompt is closed by restoreRemoved').not.toContain('setPrompt');
     expect(fn('restoreRemoved')).toMatch(/\{ type: 'GameRestored', gameId, edits \}/);
   });
   it('Cancel closes the prompt, keeps the typed values and returns focus to the Name input', () => {
@@ -140,6 +144,8 @@ describe('Library Add that matches a removed game (R1.6)', () => {
     expect(fn('changeName')).toContain('setPrompt(null);');
     expect(fn('changeExecutable')).toContain('setPrompt(null);');
     expect(fn('startEdit')).toContain('setPrompt(null);');
+    expect(fn('startEdit'), 'an edit takes the focus itself').toContain('focusAfterRestore.current = null;');
+    expect(fn('removeGame'), 'so does Remove').toContain('focusAfterRestore.current = null;');
     expect(library).toContain('onChange={(e) => changeName(e.target.value)}');
     expect(library).toContain('onChange={(e) => changeExecutable(e.target.value)}');
   });
