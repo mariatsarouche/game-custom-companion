@@ -1,6 +1,6 @@
 # Working Agreement: step by step, validate, stop
 
-This is the web and UI workflow. On branch electron, .kiro/steering/electron-branch.md replaces rules 5 and 7 for the docs/handoff loop only.
+This is the web and UI workflow.
 
 Applies to every task, spec or not.
 
