@@ -5,6 +5,7 @@
   "tone": "dry",
   "accessory": "accessory.svg",
   "backdrop": "backdrop.webp",
+  "rim": "#d4af37",
   "tiers": {
     "0": {
       "accent": "#8a63d2"

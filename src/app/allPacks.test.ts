@@ -65,3 +65,11 @@ describe('all packs in src/packs', () => {
     }
   });
 });
+
+describe('pack looks', () => {
+  it('coven has a gold rim and a backdrop that resolved to a URL', () => {
+    const coven = loadAll().characters.find((c) => c.id === 'coven');
+    expect(coven?.rim).toBe('#d4af37');
+    expect(coven?.backdrop).toMatch(/backdrop.*\.webp$/);
+  });
+});
