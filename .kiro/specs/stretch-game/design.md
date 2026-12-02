@@ -70,27 +70,29 @@ export interface GameConfig {
   startSpeed: 180; maxSpeed: 420;
   speedUpPerSecond: 3;      // normal: reaches 420 after 80 s
   reducedSpeedFactor: 0.4;  // reduced: 1.2 units/s per second, reaches 420 after 200 s
-  pumpkinSizes: readonly { width: number; height: number }[]; // small fixed list, e.g. 3
+  obstacleSizes: readonly { width: number; height: number }[]; // small fixed list, e.g. 3
   gapMarginFactor: 1.15;    // gap >= jumpDistance(speed) * 1.15 + pumpkin width
   gapRandomExtra: 90;       // extra random gap, units
   hitboxFactor: 0.8;
-  pointsPerUnit: 0.1;
+  unitsPerPoint: 10;        // score = floor(distance / unitsPerPoint), no float rounding
 }
 export type Phase = 'ready' | 'running' | 'over';
-export interface Pumpkin { x: number; width: number; height: number }
+export interface Obstacle { x: number; width: number; height: number }
 export interface GameState {
   phase: Phase; reduced: boolean;
   ghostY: number;           // height above ground, 0 on the ground
   ghostVy: number;
   speed: number; distance: number; elapsed: number;
-  pumpkins: readonly Pumpkin[];
-  nextSpawnX: number;       // distance at which the next pumpkin enters
-  score: number;            // floor(distance * pointsPerUnit)
+  obstacles: readonly Obstacle[];
+  nextSpawnAt: number;      // distance at which the next obstacle enters
+  score: number;            // floor(distance / unitsPerPoint)
 }
-export function createGame(config: GameConfig, rng: Rng, options: { reduced: boolean }): GameState
-export function jump(state: GameState): GameState          // ready -> running + jump; grounded only
-export function step(state: GameState, dtMs: number, config: GameConfig, rng: Rng): GameState
-export function jumpDistance(speed: number, config: GameConfig): number
+export function createGame(options: { reduced: boolean }, config?: GameConfig): GameState
+export function jump(state: GameState, config?: GameConfig): GameState   // ready -> running + jump; grounded only
+export function step(state: GameState, dtMs: number, rng: Rng, config?: GameConfig): GameState
+export function jumpDistance(speed: number, config?: GameConfig): number
+export function hits(ghostY: number, obstacle: Obstacle, config?: GameConfig): boolean
+// config defaults to DEFAULT_CONFIG. Obstacles are named Obstacle (not Pumpkin) in the rules.
 ```
 - **Immutable style:** `step` returns a new state. The random source is the injected `Rng`. The
   state does not hold the Rng, so the caller owns it; determinism comes from the same seed and
@@ -113,7 +115,7 @@ export function jumpDistance(speed: number, config: GameConfig): number
 - **Collision:** axis-aligned boxes. Ghost box: `x + w*0.1 .. x + w*0.9`, bottom at `ghostY`.
   Pumpkin box likewise. Overlap needs a strict overlap on both axes (touching edges is no hit).
   A hit sets `phase = 'over'`.
-- **Score:** `floor(distance * pointsPerUnit)`, never decreases, frozen when over.
+- **Score:** `floor(distance / unitsPerPoint)`, never decreases, frozen when over.
 - **Reduced motion** is a field of the state set at `createGame`. It changes only the speed-up
   rate. Shake and flash are not in the rules at all (they are CSS), so the pure module cannot
   produce them.

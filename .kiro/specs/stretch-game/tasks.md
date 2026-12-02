@@ -86,7 +86,7 @@ before the task), the criteria-to-tests table, the mutation results, the verdict
     `over` returns the same state; first `jump` goes `ready` to `running` with upward velocity;
     gravity and landing (exact landing frame, `ghostY` never below 0); no double jump; `dtMs`
     clamp (a 1000 ms step moves like a 50 ms step; a negative step moves nothing); speed after 0,
-    40 and 80 s (180, 300, 420) and the 420 cap at 200 s; reduced speed after 40 s (216) and the
+    40 and 80 s (180, 300, 420) and the 420 cap at 200 s; reduced speed after 40 s (228) and the
     cap reached later; score is `floor(distance / 10)`; collision boundaries (edges touching: no
     hit; 1 unit overlap: hit; 1 unit apart: none; ghost high enough: none; ghost just below the
     pumpkin top: hit); `phase` becomes `over` and the score freezes; first pumpkin enters at
@@ -102,7 +102,7 @@ before the task), the criteria-to-tests table, the mutation results, the verdict
     factor 0.8 to 1.0 (the graze test); `Math.min` to `Math.max` on the speed cap; reduced factor
     ignored; `dt` clamp removed; gap margin 1.15 to 1.0 (J2, the perfect bot dies); gap random
     term using a second rng call order swap (determinism golden value); score `floor` to `round`;
-    jump allowed while airborne; `step` running in `over`; `pointsPerUnit` 0.1 to 0.01.
+    jump allowed while airborne; `step` running in `over`; `unitsPerPoint` 10 to 100.
   - _Requirements: G4.1, G4.2, G4.5, G4.6, G4.7, G4.8, G4.12, G5.2, G6.1_
 
 - [ ] 2. Frame loop with injected frames and visibility
@@ -236,7 +236,7 @@ before the task), the criteria-to-tests table, the mutation results, the verdict
   - Edit: `docs/asset-licenses.md` (a row for `pumpkin.svg` only if the user supplied one),
     `docs/future-work.md` (one line: game ideas not done).
   - Tests: reduced-motion end to end in pure code: with `reduced: true` the config the component
-    passes has no shake or flash flag; the game created under reduced motion reaches speed 216
+    passes has no shake or flash flag; the game created under reduced motion reaches speed 228
     at 40 s; a created round reads the setting at creation (changing the media query between two
     rounds changes the second); the CSS scan proves the only game animation sits in the
     no-preference block and runs once.
