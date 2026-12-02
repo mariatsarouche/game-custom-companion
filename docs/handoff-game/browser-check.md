@@ -30,3 +30,18 @@ background tab pause (covered by the frame loop tests only); the slower speed-up
    required, and "Dismiss" clears them, but the game is hidden until then. The toast layout belongs to the
    shell spec and was not changed.
 2. The ground leaves an empty strip under the line (world is 320 x 160, ground at 130).
+
+## Layout and look update (Chromium, production build)
+| Viewport | Panel | Canvas (CSS px, bitmap px) | Backdrop scrolls | Panel centre vs viewport centre |
+|---|---|---|---|---|
+| 1366 x 768 | 760 x 541 | 724 x 362, 724 x 362 | no | 0, 0 |
+| 1280 x 720 | 760 x 541 | 724 x 362, 724 x 362 | no | 0, 0 |
+| 1000 x 560 | - x 523 | 688 x 344 | no | 0, 0 |
+| 900 x 500 | - x 463 | 568 x 284 | no | 0, 0 |
+| 899 x 700 | 680 x 501 | 644 x 322 (unchanged size rule) | no | 0, 0 |
+| 360 x 640 | 344 x 301 | 324 x 162 (unchanged) | no | 0, 0 |
+
+- The bitmap follows the CSS width times the pixel ratio (this headless run has ratio 1, so 724 px). Ratio 2 and 3 are covered by the `canvasBacking` unit tests only, not by a real dense screen.
+- Blur: `backdrop-filter` computes to `blur(14px)` on the backdrop, panel and canvas.
+- **Found while doing this:** the production CSS minifier keeps only the LAST of two lines `backdrop-filter` and `-webkit-backdrop-filter` in a rule. The existing `.glass-card` rule writes the unprefixed line first, so in a production build it ships only the `-webkit-` line, which Chrome ignores (the cards lose their blur in a Chrome production build; `npm run dev` is not affected). The `.jump-*` rules write the prefixed line first on purpose, and a test pins that. The `.glass-card` rule was not changed (out of scope); the one-line fix is to swap its two lines.
+- Not checked: Safari and Firefox, a real dense screen, the accent colours against a white backdrop (the purple accent would be about 1.5:1 against the tint over pure white; the page backdrop is dark, so only the ghost is held to 3:1 against that worst case, as asked).

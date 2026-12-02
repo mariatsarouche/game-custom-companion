@@ -5,7 +5,7 @@ import ghostRaw from '../ghost/ghost.svg?raw';
 import type { Shell } from '../shell';
 import type { BestStore } from './bestScore';
 import { browserFrames, browserKeys, browserVisibility, focusTarget, loadSvgImage, panelButtons } from './browserAdapters';
-import { draw } from './draw';
+import { canvasBacking, draw } from './draw';
 import type { Assets } from './draw';
 import { createFrameLoop } from './frameLoop';
 import { DEFAULT_CONFIG, jump, step } from './jumpGame';
@@ -130,9 +130,16 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
       return undefined;
     }
     let cancelled = false;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = DEFAULT_CONFIG.worldWidth * dpr;
-    canvas.height = DEFAULT_CONFIG.worldHeight * dpr;
+    // The bitmap follows the size the canvas is shown at, times the device pixel ratio, so it stays crisp
+    // at any panel size. Resizing clears a canvas, so a resize also redraws the current frame.
+    let scale = 1;
+    const fitBitmap = (): void => {
+      const backing = canvasBacking(canvas.clientWidth, window.devicePixelRatio, DEFAULT_CONFIG);
+      canvas.width = backing.width;
+      canvas.height = backing.height;
+      scale = backing.scale;
+    };
+    fitBitmap();
     const palette = readPalette((name) => getComputedStyle(panel).getPropertyValue(name));
     const assets: Assets = { ghost: null, obstacle: null };
     void loadSvgImage(ghostSprite(ghostRaw, palette)).then((image) => {
@@ -151,7 +158,7 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
       visibility: browserVisibility,
       onFrame(dtMs) {
         game.state = step(game.state, dtMs, game.rng);
-        draw(ctx, game.state, assets, palette, dpr);
+        draw(ctx, game.state, assets, palette, scale);
         publish(game.state);
         if (game.state.phase === 'over') {
           if (best !== undefined) setBestScore(best.submit(game.state.score));
@@ -160,8 +167,14 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
       },
     });
     loop.start();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      fitBitmap();
+      draw(ctx, game.state, assets, palette, scale);
+    });
+    observer?.observe(canvas);
     return () => {
       cancelled = true;
+      observer?.disconnect();
       loop.stop();
     };
   }, [round, rng, best, publish]);

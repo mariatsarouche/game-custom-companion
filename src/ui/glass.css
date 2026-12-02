@@ -264,6 +264,16 @@ input[type='checkbox']:checked {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
+  /* Ghost jump without blur: solid panel and play area, a near opaque backdrop, so text behind cannot show through. */
+  .jump-backdrop {
+    background: color-mix(in srgb, var(--bg-base) 92%, transparent);
+  }
+  .jump-panel {
+    background: var(--card-fill-solid);
+  }
+  .jump-canvas {
+    background: var(--bg-base);
+  }
 }
 
 /* Card content: the numbers, badge, form rows, error list, hints and lists inside the cards. */
@@ -591,26 +601,41 @@ input[type='checkbox']:checked {
   position: fixed;
   inset: 0;
   z-index: 5;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
+  display: grid;
+  place-items: center;
+  place-items: safe center;
   padding: var(--pad);
   overflow-y: auto;
   background: color-mix(in srgb, var(--bg-base) 70%, transparent);
+  /* The prefixed line comes first on purpose: the build's CSS minifier keeps only the LAST of the two, and the
+     unprefixed one is the one Chrome and Firefox read. Blurs the inert page behind, so its text cannot cross the panel's own. */
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
 }
+/* The panel is the same glass as the cards (.glass-card above): translucent fill, gloss, bevelled rim, shadows, blur. */
 .jump-panel {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--pad);
   width: min(680px, 100%);
-  margin-top: 4vh;
   padding: var(--pad);
-  background: var(--card-fill-solid);
-  border: 2px solid var(--card-border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
   color: var(--text);
+  background-color: var(--card-fill);
+  background-image:
+    radial-gradient(ellipse 55% 35% at 12% 0%, var(--specular), transparent),
+    linear-gradient(to bottom, var(--sheen), transparent 50%);
+  border-width: 2px;
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--rim) var(--rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--rim-mix), transparent) color-mix(in srgb, var(--rim) var(--rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--rim-mix), transparent);
+  border-radius: var(--radius);
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 var(--highlight),
+    inset 0 10px 14px -10px var(--inner-light),
+    inset 0 -10px 14px -10px var(--inner-dark);
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
 }
 .jump-header {
   display: flex;
@@ -643,8 +668,12 @@ input[type='checkbox']:checked {
   max-width: 100%;
   aspect-ratio: 2 / 1;
   touch-action: none;
-  background: var(--bg-base);
-  border: 2px solid var(--accent);
+  /* A translucent tint of the page base, with blur, so the theme's glow and backdrop show through faintly.
+     The canvas itself is cleared each frame, so only the ghost, ground and obstacles are opaque. */
+  background: color-mix(in srgb, var(--bg-base) 70%, transparent);
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  box-shadow: 0 0 0 2px var(--accent);
   border-radius: calc(var(--radius) / 2);
 }
 .jump-message {
@@ -684,6 +713,21 @@ input[type='checkbox']:checked {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+/* From 900 px the panel grows: 90 percent of the viewport width up to 760 px, and the canvas fills it at the 2:1
+   world ratio. The canvas width is also capped by the viewport height, so panel and buttons fit with no page
+   scroll: width <= (viewport height - panel chrome) * 2. --jump-chrome is the height of everything in the
+   panel except the canvas (heading, score, buttons, gaps, padding, rim: 179 px measured) plus the backdrop's
+   own padding above and below (32 px) and a little room. */
+@media (min-width: 900px) {
+  .jump-panel {
+    --jump-chrome: 216px;
+    width: min(90vw, 760px);
+  }
+  .jump-canvas {
+    width: min(100%, calc((100vh - var(--jump-chrome)) * 2));
+    margin-inline: auto;
+  }
 }
 /* 360 px phones: tighter spacing so the canvas, score, Close and fast-forward buttons fit without scrolling sideways. */
 @media (max-width: 400px) {

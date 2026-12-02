@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draw } from './draw';
+import { canvasBacking, draw } from './draw';
 import type { Assets, Ctx2D } from './draw';
 import { createGame, DEFAULT_CONFIG } from './jumpGame';
 import { pumpkinSprite } from './sprites';
@@ -24,6 +24,7 @@ function recorder() {
     save: () => calls.push('save'),
     restore: () => calls.push('restore'),
     scale: (x, y) => calls.push(`scale(${x},${y})`),
+    clearRect: (x, y, w, h) => calls.push(`clearRect(${x},${y},${w},${h})`),
     fillRect: (x, y, w, h) => calls.push(`fillRect(${x},${y},${w},${h})`),
     beginPath: () => calls.push('beginPath'),
     arc: (x, y, r) => calls.push(`arc(${x},${y},${r})`),
@@ -53,7 +54,7 @@ describe('draw', () => {
   it('fills the sky, then draws the ground line in the accent', () => {
     const { ctx, calls } = recorder();
     draw(ctx, stateWith({}), NONE, PALETTE, 1);
-    expect(calls.slice(2, 6)).toEqual(['fillStyle=SKY', 'fillRect(0,0,320,160)', 'fillStyle=ACCENT', 'fillRect(0,158,320,2)']);
+    expect(calls.slice(2, 5)).toEqual(['clearRect(0,0,320,160)', 'fillStyle=ACCENT', 'fillRect(0,158,320,2)']);
   });
 
   it('an obstacle with no picture is one filled circle in the accent and nothing else', () => {
@@ -72,8 +73,7 @@ describe('draw', () => {
     expect(calls).toEqual([
       'save',
       'scale(1,1)',
-      'fillStyle=SKY',
-      'fillRect(0,0,320,160)',
+      'clearRect(0,0,320,160)',
       'fillStyle=ACCENT',
       'fillRect(0,158,320,2)',
       'fillStyle=ACCENT',
@@ -132,3 +132,55 @@ describe('draw', () => {
     expect(state).toEqual(copy);
   });
 });
+
+describe('draw at a larger size', () => {
+  it('a 724 px wide canvas at pixel ratio 1 scales the same world units by 2.2625 in one call', () => {
+    const backing = canvasBacking(724, 1);
+    const { ctx, calls } = recorder();
+    draw(ctx, stateWith({ obstacles: [obstacle] }), NONE, PALETTE, backing.scale);
+    expect(calls.filter((c) => c.startsWith('scale'))).toEqual(['scale(2.2625,2.2625)']);
+    expect(calls).toContain('clearRect(0,0,320,160)');
+    expect(calls).toContain('fillRect(0,158,320,2)');
+    expect(calls).toContain('arc(210,146,12)');
+  });
+
+  it('the same frame at two sizes differs only in the scale call', () => {
+    const at = (scale: number) => {
+      const { ctx, calls } = recorder();
+      draw(ctx, stateWith({ obstacles: [obstacle], ghostY: 20 }), NONE, PALETTE, scale);
+      return calls.filter((c) => !c.startsWith('scale'));
+    };
+    expect(at(1)).toEqual(at(2.2625));
+  });
+});
+
+describe('canvasBacking', () => {
+  it('keeps the 2:1 world ratio and one scale for both axes', () => {
+    for (const width of [324, 644, 724, 333.3]) {
+      const b = canvasBacking(width, 1);
+      expect(b.width / b.height, String(width)).toBeCloseTo(2, 1);
+      expect(b.scale).toBeCloseTo(b.width / 320, 9);
+    }
+  });
+
+  it('multiplies the CSS width by the device pixel ratio, so the bitmap is crisp on dense screens', () => {
+    expect(canvasBacking(724, 1)).toEqual({ width: 724, height: 362, scale: 2.2625 });
+    expect(canvasBacking(724, 2)).toEqual({ width: 1448, height: 724, scale: 4.525 });
+    expect(canvasBacking(324, 2)).toEqual({ width: 648, height: 324, scale: 2.025 });
+    expect(canvasBacking(324, 1.5).width).toBe(486);
+  });
+
+  it('caps the pixel ratio at 3 and treats a ratio below 1 or invalid as 1', () => {
+    expect(canvasBacking(300, 5).width).toBe(900);
+    expect(canvasBacking(300, 0.5).width).toBe(300);
+    expect(canvasBacking(300, Number.NaN).width).toBe(300);
+    expect(canvasBacking(300, 0).width).toBe(300);
+  });
+
+  it('falls back to one pixel per world unit when the width is not a positive number', () => {
+    for (const bad of [0, -5, Number.NaN, Infinity]) {
+      expect(canvasBacking(bad, 2), String(bad)).toEqual({ width: 320, height: 160, scale: 1 });
+    }
+  });
+});
+

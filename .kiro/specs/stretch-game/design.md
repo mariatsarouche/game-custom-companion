@@ -302,3 +302,17 @@ runs detected.
 | React | `renderToStaticMarkup` (`.test.tsx`): button presence and absence, dialog markup, no `<dialog>`, hint text, live region, `inert` on the grid |
 | CSS | the existing scan helpers: z-index order, no motion outside the no-preference block, canvas `max-width` |
 | Browser behaviour that Node cannot show (real focus, real Tab, rAF, 360 px) | a manual checklist in task 8, run by the user, and optionally by the Playwright power |
+
+## Layout and look update (after the first browser review)
+- The backdrop is `position: fixed; inset: 0; display: grid; place-items: center` (with `safe center`, so a panel taller than the
+  viewport scrolls instead of losing its top). The panel is no longer pushed down from the top.
+- From 900 px: panel `width: min(90vw, 760px)`, canvas `width: min(100%, calc((100vh - var(--jump-chrome)) * 2))`, centred.
+  `--jump-chrome` is 216 px: 179 px measured panel chrome, 32 px backdrop padding, a little room. Below 900 px nothing changes.
+- The panel repeats the `.glass-card` glass (translucent fill, gloss, bevelled rim, shadows, blur). The backdrop blurs the inert page
+  (`blur(var(--blur))` over a 70 percent `--bg-base` tint) so text behind cannot cross the panel's own. The play area is a 70 percent
+  `--bg-base` tint with blur; `draw` clears the bitmap each frame instead of painting a sky. Without blur support the panel, play area
+  and backdrop use solid fills.
+- The bitmap is sized from the displayed width times the device pixel ratio (`canvasBacking`, ratio capped at 3, 2:1 kept), and a
+  `ResizeObserver` resizes and redraws. `draw` takes one `scale` (bitmap pixels per world unit).
+- The ghost is checked at 3:1 against the tint over a white backdrop pixel. Accents are checked against the plain `--bg-base` only.
+- Build note: write `-webkit-backdrop-filter` BEFORE `backdrop-filter`, or the minifier drops the unprefixed line.
