@@ -178,3 +178,16 @@ describe('welcome notes', () => {
     }
   });
 });
+
+const licenseFiles = import.meta.glob<string>('../../docs/asset-licenses.md', { query: '?raw', import: 'default', eager: true });
+const packAssets = import.meta.glob<string>('../packs/**/*.{mp3,ogg,webp,svg}', { query: '?url', import: 'default', eager: true });
+
+describe('asset licences', () => {
+  it('every sound, picture and svg in src/packs has a row in docs/asset-licenses.md, and none says "not used yet"', () => {
+    const doc = Object.values(licenseFiles)[0] ?? '';
+    const files = Object.keys(packAssets).map((key) => key.replace('../', 'src/'));
+    expect(files.length, 'assets found').toBeGreaterThanOrEqual(11);
+    for (const file of files) expect(doc, file).toContain(`| ${file} |`);
+    expect(doc).not.toContain('not used yet');
+  });
+});
