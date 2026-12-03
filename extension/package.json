@@ -1,0 +1,110 @@
+{
+  "name": "costume-companion",
+  "displayName": "Costume Companion",
+  "description": "A ghost that counts your coding time and reminds you to take a break.",
+  "version": "0.0.5",
+  "publisher": "costume-companion",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mariatsarouche/game-custom-companion.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "icon": "icon.png",
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "costumeCompanion.chooseCostume",
+        "title": "Choose costume",
+        "category": "Costume Companion"
+      }
+    ],
+    "configuration": {
+      "title": "Costume Companion",
+      "properties": {
+        "costumeCompanion.costume": {
+          "type": "string",
+          "enum": [
+            "coven",
+            "prism",
+            "xmas"
+          ],
+          "default": "coven",
+          "description": "The companion's costume."
+        },
+        "costumeCompanion.dailyLimit": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 240,
+          "description": "Daily coding limit, in minutes."
+        },
+        "costumeCompanion.maxContinuous": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 120,
+          "description": "Longest stretch of coding without a break, in minutes."
+        },
+        "costumeCompanion.breakLength": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 10,
+          "description": "Minutes without coding activity that count as a break."
+        },
+        "costumeCompanion.idleMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "default": 5,
+          "description": "Minutes without activity (typing, saving, moving the cursor, scrolling, switching tabs or terminals) after which counting pauses."
+        },
+        "costumeCompanion.scareLevel": {
+          "type": "string",
+          "enum": [
+            "mild",
+            "intense"
+          ],
+          "default": "intense",
+          "description": "How scary reminders can get. Mild stops at the first level."
+        },
+        "costumeCompanion.colour": {
+          "type": "string",
+          "default": "",
+          "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})?$",
+          "description": "Optional hex colour (for example #8a63d2) for the status bar text. Empty uses the costume colour."
+        }
+      }
+    },
+    "icons": {
+      "cc-ghost": {
+        "description": "The Costume Companion ghost",
+        "default": {
+          "fontPath": "./fonts/cc-ghost.woff",
+          "fontCharacter": "\\F101"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "cd .. && vitest run extension",
+    "package": "node esbuild.mjs && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "~6.0.3"
+  }
+}

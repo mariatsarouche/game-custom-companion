@@ -156,3 +156,6 @@ vite.config.ts.timestamp-*
 desktop/app
 desktop/release
 desktop/node_modules
+
+# Extension package: committed once in Task 7 with git add -f
+*.vsix
