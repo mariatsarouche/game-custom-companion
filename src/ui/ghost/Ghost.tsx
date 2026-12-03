@@ -40,7 +40,7 @@ export function Ghost({ tier, accessorySvg, crop = 'full' }: GhostProps) {
       {accessory !== null && <span className="ghost-layer ghost-accessory" dangerouslySetInnerHTML={{ __html: accessory }} />}
     </div>
   );
-  // Only the room ghost swirls on a costume change: it gets a wrapper of its own, so the float and shake on the
+  // Only the room ghost animates on a costume change: it gets a wrapper of its own, so the float and shake on the
   // shell and the scale on the inner element stay as they are. Heads (toast avatars) change at once.
   return (
     <div className="ghost-shell" data-tier={tier} data-crop={crop}>

@@ -106,9 +106,12 @@ raised by about half (22/45/8 % to 33/68/12 %). Controls keep their rim. Rim col
 at 3:1 against --card-fill-solid.
 
 ### R19: Costume change on the room ghost (2026-12-02) DONE
-1. WHEN the active character changes (never on a load or reload), the room ghost rises about 6 px
-   (120 ms), swirls out (rotate about 180 deg, scale to about 0.6, opacity to 0; 200 ms), stays hidden
-   80 ms, then swirls back in (200 ms) and settles. About 600 ms in all.
+1. WHEN the active character changes (never on a load or reload), the room ghost rises about 6 px and
+   leans (skewX about -8 deg; 120 ms), flies out to the right (translateX +120% of the ghost width,
+   opacity to 0, ease-in; 200 ms), stays hidden 80 ms, then flies in from the left (starts at
+   translateX -120% with scaleX 1.1, ease-out to rest; 200 ms). About 600 ms in all. Two thin wind
+   streaks (--text at low alpha, transform and opacity only) trail behind the ghost while it flies out
+   and in. No rotate, no filter, no blur.
 2. The old accessory stays until the ghost is invisible. It swaps at the hidden midpoint (320 ms),
    timed with the injected Scheduler (costumeSwap.ts).
 3. Room ghost only (crop full), on a wrapper inside the shell; the scale stays on the inner element.

@@ -910,14 +910,16 @@ describe('glass.css transitions', () => {
   it('only three transitions (two tier ones and the Saved note fade) and nothing registers glow or scale', () => {
     const css = glassCss();
     const transitions = [...css.matchAll(/transition\s*:\s*([^;]+);/g)].map((m) => (m[1] ?? '').trim());
-    // Three as before, plus the costume swirl on the room ghost: base, rise, hidden (none) and nothing else.
+    // Three as before, plus the costume change on the room ghost: base, rise, out, hidden (none), in and nothing else.
     expect(transitions, 'the transitions of the file').toStrictEqual([
       'opacity 400ms ease',
       'transform 400ms ease',
       'opacity 300ms ease',
       'transform 200ms ease, opacity 200ms ease',
       'transform 120ms ease',
+      'transform 200ms ease-in, opacity 200ms ease-in',
       'none',
+      'transform 200ms ease-out, opacity 200ms ease-out',
     ]);
     expect(rule(css, '.saved-note', MOTION_WITHIN), 'the fade lives inside the no-preference block').toContain(`transition: opacity ${SAVED_FADE_MS}ms ease`);
     expect(transitions, 'the fade time in CSS is SAVED_FADE_MS, the time the text is kept').toContain(`opacity ${SAVED_FADE_MS}ms ease`);
@@ -1023,12 +1025,30 @@ describe('card rim width, tiles and motion for the costume change', () => {
     const swirl = ['rise', 'out', 'hidden', 'in'].map((p) => rule(css, `.ghost-swirl[data-phase='${p}']`, MOTION_WITHIN));
     for (const body of swirl) expect(body, 'swirl step exists').not.toBe('');
     expect(rule(css, '.ghost-swirl', MOTION_WITHIN)).not.toBe('');
-    expect(declared(swirl[0] ?? '', 'transform')).toBe('translateY(-6px)');
-    expect(declared(swirl[1] ?? '', 'transform')).toBe('translateY(-6px) rotate(180deg) scale(0.6)');
+    expect(declared(swirl[0] ?? '', 'transform')).toBe('translateY(-6px) skewX(-8deg)');
+    expect(declared(swirl[0] ?? '', 'transition')).toBe('transform 120ms ease');
+    expect(declared(swirl[1] ?? '', 'transform')).toBe('translateX(120%) translateY(-6px) skewX(-8deg)');
     expect(declared(swirl[1] ?? '', 'opacity')).toBe('0');
+    expect(declared(swirl[1] ?? '', 'transition')).toBe('transform 200ms ease-in, opacity 200ms ease-in');
+    expect(declared(swirl[2] ?? '', 'transform')).toBe('translateX(-120%) scaleX(1.1)');
     expect(declared(swirl[2] ?? '', 'opacity')).toBe('0');
+    expect(declared(swirl[2] ?? '', 'transition')).toBe('none');
     expect(declared(swirl[3] ?? '', 'transform')).toBe('none');
     expect(declared(swirl[3] ?? '', 'opacity')).toBe('1');
+    expect(declared(swirl[3] ?? '', 'transition')).toBe('transform 200ms ease-out, opacity 200ms ease-out');
+    // No rotate, no filter, no blur anywhere in the change.
+    const all = [...swirl, rule(css, '.ghost-swirl', MOTION_WITHIN), rule(css, '@keyframes wind-streak', MOTION_WITHIN)].join('\n');
+    expect(all, 'no rotate').not.toMatch(/rotate/);
+    expect(all, 'no filter or blur').not.toMatch(/filter|blur\(/);
+    // Two wind streaks behind the ghost, in --text at low alpha, moving by transform and opacity only.
+    for (const part of ['::before', '::after']) expect(rule(css, `.ghost-swirl${part}`, MOTION_WITHIN), `streak ${part} exists`).not.toBe('');
+    const streakLook = rule(css, '.ghost-swirl::before,\n  .ghost-swirl::after', MOTION_WITHIN);
+    expect(declared(streakLook, 'z-index'), 'streaks sit behind the ghost').toBe('-1');
+    expect(declared(streakLook, 'background')).toBe('color-mix(in srgb, var(--text) 30%, transparent)');
+    expect(streakLook, 'no raw colour').not.toMatch(/#[0-9a-f]{3,8}|rgba?\(/i);
+    const wind = rule(css, '@keyframes wind-streak', MOTION_WITHIN);
+    expect(wind, 'wind streak keyframes exist').not.toBe('');
+    expect(wind.replace(/(transform|opacity):[^;]+;/g, '').replace(/[\d.%,\s{}]/g, ''), 'only transform and opacity inside the keyframes').toBe('');
     // Every property named by a transition or keyframe of the motion block is transform or opacity.
     const block = blockBody(css, new RegExp(MOTION_WITHIN)) ?? '';
     for (const m of block.matchAll(/transition\s*:\s*([^;]+);/g)) {

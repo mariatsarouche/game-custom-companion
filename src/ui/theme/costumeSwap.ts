@@ -9,7 +9,7 @@ export interface SwapState {
   accessory: string | undefined;
 }
 
-/** Milliseconds: rise, swirl out, hidden, swirl back in and settle. About 600 in all. */
+/** Milliseconds: rise and lean, fly out, hidden, fly back in and settle. About 600 in all. */
 export const RISE_MS = 120;
 export const OUT_MS = 200;
 export const HIDDEN_MS = 80;

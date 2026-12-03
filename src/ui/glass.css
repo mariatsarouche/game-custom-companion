@@ -927,27 +927,74 @@ input[type='checkbox']:checked {
     animation: jump-shake 300ms ease-in-out 1;
   }
   /* Costume change on the room ghost (the wrapper inside the shell; the scale stays on .ghost). Steps are set by
-     data-phase from the costume swap: rise 120 ms, swirl out 200 ms, hidden 80 ms (no transition), swirl in 200 ms. */
+     data-phase from the costume swap: rise and lean 120 ms, fly out to the right 200 ms, hidden 80 ms (no transition,
+     the ghost jumps to the far left), fly in from the left 200 ms. The wrapper is as wide as the ghost, so the
+     percentages are of the ghost width. Only transform and opacity move, and nothing rotates. */
   .ghost-swirl {
+    position: relative;
+    isolation: isolate;
     transform-origin: center;
     transition: transform 200ms ease, opacity 200ms ease;
   }
   .ghost-swirl[data-phase='rise'] {
-    transform: translateY(-6px);
+    transform: translateY(-6px) skewX(-8deg);
     transition: transform 120ms ease;
   }
   .ghost-swirl[data-phase='out'] {
-    transform: translateY(-6px) rotate(180deg) scale(0.6);
+    transform: translateX(120%) translateY(-6px) skewX(-8deg);
     opacity: 0;
+    transition: transform 200ms ease-in, opacity 200ms ease-in;
   }
   .ghost-swirl[data-phase='hidden'] {
-    transform: translateY(-6px) rotate(180deg) scale(0.6);
+    transform: translateX(-120%) scaleX(1.1);
     opacity: 0;
     transition: none;
   }
   .ghost-swirl[data-phase='in'] {
     transform: none;
     opacity: 1;
+    transition: transform 200ms ease-out, opacity 200ms ease-out;
+  }
+  /* Two thin wind streaks trail behind the ghost (to its left) while it flies out and in. They sit under the ghost. */
+  .ghost-swirl::before,
+  .ghost-swirl::after {
+    content: '';
+    position: absolute;
+    right: 100%;
+    z-index: -1;
+    height: 2px;
+    background: color-mix(in srgb, var(--text) 30%, transparent);
+    opacity: 0;
+    transform-origin: right center;
+    pointer-events: none;
+  }
+  .ghost-swirl::before {
+    top: 38%;
+    width: 70%;
+  }
+  .ghost-swirl::after {
+    top: 62%;
+    width: 50%;
+  }
+  .ghost-swirl[data-phase='out']::before,
+  .ghost-swirl[data-phase='out']::after,
+  .ghost-swirl[data-phase='in']::before,
+  .ghost-swirl[data-phase='in']::after {
+    animation: wind-streak 200ms ease-out 1 both;
+  }
+  @keyframes wind-streak {
+    0% {
+      opacity: 0;
+      transform: scaleX(0.3);
+    }
+    40% {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scaleX(1);
+    }
   }
   /* A slow, soft glint across the chosen Wardrobe tile only. It moves by transform and is mostly still. */
   @keyframes tile-glint {
