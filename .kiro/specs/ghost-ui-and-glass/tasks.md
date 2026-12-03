@@ -322,7 +322,7 @@ ticks the task and commits.
     logged and the author decides. A spec change stops and goes to the author.
   - _Requirements: R1.4, R3.3, R12.2, R12.3, R13.3_
 
-- [ ] 14. README
+- [x] 14. README
   - a. Add screenshots and a short "how the ghost works" section.
   - b. Update the licence table for any new art.
   - _Requirements: R1.2, R13.1, R13.2, R13.3_
@@ -333,7 +333,7 @@ ticks the task and commits.
   - b. Greeting and welcome-back info toasts.
   - _Requirements: R14.1, R14.2, R14.3_
 
-- [ ] 16. Checkpoint
+- [x] 16. Checkpoint
   - a. verify green, working tree clean.
   - b. Tick all tasks and tag ghost-v1.
   - _Requirements: R1 to R14 (final check)_
