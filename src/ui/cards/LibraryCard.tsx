@@ -91,6 +91,7 @@ export function LibraryCard({ snapshot, shell, demo, scheduler }: LibraryCardPro
     // Focus goes to the next row, else the previous row, else (empty list) the Name input.
     const neighbour = games[index + 1] ?? games[index - 1];
     focusAfterRestore.current = null; // this Remove sets the focus itself
+    setErrors([]);
     if (editing === game.id) {
       setEditingId(null);
       clearForm();
@@ -107,6 +108,7 @@ export function LibraryCard({ snapshot, shell, demo, scheduler }: LibraryCardPro
     // Whatever the outcome, the pending Undo and the Add prompt are used up: both would name a game that is no longer removed.
     setUndo(null);
     setPrompt(null);
+    setErrors([]);
     const out = shell.dispatch(edits === undefined ? { type: 'GameRestored', gameId } : { type: 'GameRestored', gameId, edits });
     const rejected = rejectedMessages(out);
     if (rejected.length > 0) {
@@ -212,28 +214,32 @@ export function LibraryCard({ snapshot, shell, demo, scheduler }: LibraryCardPro
           <span>Process name</span>{' '}
           <input placeholder="game.exe" value={executable} onChange={(e) => changeExecutable(e.target.value)} />
         </label>
-        <div className="form-actions form-buttons">
-          <SavedNote
-            scheduler={scheduler}
-            saves={saves}
-            text={noteText}
-            ms={undo === null ? undefined : UNDO_NOTE_MS}
-            action={undo === null ? undefined : { label: 'Undo', onClick: undoRemove }}
-          />
-          {editing === null ? (
-            <button type="button" className="glass-button" onClick={addGameFromForm}>
-              Add game
-            </button>
-          ) : (
-            <>
-              <button type="button" className="glass-button" onClick={() => endEdit(editing)}>
-                Cancel
+        <div className="form-actions">
+          <div className="form-note">
+            <SavedNote
+              scheduler={scheduler}
+              saves={saves}
+              text={noteText}
+              ms={undo === null ? undefined : UNDO_NOTE_MS}
+              action={undo === null ? undefined : { label: 'Undo', onClick: undoRemove }}
+            />
+          </div>
+          <div className="form-buttons">
+            {editing === null ? (
+              <button type="button" className="glass-button" onClick={addGameFromForm}>
+                Add game
               </button>
-              <button type="button" className="glass-button" onClick={() => saveEdit(editing)}>
-                Save
-              </button>
-            </>
-          )}
+            ) : (
+              <>
+                <button type="button" className="glass-button" onClick={() => endEdit(editing)}>
+                  Cancel
+                </button>
+                <button type="button" className="glass-button" onClick={() => saveEdit(editing)}>
+                  Save
+                </button>
+              </>
+            )}
+          </div>
         </div>
         <div className="restore-prompt" role="status">
           {prompt !== null && (

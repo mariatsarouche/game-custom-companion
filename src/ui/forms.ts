@@ -71,11 +71,20 @@ export type GameFormResult =
   | { ok: true; game: { name: string; source: 'manual'; executable: string } }
   | { ok: false; errors: string[] };
 
+/** The form's own words for the two library errors the user can cause. Core keeps its technical messages; anything else passes through. */
+const FORM_ERROR_WORDS: ReadonlyMap<string, string> = new Map([
+  ['name must be a non-empty string', 'Enter a game name.'],
+  ['executable must be a non-empty string for a manual game', 'Enter a process name, for example game.exe.'],
+]);
+export function plainFormError(message: string): string {
+  return FORM_ERROR_WORDS.get(message) ?? message;
+}
+
 export function parseGameForm(input: { name: string; executable: string }): GameFormResult {
   const name = input.name.trim();
   const executable = input.executable.trim();
   const checked = addGame([], { name, source: 'manual', executable }, () => 'form-check');
-  if (!checked.ok) return { ok: false, errors: checked.errors };
+  if (!checked.ok) return { ok: false, errors: checked.errors.map(plainFormError) };
   return { ok: true, game: { name, source: 'manual', executable } };
 }
 

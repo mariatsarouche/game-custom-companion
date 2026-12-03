@@ -87,6 +87,24 @@ describe('keyAction', () => {
 });
 
 describe('createOverlayController', () => {
+  it('open puts focus where focusInitial says (the canvas), not on the panel, when it is given', () => {
+    const log: string[] = [];
+    const controller = createOverlayController({
+      keys: { onKeyDown: () => () => undefined },
+      panel: {
+        focusables: () => [],
+        focusedIndex: () => -1,
+        focusPanel: () => log.push('focus:panel'),
+        focusInitial: () => log.push('focus:initial'),
+      },
+      returnTo: () => null,
+      onJump: () => undefined,
+      onClose: () => undefined,
+    });
+    controller.open();
+    expect(log).toEqual(['focus:initial']);
+  });
+
   it('open focuses the panel once and subscribes once', () => {
     const { controller, log, listenerCount } = setup();
     controller.open();

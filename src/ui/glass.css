@@ -357,21 +357,25 @@ input[type='checkbox']:checked {
 
 .card-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--gap);
   list-style: none;
   margin: 0;
   padding: 0;
 }
-/* One game per line: name and minutes on the left, the buttons on the right, no wrapping. */
+/* One game per row: name and minutes stay on one line on the left, the buttons on the right. When the card is too
+   narrow for both, the buttons wrap below the name instead of being clipped. */
 .game-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--pad);
-  flex-wrap: nowrap;
+  row-gap: 0.25rem;
+  flex-wrap: wrap;
 }
 .game-info {
   display: flex;
+  flex: 1 1 9rem;
   min-width: 0;
   white-space: nowrap;
 }
@@ -427,11 +431,34 @@ input[type='checkbox']:checked {
 .form-actions {
   grid-column: 1 / -1;
   justify-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pad);
+}
+/* The note (Saved, or Removed <name> with Undo) has its own line above the buttons. It takes no room while it is empty. */
+.form-note {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pad);
+}
+.form-note:has(> .saved-note:empty) {
+  display: none;
 }
 /* The buttons of the form (Add game, or Cancel then Save), side by side on the right. */
 .form-buttons {
   display: flex;
   gap: var(--pad);
+}
+/* Button text never wraps in the form row, the restore prompt or the game rows. */
+.form-actions .glass-button,
+.restore-prompt .glass-button,
+.game-actions .glass-button {
+  white-space: nowrap;
 }
 /* "Saved" note next to a Save button: empty and invisible when idle, shown for about two seconds after a save. */
 .saved-note {
@@ -458,6 +485,10 @@ input[type='checkbox']:checked {
 }
 .restore-prompt:empty {
   display: none;
+}
+/* The sentence (You removed <name> before.) has its own line above Restore and Cancel. */
+.restore-prompt > span {
+  flex: 1 1 100%;
 }
 /* Edit mode is named in the form itself. */
 .form-heading {
@@ -686,6 +717,32 @@ input[type='checkbox']:checked {
   padding: 0 var(--pad);
   color: var(--text-dim);
 }
+/* Phones (below 900 px): the toasts are centred at the bottom with equal margins, and shorter (a smaller avatar,
+   the line clamped to 3 lines) so they cover less of the page. */
+@media (max-width: 899px) {
+  .toast-host {
+    left: var(--gap);
+    right: var(--gap);
+    width: auto;
+    max-width: none;
+  }
+  .toast {
+    width: auto;
+    max-width: none;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--pad);
+  }
+  .toast-avatar {
+    width: 48px;
+  }
+  .toast-line {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+}
 @media (min-width: 900px) {
   .toast-host {
     top: var(--gap);
@@ -857,6 +914,17 @@ input[type='checkbox']:checked {
   .jump-canvas {
     width: min(100%, calc((100vh - var(--jump-chrome)) * 2));
     margin-inline: auto;
+  }
+}
+/* From 1100 px the toast column ("Whispers") is fixed at the right, so the overlay reserves it: the backdrop keeps
+   --toast-space plus a pad free on the right, and the panel is capped to the space left (100% of the backdrop's
+   content box), so it never crosses the column even with the 960 px maximum. Toasts (z-index 10) stay above it. */
+@media (min-width: 1100px) {
+  .jump-backdrop {
+    padding-right: calc(var(--toast-space) + var(--pad));
+  }
+  .jump-panel {
+    width: min(90vw, 960px, 100%);
   }
 }
 /* 360 px phones: tighter spacing so the canvas, score, Close and fast-forward buttons fit without scrolling sideways. */

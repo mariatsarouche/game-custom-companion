@@ -15,14 +15,14 @@ describe('parseGameForm', () => {
   it('parseGameForm rejects a blank name and names the field', () => {
     expect(parseGameForm({ name: '   ', executable: 'doom.exe' })).toStrictEqual({
       ok: false,
-      errors: ['name must be a non-empty string'],
+      errors: ['Enter a game name.'],
     });
   });
 
   it('parseGameForm rejects a blank executable and names the field', () => {
     expect(parseGameForm({ name: 'Doom', executable: '  ' })).toStrictEqual({
       ok: false,
-      errors: ['executable must be a non-empty string for a manual game'],
+      errors: ['Enter a process name, for example game.exe.'],
     });
   });
 });

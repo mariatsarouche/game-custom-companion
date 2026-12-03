@@ -46,6 +46,8 @@ export interface OverlayControllerOptions {
     focusedIndex(): number;
     /** Puts focus on the panel itself (it has tabindex -1). */
     focusPanel(): void;
+    /** Where focus goes on open. Without it the panel itself gets it. */
+    focusInitial?(): void;
   };
   /** The "Play a game" button, or null when it is gone. */
   returnTo(): FocusTarget | null;
@@ -87,7 +89,7 @@ export function createOverlayController(options: OverlayControllerOptions): Over
     if (opened) return;
     opened = true;
     unsubscribe = options.keys.onKeyDown(onKey);
-    options.panel.focusPanel();
+    (options.panel.focusInitial ?? options.panel.focusPanel)();
   }
 
   function close(): void {

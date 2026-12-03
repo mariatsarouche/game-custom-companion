@@ -316,7 +316,8 @@ describe('glass.css game rows and forms', () => {
     const row = rule(css, '.game-row');
     expect(declared(row, 'display'), 'row display').toBe('flex');
     expect(declared(row, 'justify-content'), 'buttons to the right').toBe('space-between');
-    expect(declared(row, 'flex-wrap'), 'row never wraps').toBe('nowrap');
+    // Review fix 1: the row wraps (the buttons go below the name when the card is narrow); name and minutes stay on one line.
+    expect(declared(row, 'flex-wrap'), 'the buttons wrap below the name when needed').toBe('wrap');
     const info = rule(css, '.game-info');
     expect(declared(info, 'white-space'), 'name stays on one line').toBe('nowrap');
     expect(declared(info, 'min-width'), 'name can shrink').toBe('0');
@@ -551,7 +552,7 @@ describe('Saved note', () => {
     expect((submit.match(/setSaves\(/g) ?? []).length, 'exactly one save is counted in submitGoals').toBe(1);
     expect(submit.indexOf('setSaves('), 'and only after the GoalsChanged dispatch').toBeGreaterThan(submit.indexOf("type: 'GoalsChanged'"));
     expect(submit.indexOf("type: 'GoalsChanged'"), 'which is after the validation return').toBeGreaterThan(submit.indexOf('return;'));
-    expect(librarySource, 'Library note in the form buttons').toMatch(/<div className="form-actions form-buttons">\s*<SavedNote\s+scheduler=\{scheduler\}\s+saves=\{saves\}\s+text=\{noteText\}/);
+    expect(librarySource, 'Library note in the form buttons').toMatch(/<div className="form-actions">\s*<div className="form-note">\s*<SavedNote\s+scheduler=\{scheduler\}\s+saves=\{saves\}\s+text=\{noteText\}/);
     expect(librarySource, 'Library counts a save after Save leaves edit mode').toMatch(/GameUpdated[^]*?endEdit\(gameId\);\s*setNoteText\('Saved ✓'\);\s*setSaves\(\(count\) => count \+ 1\);/);
     const add = /function addGameFromForm[^]*?\n {2}\}/.exec(librarySource)?.[0] ?? '';
     const addFailed = /if \(!parsed\.ok\) \{[^]*?\n {4}\}/.exec(add)?.[0] ?? '';
@@ -670,8 +671,8 @@ describe('library edit mode', () => {
     expect(row.indexOf('game-name-button'), 'the name comes before the buttons').toBeLessThan(row.indexOf('game-actions'));
     expect(row, 'the minutes are plain text after the name button').toMatch(/<\/button>\s*<span className="game-minutes">: \{floorMinutes\(/);
     expect(librarySource, 'heading only in edit mode').toMatch(/editing !== null && <h3 className="form-heading">Edit game<\/h3>/);
-    expect(librarySource.indexOf('>\n                Cancel'), 'Cancel comes before Save').toBeGreaterThan(-1);
-    expect(librarySource.indexOf('Cancel')).toBeLessThan(librarySource.indexOf('>\n                Save'));
+    expect(librarySource.indexOf('>\n                  Cancel'), 'Cancel comes before Save').toBeGreaterThan(-1);
+    expect(librarySource.indexOf('Cancel')).toBeLessThan(librarySource.indexOf('>\n                  Save'));
     expect(librarySource, 'add mode keeps Add game').toContain('Add game');
   });
   it('Save dispatches GameUpdated through the same form check as Add, and Cancel and Save both end the edit', () => {
@@ -1085,5 +1086,110 @@ describe('card rim width, tiles and motion for the costume change', () => {
     expect(appSource).toContain('<RoomCard tier={theme.tier} accessorySvg={roomGhost.accessory} />');
     expect(appSource, 'toasts get the new hat at once').toContain('accessorySvg={accessorySvg} />');
     expect(appSource).toContain('<SwirlContext.Provider value={roomGhost.phase}>');
+  });
+});
+
+const overlaySource = Object.values(import.meta.glob<string>('../ui/game/GameOverlay.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+const controllerSource = Object.values(import.meta.glob<string>('../ui/game/overlayController.ts', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+const formsSource = Object.values(import.meta.glob<string>('../ui/forms.ts', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+const MAX_899 = '@media\\s*\\(max-width:\\s*899px\\)\\s*\\{';
+const MIN_1100 = '@media\\s*\\(min-width:\\s*1100px\\)\\s*\\{';
+
+describe('review fixes', () => {
+  it('1: the Library list cannot be wider than its card, and a row wraps its buttons below the name', () => {
+    const css = glassCss();
+    expect(declared(rule(css, '.card-list'), 'grid-template-columns')).toBe('minmax(0, 1fr)');
+    const row = rule(css, '.game-row');
+    expect(declared(row, 'flex-wrap')).toBe('wrap');
+    expect(declared(row, 'row-gap')).toBe('0.25rem');
+    const info = rule(css, '.game-info');
+    expect(declared(info, 'flex')).toBe('1 1 9rem');
+    expect(declared(info, 'white-space'), 'name and minutes stay on one line').toBe('nowrap');
+    expect(declared(info, 'min-width')).toBe('0');
+  });
+
+  it('2: from 1100 px the Ghost jump backdrop reserves the toast column and the panel is capped to the space left', () => {
+    const css = glassCss();
+    const backdrop = rule(css, '.jump-backdrop', MIN_1100);
+    expect(declared(backdrop, 'padding-right')).toBe('calc(var(--toast-space) + var(--pad))');
+    const panel = rule(css, '.jump-panel', MIN_1100);
+    // 100% is the backdrop's content box, which is what is left of the viewport after the reserved column.
+    expect(declared(panel, 'width')).toBe('min(90vw, 960px, 100%)');
+    expect(rule(stripMotionBlock(css), '.jump-backdrop', MIN_1100).length, 'the rule is not below 1100 px').toBeGreaterThan(0);
+    // The panel rule must come after the 900 px block, or its width would be overridden.
+    expect(css.lastIndexOf('width: min(90vw, 960px, 100%)')).toBeGreaterThan(css.indexOf('width: min(90vw, 960px);'));
+    // The height cap stays, and the toasts stay above the overlay.
+    expect(declared(rule(css, '.jump-canvas', '@media\\s*\\(min-width:\\s*900px\\)\\s*\\{'), 'width')).toBe('min(100%, calc((100vh - var(--jump-chrome)) * 2))');
+    expect(Number(declared(rule(css, '.toast-host'), 'z-index'))).toBeGreaterThan(Number(declared(rule(css, '.jump-backdrop'), 'z-index')));
+    // Numbers: the panel's right edge is left of the toast column's left edge at 1100 to 1920 px.
+    const toastSpace = 360;
+    const pad = 16;
+    const gap = 24;
+    const columnWidth = 340;
+    for (const vw of [1100, 1200, 1280, 1366, 1440, 1920]) {
+      const content = vw - pad - (toastSpace + pad);
+      const panelWidth = Math.min(0.9 * vw, 960, content);
+      const panelRight = pad + (content - panelWidth) / 2 + panelWidth;
+      expect(panelRight, `${vw} px`).toBeLessThanOrEqual(vw - gap - columnWidth);
+    }
+  });
+
+  it('3: the library form says what is missing in plain words, mapped in the form layer and not in core', () => {
+    expect(formsSource).toContain("'Enter a game name.'");
+    expect(formsSource).toContain("'Enter a process name, for example game.exe.'");
+    expect(formsSource).toContain('checked.errors.map(plainFormError)');
+    const coreFiles = Object.values(import.meta.glob<string>('../core/library.ts', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+    expect(coreFiles, 'core keeps its technical messages').toContain('name must be a non-empty string');
+    expect(coreFiles).not.toContain('Enter a game name.');
+  });
+
+  it('4: form buttons never wrap their text, and the note and the restore sentence have their own line above the buttons', () => {
+    const css = glassCss();
+    expect(css).toMatch(/\.form-actions \.glass-button,\s*\.restore-prompt \.glass-button,\s*\.game-actions \.glass-button\s*\{\s*white-space:\s*nowrap;/);
+    expect(declared(rule(css, '.form-actions'), 'flex-wrap')).toBe('wrap');
+    expect(declared(rule(css, '.form-note'), 'flex')).toBe('1 1 100%');
+    expect(css, 'an empty note takes no line').toMatch(/\.form-note:has\(> \.saved-note:empty\)\s*\{\s*display:\s*none;/);
+    expect(declared(rule(css, '.restore-prompt > span'), 'flex')).toBe('1 1 100%');
+    expect(declared(rule(css, '.restore-prompt'), 'flex-wrap')).toBe('wrap');
+    const noteAt = librarySource.indexOf('className="form-note"');
+    expect(noteAt, 'the note comes before the buttons').toBeGreaterThan(-1);
+    expect(noteAt).toBeLessThan(librarySource.indexOf('className="form-buttons"'));
+  });
+
+  it('5: below 900 px the toasts are centred with equal margins, shorter, and the line is clamped to 3 lines', () => {
+    const css = glassCss();
+    const host = rule(css, '.toast-host', MAX_899);
+    expect(declared(host, 'left')).toBe('var(--gap)');
+    expect(declared(host, 'right'), 'right margin equals the left one').toBe('var(--gap)');
+    expect(declared(host, 'width')).toBe('auto');
+    expect(declared(rule(css, '.toast', MAX_899), 'width')).toBe('auto');
+    expect(Number.parseInt(declared(rule(css, '.toast-avatar', MAX_899), 'width') ?? '999', 10), 'smaller avatar').toBeLessThan(72);
+    const line = rule(css, '.toast-line', MAX_899);
+    expect(declared(line, '-webkit-line-clamp')).toBe('3');
+    expect(declared(line, 'line-clamp')).toBe('3');
+    expect(declared(line, 'overflow')).toBe('hidden');
+    expect(css, 'no raw colour in the new phone rules').not.toMatch(/@media \(max-width: 899px\)[^}]*#[0-9a-f]{3,8}/i);
+    // From 900 px the column rules are the ones that apply, so the phone block must not leak into them.
+    expect(rule(css, '.toast-host', '@media\\s*\\(min-width:\\s*900px\\)\\s*\\{')).not.toContain('calc(100vw');
+  });
+
+  it('9: Remove, Undo and Restore clear the form errors', () => {
+    expect(librarySource).toMatch(/function removeGame[^]*?setErrors\(\[\]\);[^]*?shell\.dispatch\(\{ type: 'GameRemoved'/);
+    // Undo and Restore both go through restoreRemoved, which clears before it dispatches (a refusal then sets its own).
+    expect(librarySource).toMatch(/function restoreRemoved[^]*?setErrors\(\[\]\);[^]*?shell\.dispatch\(edits/);
+    expect(librarySource).toMatch(/function undoRemove[^]*?restoreRemoved\(/);
+    expect(librarySource).toMatch(/function restoreFromPrompt[^]*?restoreRemoved\(/);
+  });
+
+  it('10: the game dialog opens with focus on the canvas, not the panel, so there is no ring around the whole panel', () => {
+    expect(controllerSource).toContain('(options.panel.focusInitial ?? options.panel.focusPanel)();');
+    expect(overlaySource).toContain('focusInitial: () => (canvasRef.current ?? panel).focus(),');
+    expect(overlaySource).toMatch(/aria-label="Ghost jump game"\s*tabIndex=\{-1\}/);
+    expect(overlaySource, 'a new round focuses the canvas too').toContain('if (round > 0) canvas.focus();');
+    expect(overlaySource).not.toContain('if (round > 0) panel.focus();');
+    // The ring is the normal one: 2px, no override on the panel or the canvas.
+    const css = glassCss();
+    expect(declared(rule(css, ':focus-visible'), 'outline')).toBe('2px solid var(--text)');
+    expect(css).not.toMatch(/\.jump-(?:panel|canvas)[^{]*:focus[^{]*\{/);
   });
 });

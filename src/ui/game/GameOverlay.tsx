@@ -102,6 +102,9 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
         focusables: () => panelButtons(panel).map((button) => ({ focus: () => button.focus() })),
         focusedIndex: () => panelButtons(panel).indexOf(document.activeElement as HTMLButtonElement),
         focusPanel: () => panel.focus(),
+        // On open the canvas has focus, not the panel: no ring around the whole panel, and Space still jumps
+        // (it would press Close if Close had focus).
+        focusInitial: () => (canvasRef.current ?? panel).focus(),
       },
       returnTo: () => (disposed ? null : focusTarget(returnToRef.current())),
       onJump: jumpInput,
@@ -152,7 +155,7 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
     gameRef.current = game;
     shownRef.current = { phase: 'ready', score: 0 };
     setView(shownRef.current);
-    if (round > 0) panel.focus();
+    if (round > 0) canvas.focus();
     const loop = createFrameLoop({
       frames: browserFrames,
       visibility: browserVisibility,
@@ -202,6 +205,7 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
             className="jump-canvas"
             role="img"
             aria-label="Ghost jump game"
+            tabIndex={-1}
             data-over={view.phase === 'over' ? 'true' : 'false'}
             onPointerDown={jumpInput}
           />
