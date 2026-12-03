@@ -10,7 +10,7 @@ out-of-scope items without an explicit decision to change this file.
   on a real desktop (native notifications). Dev-grade is fine (`electron-builder --dir` / unpackaged).
 
 ## Freeze date
-- **All dev/polish/fix done by end of Dec 2, 2026.** Dec 3 = video + write-up + submission prep.
+- **All dev/polish/fix done by Thu Dec 3, 2026, 20:00 EET.** Dec 4 = video + write-up + submission.
   Dec 4 = submit by ~20:00 EET (hard wall: Dec 4 14:00 PT = ~00:00 Dec 5 EET).
 
 ## IN scope (the 9-item core checklist + its presentation)
@@ -55,7 +55,7 @@ Never cut: escalation logic, per-tier visuals/sound, the video, the Kiro write-u
 ## Gates (early-warning checkpoints)
 - **Nov 19** — core-engine done + tests green, tagged `core-v1` (moved from Nov 15; Task 13 now lives in platform-and-web-shell). If not, drop the second theme pack now.
 - **Dec 1** — dev `.deb` runs on Linux Mint. If not, fall back to screen-recording the web demo.
-- **Dec 2 night** — HARD FREEZE. No new features after this, bug fixes only.
+- **Dec 3, 20:00 EET** — HARD FREEZE. No new features after this, bug fixes only.
 
 ## Rules-critical (non-negotiable)
 - Repo is PUBLIC on GitHub (not GitLab). MIT LICENSE visible in the About section.
