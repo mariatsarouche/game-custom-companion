@@ -40,13 +40,13 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - Unit tests for `SimulatedClock`.
   - _Requirements: R2.1, R2.2, R2.4_
 
-- [~] 3. Game library
+- [x] 3. Game library
   - Implement add, edit, and remove with validation (non-empty name, executable required for manual games, positive integer steamAppId required for steam games; reject invalid input and leave the library unchanged).
   - Generate ids through an injected id function.
   - Unit tests for valid and invalid input, and for shared executables.
   - Note (soft-delete change): `Game.removedAt` is set by `removeGame` instead of deleting; add `activeGames(library)`; `removeGame(library, id, at)` returns `{ ok: true, library, game } | { ok: false, errors }`; `addGame` returns `MATCHES_REMOVED` (with the removed game) when only a removed game matches; add `restoreGame(library, id, overrides?)`; update existing library tests accordingly.
-    - [x] `MATCHES_REMOVED` (R1.6): `addGame` returns `{ ok: false, errors, matchesRemoved }` and consumes no id; the engine answers a Warning `MATCHES_REMOVED` with `gameId` of the removed game. Done on branch soft-delete (tests: library.test.ts, library.property.test.ts, engine.test.ts).
-    - [x] `restoreGame` (R1.7) and the engine event `GameRestored`: clears `removedAt`, keeps the id, ignores `id` and `removedAt` in the edits, validates like an add, conflicts against active games only; saved and notified like `GameUpdated`; refusals warn `INVALID_EVENT`. Done on branch soft-delete. The lockstep property P11 now sends `GameRestored` as a ninth event type.
+    - Done: `MATCHES_REMOVED` (R1.6): `addGame` returns `{ ok: false, errors, matchesRemoved }` and consumes no id; the engine answers a Warning `MATCHES_REMOVED` with `gameId` of the removed game. Done on branch soft-delete (tests: library.test.ts, library.property.test.ts, engine.test.ts).
+    - Done: `restoreGame` (R1.7) and the engine event `GameRestored`: clears `removedAt`, keeps the id, ignores `id` and `removedAt` in the edits, validates like an add, conflicts against active games only; saved and notified like `GameUpdated`; refusals warn `INVALID_EVENT`. Done on branch soft-delete. The lockstep property P11 now sends `GameRestored` as a ninth event type.
 
   - _Requirements: R1.1-R1.7_
 

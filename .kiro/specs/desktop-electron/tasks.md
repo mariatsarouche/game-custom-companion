@@ -53,7 +53,7 @@ User commands for a STOP step (Linux, in the worktree on branch electron):
 
 ## Tasks
 
-- [ ] 1. Isolation and build
+- [x] 1. Isolation and build
   - a. desktop/package.json (main, scripts build:page, start, dev, dist;
        devDependencies electron and electron-builder; no other dependencies) and
        its lock file. .gitignore lines for desktop/app, desktop/release,
@@ -68,7 +68,7 @@ User commands for a STOP step (Linux, in the worktree on branch electron):
        the root src/.
   - _Requirements: R1, R8_
 
-- [ ] 2. Pure logic (tests and mutations)
+- [x] 2. Pure logic (tests and mutations)
   - a. desktop/lib/parseProcesses.cjs: names from { comm, cmdline } entries and
        from the fake file text (R4.3, R4.4, R4.5). Tests for the cases in the design;
        mutation loop.
@@ -83,7 +83,7 @@ User commands for a STOP step (Linux, in the worktree on branch electron):
        without executable) and mutation loop.
   - _Requirements: R3, R4, R5_
 
-- [ ] 3. The window
+- [x] 3. The window
   - a. desktop/main.cjs: the privileged app scheme and handler (paths outside
        desktop/app get 404), the BrowserWindow options (R2.2, R2.6), navigation and
        new-window handlers, permission handler, single instance lock, hide on close
@@ -99,7 +99,7 @@ User commands for a STOP step (Linux, in the worktree on branch electron):
        Also check: close the window and relaunch (the window comes back), Ctrl+Q quits.
   - _Requirements: R2, R3, R8_
 
-- [ ] 4. The page side
+- [x] 4. The page side
   - a. src/adapters/desktop/bridge.d.ts and desktopProcessWatcher.ts: the
        ProcessWatcher port on top of the tracker, with a fake bridge in tests (R5.1).
        When the bridge is missing it does nothing.
@@ -126,7 +126,7 @@ User commands for a STOP step (Linux, in the worktree on branch electron):
        keeps the Library and goals (R11.3).
   - _Requirements: R5, R6, R7, R11_
 
-- [ ] 5. Packaging (optional, one hour)
+- [x] 5. Packaging (optional, one hour)
   - a. electron-builder config in desktop/package.json; npm run dist with the dir
        target first. STOP (manual E): the unpacked app starts.
   - b. The .deb. STOP (manual F): installs with apt, starts from the application
@@ -134,7 +134,7 @@ User commands for a STOP step (Linux, in the worktree on branch electron):
   - c. Stop after one hour. Record the outcome in docs/handoff/decisions.md.
   - _Requirements: R9_
 
-- [ ] 6. Final checks and merge preparation
+- [x] 6. Final checks and merge preparation
   - a. npm run verify and npm run build:web pass on the branch; the greps for
        electron under src/, contextIsolation, nodeIntegration and the exposed
        functions pass; root package.json and vercel.json are unchanged.

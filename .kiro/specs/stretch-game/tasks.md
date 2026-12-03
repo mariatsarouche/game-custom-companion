@@ -74,7 +74,7 @@ before the task), the criteria-to-tests table, the mutation results, the verdict
 
 ## Tasks
 
-- [ ] 1. Pure game module and the test harness check
+- [x] 1. Pure game module and the test harness check
   - Create: `src/ui/game/jumpGame.ts`, `src/ui/game/jumpGame.test.ts`,
     `src/ui/game/jumpGame.property.test.ts`, `src/ui/game/harness.test.tsx`.
   - `jumpGame.ts`: `GameConfig` with a default config, `GameState`, `createGame`, `jump`,
@@ -105,7 +105,7 @@ before the task), the criteria-to-tests table, the mutation results, the verdict
     jump allowed while airborne; `step` running in `over`; `unitsPerPoint` 10 to 100.
   - _Requirements: G4.1, G4.2, G4.5, G4.6, G4.7, G4.8, G4.12, G5.2, G6.1_
 
-- [ ] 2. Frame loop with injected frames and visibility
+- [x] 2. Frame loop with injected frames and visibility
   - Create: `src/ui/game/frameLoop.ts`, `src/ui/game/frameLoop.test.ts`.
   - `createFrameLoop({ frames, visibility, onFrame })` as in the design.
   - Unit tests (fake frame queue that the test advances by hand, fake visibility): first frame
@@ -120,7 +120,7 @@ before the task), the criteria-to-tests table, the mutation results, the verdict
     running; passing `t` instead of `t - last`.
   - _Requirements: G4.10, G4.12_
 
-- [ ] 3. Session link
+- [x] 3. Session link
   - Create: `src/ui/game/gameSession.ts`, `src/ui/game/gameSession.test.ts`.
   - `createGameSession` as in the design.
   - Unit tests (fake demo recording calls, fake page event source): `open(false)` calls
@@ -137,7 +137,7 @@ before the task), the criteria-to-tests table, the mutation results, the verdict
     `close` without the `isOpen` guard; wrong id passed.
   - _Requirements: G3.1, G3.2, G3.3, G3.4, G3.6, G3.7_
 
-- [ ] 4. Overlay controller, keys and focus
+- [x] 4. Overlay controller, keys and focus
   - Create: `src/ui/game/overlayController.ts`, `src/ui/game/overlayController.test.ts`.
   - `createOverlayController`, `nextFocusIndex`, `keyAction` as in the design.
   - Unit tests: `open` focuses the panel once and subscribes; `close` unsubscribes, focuses the
@@ -153,7 +153,7 @@ before the task), the criteria-to-tests table, the mutation results, the verdict
     removed on close; `onClose` called twice on Escape plus unmount.
   - _Requirements: G2.3, G2.4, G2.5, G2.6, G2.8_
 
-- [ ] 5. Best score, sprites, palette, drawing
+- [x] 5. Best score, sprites, palette, drawing
   - Create: `src/ui/game/bestScore.ts`, `src/ui/game/bestScore.test.ts`,
     `src/ui/game/sprites.ts`, `src/ui/game/sprites.test.ts`, `src/ui/game/draw.ts`,
     `src/ui/game/draw.test.ts`.
@@ -181,7 +181,7 @@ before the task), the criteria-to-tests table, the mutation results, the verdict
     a pumpkin sprite accepted with a `<script>`.
   - _Requirements: G4.3, G4.4, G5.5, G5.6, G7.1, G7.2, G7.3_
 
-- [ ] 6. Overlay component and CSS
+- [x] 6. Overlay component and CSS
   - Create: `src/ui/game/GameOverlay.tsx`, `src/ui/game/GameOverlay.test.tsx`,
     `src/ui/game/gameCss.test.ts`. Edit: `src/ui/glass.css` (a `.game-*` block, with the motion
     rule inside the existing last no-preference block), `src/ui/tokens.css` (`--game-backdrop`).
@@ -205,7 +205,7 @@ before the task), the criteria-to-tests table, the mutation results, the verdict
     fast-forward label; remove the live region; remove `touch-action: none`.
   - _Requirements: G2.1, G2.2, G3.5, G4.1, G4.7, G4.9, G4.11, G5.1, G5.3_
 
-- [ ] 7. Wiring: Play a game button, App state, session, best store
+- [x] 7. Wiring: Play a game button, App state, session, best store
   - Edit: `src/ui/cards/DemoCard.tsx`, `src/ui/App.tsx`, `src/app/buildWebApp.ts`,
     `src/app/main.web.tsx` (only as needed), and their tests. Create:
     `src/ui/game/wiring.test.tsx`.
@@ -232,7 +232,7 @@ before the task), the criteria-to-tests table, the mutation results, the verdict
     game.
   - _Requirements: G1.1 to G1.4, G2.4, G2.7, G3.1 to G3.5, G6.2, G7.3_
 
-- [ ] 8. Reduced motion pass, manual browser check, notes
+- [x] 8. Reduced motion pass, manual browser check, notes
   - Edit: `docs/asset-licenses.md` (a row for `pumpkin.svg` only if the user supplied one),
     `docs/future-work.md` (one line: game ideas not done).
   - Tests: reduced-motion end to end in pure code: with `reduced: true` the config the component

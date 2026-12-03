@@ -108,7 +108,7 @@ stop and ask.
   - A second test: corrupt saved data gives defaults, a backup key and a `STORAGE_CORRUPT` warning in `startupEvents`.
   - _Requirements: R10.1-R10.3_
 
-- [ ] 12. Composition root, hook and app skeleton
+- [x] 12. Composition root, hook and app skeleton
   - 12a Composition root, Platform, DemoControls wiring, `index.desktop.html`: move the entry to
     `src/app/main.web.tsx` (named exports, `await createEngine`, adapters built here only). Update `index.web.html`.
     Make `main.desktop.tsx` a compiling stub under `src/app/` for spec 5, and repoint `index.desktop.html` to
@@ -120,7 +120,7 @@ stop and ask.
     minutes, and `ToastHost`; the toast button calls `shell.acknowledge` and then the toast store's `acknowledged`. Delete template files that nothing imports (`App.css`, `src/assets/*`, template text).
   - _Requirements: R1.4, R2.1-R2.5, R3.4, R3.5, R4.3, R6.1-R6.3, R7.1-R7.5, R8.3, R8.4, R11.1_
 
-- [ ] 13. Developer panel
+- [x] 13. Developer panel
   - `src/ui/DevPanel.tsx` (collapsible, shown when `capabilities.demoControls`). It calls only `shell.advance` for fast-forward.
   - 13a `src/ui/forms.ts` with tests: validation helpers (game form, goals form). Unit tests for the helpers only.
   - 13b Games, start and stop, readouts: add and remove game, Start and Stop per game, readouts.
@@ -166,7 +166,7 @@ stop and ask.
   - All tests pass; lint and typecheck pass; `build:web` exits 0; Task 14 and 15 checks done and recorded.
   - Tag `shell-v1` only when Tasks 1 to 15 are ticked.
 
-- [ ] 17. Mini game (parked, optional; only after Task 16)
+- [x] 17. Mini game (parked, optional; only after Task 16)
   - A small game that registers as one more game source (R12). Plan it as its own task-plan if time allows.
   - Cut first.
   - _Requirements: R12.1, R12.2_

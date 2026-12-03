@@ -246,7 +246,7 @@ ticks the task and commits.
   - e. Manual: OS reduced-motion on and off; tab through the page.
   - _Requirements: R3.3, R5.4, R5.5, R10.4, R12.1, R12.2, R12.3, R12.4_
 
-- [ ] 13. Manual checks and screenshots
+- [x] 13. Manual checks and screenshots
   - a. Full run demo at 1366x768, then 390 px, then 360 px (no sideways
        scroll). Save screenshots (each under 500 KB) to docs/screenshots/.
   - b. Keyboard only: every card opens and closes, Run demo works.
@@ -327,7 +327,7 @@ ticks the task and commits.
   - b. Update the licence table for any new art.
   - _Requirements: R1.2, R13.1, R13.2, R13.3_
 
-- [ ] 15. Stretch (cut first if behind)
+- [x] 15. Stretch (cut first if behind)
   - a. Swirl animation on costume change, only inside the motion block.
        Under prefers-reduced-motion the costume swaps with no animation.
   - b. Greeting and welcome-back info toasts.

@@ -134,7 +134,7 @@ after that spec is tagged shell-v1.
     voice). The builder only checks them.
   - _Requirements: R2.6, R9.1-R9.4, R10.3_
 
-- [ ] 11. Authoring kit
+- [-] 11. Authoring kit
   - docs/pack-template/pack.json listing every field with a one-line description,
     docs/make-your-own-pack.md with the rules and the AI prompt (fields: SETTING, CHARACTER,
     TONE, INTENSITY (mild, intense or both), POOLS, LINES_PER_POOL, LANGUAGE; pools tier1 and
