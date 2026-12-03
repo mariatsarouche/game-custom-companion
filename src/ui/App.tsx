@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { Engine } from '../core/engine';
+import type { Rng } from '../core/rng';
 import type { CharacterPack, ModifierPack } from '../core/themes';
 import type { Tier } from '../core/types';
 import type { Platform } from '../ports/Platform';
@@ -7,11 +8,16 @@ import type { Scheduler } from '../ports/Scheduler';
 import { CompanionCard } from './cards/CompanionCard';
 import { CostumeCard, ScareLevelCard } from './cards/CostumeCard';
 import { DemoCard } from './cards/DemoCard';
+import type { BestStore } from './game/bestScore';
+import { browserPage } from './game/browserAdapters';
+import { createGameHost, shouldReturnFocus } from './game/gameHost';
+import type { GameHost } from './game/gameHost';
 import { GoalsCard } from './cards/GoalsCard';
 import { LibraryCard } from './cards/LibraryCard';
 import { NotificationsCard } from './cards/NotificationsCard';
 import { RoomCard } from './cards/RoomCard';
 import type { LogStore } from './logStore';
+import { demoGameId } from './runDemo';
 import type { Shell } from './shell';
 import { Stage } from './Stage';
 import { staleToastIds } from './staleToasts';
@@ -23,6 +29,9 @@ import { useSnapshot } from './useSnapshot';
 import './tokens.css';
 import './glass.css';
 
+// The game is web-only, so it loads only when the visitor opens it and the desktop build never asks for it.
+const GameOverlay = lazy(() => import('./game/GameOverlay').then((m) => ({ default: m.GameOverlay })));
+
 export interface AppProps {
   platform: Platform;
   shell: Shell;
@@ -33,12 +42,47 @@ export interface AppProps {
   characters: readonly CharacterPack[];
   modifiers: readonly ModifierPack[];
   rawSvg: ReadonlyMap<string, string>;
+  /** Best score store for Ghost jump. Without it the game shows no best score. Must stay the same object between renders. */
+  gameBest?: BestStore;
+  /** Seeds the game rounds. Without it the platform rng is used. Must stay the same object between renders. */
+  gameRng?: Rng;
 }
 
-export function App({ platform, shell, engine, scheduler, toasts, log, characters, modifiers, rawSvg }: AppProps) {
+export function App({ platform, shell, engine, scheduler, toasts, log, characters, modifiers, rawSvg, gameBest, gameRng }: AppProps) {
   const snapshot = useSnapshot(engine, shell, scheduler);
   const demo = platform.capabilities.demoControls ? platform.demo : undefined;
   const theme = useTheme(snapshot, { characters, modifiers });
+  // Ghost jump: the overlay is open while `playing`. The session link starts the Demo game only when
+  // it is not already running, and stops it on close only when the game started it.
+  const [playing, setPlaying] = useState(false);
+  const playRef = useRef<HTMLButtonElement>(null);
+  const wasPlaying = useRef(false);
+  const gameId = demoGameId(snapshot.games);
+  const latest = useRef({ snapshot, gameId });
+  useEffect(() => {
+    latest.current = { snapshot, gameId };
+  });
+  const hostRef = useRef<GameHost | null>(null);
+  useEffect(() => {
+    if (demo === undefined) return undefined;
+    const host = createGameHost({
+      demo,
+      page: browserPage,
+      getGameId: () => latest.current.gameId,
+      getSnapshot: () => latest.current.snapshot,
+      onPlayingChange: setPlaying,
+    });
+    hostRef.current = host;
+    return () => {
+      host.dispose();
+      hostRef.current = null;
+    };
+  }, [demo]);
+  // The page behind is inert while the game is open, so focus can only go back after it is not.
+  useEffect(() => {
+    if (shouldReturnFocus(wasPlaying.current, playing)) playRef.current?.focus();
+    wasPlaying.current = playing;
+  }, [playing]);
   const accessorySvg = theme.accessoryUrl === null ? undefined : rawSvg.get(theme.accessoryUrl);
   // The Wardrobe sits in column 2 after Goals when the Demo card is shown (web), and in column 3 between
   // Notifications and Scare level when it is not (desktop). The two places are never both shown.
@@ -70,7 +114,7 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
     <Stage tier={theme.tier} accent={theme.accent} moment={moment} inpageToasts patternUrl={theme.patternUrl ?? undefined}>
       <main>
         <h1>Costume Companion</h1>
-        <div className="page-grid">
+        <div className="page-grid" inert={playing}>
           <div className="page-col">
             <div className="area-room">
               <RoomCard tier={theme.tier} accessorySvg={accessorySvg} />
@@ -98,12 +142,17 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
             </div>
             {demo !== undefined && (
               <div className="area-demo">
-                <DemoCard snapshot={snapshot} shell={shell} demo={demo} log={log} scheduler={scheduler} />
+                <DemoCard snapshot={snapshot} shell={shell} demo={demo} log={log} scheduler={scheduler} onPlay={() => hostRef.current?.open()} playRef={playRef} />
               </div>
             )}
           </div>
         </div>
         <ToastHost shell={shell} store={toasts} lookFor={theme.lookFor} accessorySvg={accessorySvg} />
+        {demo !== undefined && playing && (
+          <Suspense fallback={null}>
+            <GameOverlay shell={shell} rng={gameRng ?? platform.rng} best={gameBest} returnTo={() => playRef.current} onClose={() => hostRef.current?.close()} />
+          </Suspense>
+        )}
       </main>
       {platform.capabilities.demoControls && (
         <footer className="page-footer">

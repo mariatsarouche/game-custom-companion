@@ -35,3 +35,4 @@ Only items that were said or decided. The source is in brackets.
 
 ## Things i noticed while testing 
 While testing the desktop app on a real game, I noticed the ghost goes quiet after its tier-2 reminder. The next step is repeating reminders while you keep playing past your limit.
+- Ghost jump ideas not done: sound effects, a pumpkin picture of your own at `src/ui/game/pumpkin.svg` (drop it in, no code change), a smaller toast layout on phones while the game is open, and a keyboard route to the toast buttons while the game is open.

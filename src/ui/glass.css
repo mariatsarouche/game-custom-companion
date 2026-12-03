@@ -277,6 +277,16 @@ input[type='checkbox']:checked {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+  /* Ghost jump without blur: solid panel and play area, a near opaque backdrop, so text behind cannot show through. */
+  .jump-backdrop {
+    background: color-mix(in srgb, var(--bg-base) 92%, transparent);
+  }
+  .jump-panel {
+    background: var(--card-fill-solid);
+  }
+  .jump-canvas {
+    background: var(--bg-base);
+  }
 }
 
 /* Card content: the numbers, badge, form rows, error list, hints and lists inside the cards. */
@@ -649,6 +659,155 @@ input[type='checkbox']:checked {
     margin-right: calc(-1 * (var(--toast-space) + var(--pad)));
   }
 }
+/* Ghost jump (web demo only). Not a top-layer dialog: z-index 5 sits under the toasts (10) in the same stacking
+   context, so reminder toasts stay visible and clickable above the game. The panel hangs from the top so the
+   bottom-right toast column of small screens stays clear of it. */
+.jump-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  place-items: safe center;
+  padding: var(--pad);
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--bg-base) 70%, transparent);
+  /* The prefixed line comes first on purpose: the build's CSS minifier keeps only the LAST of the two, and the
+     unprefixed one is the one Chrome and Firefox read. Blurs the inert page behind, so its text cannot cross the panel's own. */
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+}
+/* The panel is the same glass as the cards (.glass-card above): translucent fill, gloss, bevelled rim, shadows, blur. */
+.jump-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pad);
+  width: min(680px, 100%);
+  padding: var(--pad);
+  color: var(--text);
+  background-color: var(--card-fill);
+  background-image:
+    radial-gradient(ellipse 55% 35% at 12% 0%, var(--specular), transparent),
+    linear-gradient(to bottom, var(--sheen), transparent 50%);
+  border-width: 2px;
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--rim) var(--rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--rim-mix), transparent) color-mix(in srgb, var(--rim) var(--rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--rim-mix), transparent);
+  border-radius: var(--radius);
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 var(--highlight),
+    inset 0 10px 14px -10px var(--inner-light),
+    inset 0 -10px 14px -10px var(--inner-dark);
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+}
+.jump-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pad);
+}
+.jump-title {
+  margin: 0;
+  color: var(--text);
+}
+.jump-hint {
+  font-size: 0.875rem;
+  color: var(--text-dim);
+}
+.jump-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  margin: 0;
+  color: var(--text);
+}
+.jump-stage {
+  position: relative;
+}
+.jump-canvas {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 2 / 1;
+  touch-action: none;
+  /* A translucent tint of the page base, with blur, so the theme's glow and backdrop show through faintly.
+     The canvas itself is cleared each frame, so only the ghost, ground and obstacles are opaque. */
+  background: color-mix(in srgb, var(--bg-base) 70%, transparent);
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  box-shadow: 0 0 0 2px var(--accent);
+  border-radius: calc(var(--radius) / 2);
+}
+.jump-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pad);
+  margin: 0;
+  padding: var(--pad);
+  text-align: center;
+  color: var(--text);
+  pointer-events: none;
+}
+.jump-message .glass-button {
+  pointer-events: auto;
+}
+.jump-message p {
+  margin: 0;
+}
+.jump-over {
+  font-size: 1.5rem;
+}
+.jump-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pad);
+}
+.jump-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* From 900 px the panel grows: 90 percent of the viewport width up to 760 px, and the canvas fills it at the 2:1
+   world ratio. The canvas width is also capped by the viewport height, so panel and buttons fit with no page
+   scroll: width <= (viewport height - panel chrome) * 2. --jump-chrome is the height of everything in the
+   panel except the canvas (heading, score, buttons, gaps, padding, rim: 179 px measured) plus the backdrop's
+   own padding above and below (32 px) and a little room. */
+@media (min-width: 900px) {
+  .jump-panel {
+    --jump-chrome: 216px;
+    width: min(90vw, 760px);
+  }
+  .jump-canvas {
+    width: min(100%, calc((100vh - var(--jump-chrome)) * 2));
+    margin-inline: auto;
+  }
+}
+/* 360 px phones: tighter spacing so the canvas, score, Close and fast-forward buttons fit without scrolling sideways. */
+@media (max-width: 400px) {
+  .jump-backdrop {
+    padding: var(--switch-gap);
+  }
+  .jump-panel {
+    margin-top: 0;
+    padding: var(--switch-gap);
+    gap: var(--switch-gap);
+  }
+  .jump-actions {
+    gap: var(--switch-gap);
+  }
+}
 /* Motion: only for visitors who have not asked for less. Without it nothing moves. This block stays last in the file. */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes ghost-float {
@@ -686,5 +845,20 @@ input[type='checkbox']:checked {
   }
   .saved-note {
     transition: opacity 300ms ease;
+  }
+  @keyframes jump-shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    25% {
+      transform: translateX(-4px);
+    }
+    75% {
+      transform: translateX(4px);
+    }
+  }
+  .jump-canvas[data-over='true'] {
+    animation: jump-shake 300ms ease-in-out 1;
   }
 }

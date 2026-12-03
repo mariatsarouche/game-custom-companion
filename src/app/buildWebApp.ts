@@ -16,6 +16,7 @@ import type { Snapshot } from '../core/types';
 import type { Platform } from '../ports/Platform';
 import type { Scheduler } from '../ports/Scheduler';
 import type { AppProps } from '../ui/App';
+import { createBestStore } from '../ui/game/bestScore';
 import { createLogStore } from '../ui/logStore';
 import { createShell } from '../ui/shell';
 import { createToastStore } from '../ui/toasts';
@@ -134,6 +135,8 @@ export async function buildWebApp(deps: BuildWebAppDeps): Promise<WebApp> {
     characters: loaded.characters,
     modifiers: loaded.modifiers,
     rawSvg: packs.rawSvg,
+    gameBest: createBestStore(store),
+    gameRng: new SeededRng(realNow()),
     unlockAudio: () => {
       sound.unlock();
     },

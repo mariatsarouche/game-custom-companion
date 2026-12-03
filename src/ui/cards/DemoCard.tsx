@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { Ref } from 'react';
 import type { OutgoingEvent, Snapshot } from '../../core/types';
 import type { DemoControls } from '../../ports/Platform';
 import type { Scheduler } from '../../ports/Scheduler';
@@ -15,6 +16,10 @@ export interface DemoCardProps {
   demo: DemoControls;
   log: LogStore;
   scheduler: Scheduler;
+  /** Opens the Ghost jump game. */
+  onPlay: () => void;
+  /** Gives the app the "Play a game" button, so focus can return to it when the game closes. */
+  playRef: Ref<HTMLButtonElement>;
 }
 
 function formatLogEntry(event: OutgoingEvent): string {
@@ -33,7 +38,7 @@ function formatLogEntry(event: OutgoingEvent): string {
 }
 
 /** The demo controls, open by default (the web page only). This card shows the raw engine tier; every other card shows the presentation tier. */
-export function DemoCard({ snapshot, shell, demo, log, scheduler }: DemoCardProps) {
+export function DemoCard({ snapshot, shell, demo, log, scheduler, onPlay, playRef }: DemoCardProps) {
   const [entries, setEntries] = useState<OutgoingEvent[]>(() => log.list());
   useEffect(() => {
     const unsubscribe = log.subscribe(() => setEntries(log.list()));
@@ -91,8 +96,11 @@ export function DemoCard({ snapshot, shell, demo, log, scheduler }: DemoCardProp
             Step {progress.n} of {progress.total}
           </span>
         )}
+        <button type="button" className="glass-button" ref={playRef} disabled={gameId === null} onClick={onPlay}>
+          Play a game
+        </button>
       </div>
-      {gameId === null && <p className="hint">Add a game named Demo game to run the demo.</p>}
+      {gameId === null && <p className="hint">Add a game named Demo game to run the demo or play.</p>}
       {ran && !running && <p className="hint">Press Reset demo before running again.</p>}
       <div className="field-row">
         {FAST_FORWARD_STEPS.map((step) => (
