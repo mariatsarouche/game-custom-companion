@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from '../theme/contrast';
-import { bundledPumpkinSprite, ghostSprite, PALETTE_FALLBACK, pumpkinSprite, readPalette, svgDataUrl } from './sprites';
+import { bundledPumpkin, bundledPumpkinSprite, ghostSprite, PALETTE_FALLBACK, pngSize, pumpkinPicture, pumpkinSprite, readPalette, svgDataUrl } from './sprites';
 import type { Palette } from './sprites';
 
 const ghostFiles = import.meta.glob<string>('../ghost/ghost.svg', { query: '?raw', import: 'default', eager: true });
@@ -167,5 +167,54 @@ describe('colours', () => {
       expect(contrastRatio(accent, PALETTE_FALLBACK.sky), accent).toBeGreaterThanOrEqual(3);
     }
     expect(contrastRatio(PALETTE_FALLBACK.text, PALETTE_FALLBACK.sky)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('pumpkin picture (PNG preferred, SVG next, circle last)', () => {
+  // A 242 x 224 PNG header as a data URL (signature, IHDR length and type, width, height): all pngSize reads.
+  function pngUrl(width: number, height: number): string {
+    const bytes = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52];
+    for (const n of [width, height]) bytes.push((n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255);
+    return `data:image/png;base64,${btoa(String.fromCharCode(...bytes))}`;
+  }
+
+  it('pngSize reads the size from the header and rejects what is not a PNG data URL', () => {
+    expect(pngSize(pngUrl(242, 224))).toEqual({ width: 242, height: 224 });
+    expect(pngSize('data:image/png;base64,AAAA')).toBeNull();
+    expect(pngSize('/assets/pumpkin.png')).toBeNull();
+    expect(pngSize('data:image/svg+xml;base64,AAAA')).toBeNull();
+    expect(pngSize(pngUrl(0, 5))).toBeNull();
+  });
+
+  it('the PNG is used when present, with its own aspect ratio', () => {
+    const picture = pumpkinPicture({ './pumpkin.png': pngUrl(242, 224) }, {});
+    expect(picture).not.toBeNull();
+    expect(picture?.url.startsWith('data:image/png;base64,')).toBe(true);
+    expect(picture?.aspect).toBeCloseTo(242 / 224, 10);
+  });
+
+  it('the PNG wins when both files exist', () => {
+    const picture = pumpkinPicture({ './pumpkin.png': pngUrl(100, 50) }, { './pumpkin.svg': VALID_SVG });
+    expect(picture?.url.startsWith('data:image/png')).toBe(true);
+    expect(picture?.aspect).toBe(2);
+  });
+
+  it('the SVG is used when there is no PNG, and its aspect comes from its viewBox', () => {
+    const picture = pumpkinPicture({}, { './pumpkin.svg': VALID_SVG });
+    expect(picture?.url.startsWith('data:image/svg+xml')).toBe(true);
+    expect(picture?.aspect).toBe(0.5);
+  });
+
+  it('an unusable PNG falls back to the SVG, and no file at all gives null (the circle)', () => {
+    expect(pumpkinPicture({ './pumpkin.png': 'data:image/png;base64,AAAA' }, { './pumpkin.svg': VALID_SVG })?.url.startsWith('data:image/svg+xml')).toBe(true);
+    expect(pumpkinPicture({}, {})).toBeNull();
+    expect(pumpkinPicture({ './pumpkin.png': 'nonsense' }, {})).toBeNull();
+  });
+
+  it('the bundled picture is the real pumpkin.png: a data URL, 242 x 224', () => {
+    const picture = bundledPumpkin();
+    expect(picture, 'src/ui/game/pumpkin.png is found by the glob').not.toBeNull();
+    expect(picture?.url.startsWith('data:image/png;base64,')).toBe(true);
+    expect(picture?.aspect).toBeCloseTo(242 / 224, 10);
   });
 });

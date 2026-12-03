@@ -854,6 +854,12 @@ input[type='checkbox']:checked {
   font-size: 0.875rem;
   color: var(--text-dim);
 }
+/* Touch-only devices have no Esc key: the hint goes. Close stays visible everywhere. */
+@media (hover: none) and (pointer: coarse) {
+  .jump-hint {
+    display: none;
+  }
+}
 .jump-stats {
   display: flex;
   flex-wrap: wrap;
@@ -931,16 +937,11 @@ input[type='checkbox']:checked {
     margin-inline: auto;
   }
 }
-/* From 1100 px the toast column ("Whispers") is fixed at the right, so the overlay reserves it: the backdrop keeps
-   --toast-space plus a pad free on the right, and the panel is capped to the space left (100% of the backdrop's
-   content box), so it never crosses the column even with the 960 px maximum. Toasts (z-index 10) stay above it. */
-@media (min-width: 1100px) {
-  .jump-backdrop {
-    padding-right: calc(var(--toast-space) + var(--pad));
-  }
-  .jump-panel {
-    width: min(90vw, 960px, 100%);
-  }
+/* The panel is centred on the page at every width. The "Whispers" heading and its empty line are hidden while the game
+   is open (data-game-open, set by ToastHost), so nothing sits beside the panel; the toasts themselves stay (z-index 10,
+   above the overlay at 5). */
+.toast-column[data-game-open] {
+  display: none;
 }
 /* 360 px phones: tighter spacing so the canvas, score, Close and fast-forward buttons fit without scrolling sideways. */
 @media (max-width: 400px) {

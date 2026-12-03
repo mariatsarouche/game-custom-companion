@@ -1088,7 +1088,7 @@ describe('card rim width, tiles and motion for the costume change', () => {
     expect(ghostSource).toContain('className="ghost-swirl"');
     expect(appSource).toContain('useCostumeSwap(scheduler, activeCharacter?.id ?? null, accessorySvg)');
     expect(appSource).toContain('<RoomCard tier={theme.tier} accessorySvg={roomGhost.accessory} />');
-    expect(appSource, 'toasts get the new hat at once').toContain('accessorySvg={accessorySvg} />');
+    expect(appSource, 'toasts get the new hat at once').toContain('accessorySvg={accessorySvg} gameOpen={demo !== undefined && playing} />');
     expect(appSource).toContain('<SwirlContext.Provider value={roomGhost.phase}>');
   });
 });
@@ -1112,29 +1112,31 @@ describe('review fixes', () => {
     expect(declared(info, 'min-width')).toBe('0');
   });
 
-  it('2: from 1100 px the Ghost jump backdrop reserves the toast column and the panel is capped to the space left', () => {
+  it('2: the Ghost jump panel is centred on the page at every width, and the Whispers heading is hidden while it is open', () => {
     const css = glassCss();
-    const backdrop = rule(css, '.jump-backdrop', MIN_1100);
-    expect(declared(backdrop, 'padding-right')).toBe('calc(var(--toast-space) + var(--pad))');
-    const panel = rule(css, '.jump-panel', MIN_1100);
-    // 100% is the backdrop's content box, which is what is left of the viewport after the reserved column.
-    expect(declared(panel, 'width')).toBe('min(90vw, 960px, 100%)');
-    expect(rule(stripMotionBlock(css), '.jump-backdrop', MIN_1100).length, 'the rule is not below 1100 px').toBeGreaterThan(0);
-    // The panel rule must come after the 900 px block, or its width would be overridden.
-    expect(css.lastIndexOf('width: min(90vw, 960px, 100%)')).toBeGreaterThan(css.indexOf('width: min(90vw, 960px);'));
-    // The height cap stays, and the toasts stay above the overlay.
-    expect(declared(rule(css, '.jump-canvas', '@media\\s*\\(min-width:\\s*900px\\)\\s*\\{'), 'width')).toBe('min(100%, calc((100vh - var(--jump-chrome)) * 2))');
+    // Nothing reserves the toast column any more: no padding-right on the backdrop at any width, and one width rule for the panel.
+    expect(css, 'no padding-right on the backdrop').not.toMatch(/\.jump-backdrop\s*\{[^}]*padding-right/);
+    expect(rule(css, '.jump-backdrop', MIN_1100), 'no 1100 px rule for the backdrop').toBe('');
+    expect(rule(css, '.jump-panel', MIN_1100), 'no 1100 px rule for the panel').toBe('');
+    expect(declared(rule(css, '.jump-panel', '@media\\s*\\(min-width:\\s*900px\\)\\s*\\{'), 'width')).toBe('min(90vw, 960px)');
+    expect(declared(rule(css, '.jump-backdrop'), 'place-items'), 'centred in the backdrop').toMatch(/center/);
+    expect(declared(rule(css, '.jump-backdrop'), 'padding'), 'the same padding on both sides').toBe('var(--pad)');
+    // While the game is open the heading and the empty line go; the toasts do not, and they stay above the overlay.
+    expect(declared(rule(css, '.toast-column[data-game-open]'), 'display')).toBe('none');
+    expect(rule(css, '.toast-host[data-game-open]')).toBe('');
     expect(Number(declared(rule(css, '.toast-host'), 'z-index'))).toBeGreaterThan(Number(declared(rule(css, '.jump-backdrop'), 'z-index')));
-    // Numbers: the panel's right edge is left of the toast column's left edge at 1100 to 1920 px.
-    const toastSpace = 360;
+    const toastHostSource = Object.values(import.meta.glob<string>('../ui/ToastHost.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+    expect(toastHostSource).toContain("<aside className=\"toast-column\" aria-label=\"Whispers\" data-game-open={gameOpen === true ? '' : undefined}>");
+    expect(toastHostSource, 'the attribute is on the heading column only').not.toMatch(/className="toast-host"[^>]*data-game-open/);
+    expect(appSource).toContain('gameOpen={demo !== undefined && playing}');
+    // The height cap stays.
+    expect(declared(rule(css, '.jump-canvas', '@media\\s*\\(min-width:\\s*900px\\)\\s*\\{'), 'width')).toBe('min(100%, calc((100vh - var(--jump-chrome)) * 2))');
+    // Numbers: with the same padding on both sides the panel's centre is the page's centre, from 900 to 1920 px.
     const pad = 16;
-    const gap = 24;
-    const columnWidth = 340;
-    for (const vw of [1100, 1200, 1280, 1366, 1440, 1920]) {
-      const content = vw - pad - (toastSpace + pad);
-      const panelWidth = Math.min(0.9 * vw, 960, content);
-      const panelRight = pad + (content - panelWidth) / 2 + panelWidth;
-      expect(panelRight, `${vw} px`).toBeLessThanOrEqual(vw - gap - columnWidth);
+    for (const vw of [900, 1100, 1200, 1280, 1366, 1440, 1920]) {
+      const panelWidth = Math.min(0.9 * vw, 960);
+      const left = pad + (vw - 2 * pad - panelWidth) / 2;
+      expect(left + panelWidth / 2, `${vw} px: centre`).toBe(vw / 2);
     }
   });
 
@@ -1185,16 +1187,46 @@ describe('review fixes', () => {
     expect(librarySource).toMatch(/function restoreFromPrompt[^]*?restoreRemoved\(/);
   });
 
-  it('10: the game dialog opens with focus on the canvas, not the panel, so there is no ring around the whole panel', () => {
+  it('10: nothing in the game panel takes focus by script (no ring on open, on Play again or on a new round)', () => {
     expect(controllerSource).toContain('(options.panel.focusInitial ?? options.panel.focusPanel)();');
-    expect(overlaySource).toContain('focusInitial: () => (canvasRef.current ?? panel).focus(),');
-    expect(overlaySource).toMatch(/aria-label="Ghost jump game"\s*tabIndex=\{-1\}/);
-    expect(overlaySource, 'a new round focuses the canvas too').toContain('if (round > 0) canvas.focus();');
-    expect(overlaySource).not.toContain('if (round > 0) panel.focus();');
-    // The ring is the normal one: 2px, no override on the panel or the canvas.
+    expect(overlaySource).toContain('focusInitial: releaseFocus,');
+    expect(overlaySource, 'the canvas is not focusable').not.toMatch(/aria-label="Ghost jump game"\s*tabIndex/);
+    expect(overlaySource, 'no focus call on the canvas').not.toMatch(/canvas\.focus\(|canvasRef\.current[^;]*\.focus\(/);
+    expect(overlaySource, 'no focus call on the panel on a new round').not.toContain('panel.focus();\n    const loop');
+    expect(overlaySource).not.toMatch(/if \(round > 0\) (?:canvas|panel)\.focus\(\)/);
+    // The ring is the normal one, and no rule hides it on the game parts.
     const css = glassCss();
     expect(declared(rule(css, ':focus-visible'), 'outline')).toBe('2px solid var(--text)');
     expect(css).not.toMatch(/\.jump-(?:panel|canvas)[^{]*:focus[^{]*\{/);
+  });
+
+  it('D: the "Esc to close" hint is hidden on touch-only devices and kept on every device with a mouse or a keyboard; Close is never hidden', () => {
+    const css = glassCss();
+    const touch = '@media\\s*\\(hover:\\s*none\\)\\s*and\\s*\\(pointer:\\s*coarse\\)\\s*\\{';
+    expect(declared(rule(css, '.jump-hint', touch), 'display')).toBe('none');
+    const withoutTouch = css.replace(/@media\s*\(hover:\s*none\)\s*and\s*\(pointer:\s*coarse\)\s*\{[^{}]*\{[^{}]*\}\s*\}/, '');
+    expect(declared(rule(withoutTouch, '.jump-hint'), 'display'), 'outside the touch query the hint is not hidden').toBeNull();
+    expect(rule(stripMotionBlock(css), '.jump-hint', touch).length).toBeGreaterThan(0);
+    // Only the hint is in that query: nothing there touches the buttons.
+    const body = blockBody(css, new RegExp(touch)) ?? '';
+    expect(body).not.toMatch(/glass-button|jump-actions/);
+    expect(css).not.toMatch(/\.jump-actions[^{]*\{[^}]*display:\s*none/);
+    expect(overlaySource, 'the hint is still rendered (CSS hides it)').toContain('<span className="jump-hint">Esc to close</span>');
+    expect(overlaySource, 'Close is rendered').toContain('Close\n          </button>');
+  });
+
+  it('B: the white box behind the ghost on a restart was the ghost drawn as a light rectangle while its picture decoded again; the pictures are kept and the first frame is drawn with them', () => {
+    // The rectangle is what draw does with no ghost picture, and it is --text (the colour of the ghost body).
+    expect(Object.values(import.meta.glob<string>('../ui/game/draw.ts', { query: '?raw', import: 'default', eager: true }))[0] ?? '').toContain('ctx.fillStyle = palette.text;\n    ctx.fillRect(g.x, top, g.width, g.height);');
+    // So the pictures are decoded once for the whole panel, not once per round.
+    expect(overlaySource).toContain('const assetsRef = useRef<{ assets: Assets; ready: Promise<void> } | null>(null);');
+    expect(overlaySource).toMatch(/if \(assetsRef\.current === null\) \{[^]*?assetsRef\.current = \{ assets: decoded, ready \};/);
+    expect((overlaySource.match(/loadSvgImage\(/g) ?? []).length, 'the ghost is decoded in one place').toBe(1);
+    expect(overlaySource, 'the kept pictures are never thrown away between rounds').not.toMatch(/assetsRef\.current = null/);
+    // A round starts its loop only when the pictures are ready, after drawing its first frame, and a resize does not draw before that.
+    expect(overlaySource).toMatch(/void ready\.then\(\(\) => \{\s*if \(cancelled\) return;\s*started = true;\s*draw\(ctx, game\.state, assets, palette, scale\);\s*loop\.start\(\);/);
+    expect(overlaySource).toContain('if (started) draw(ctx, game.state, assets, palette, scale);');
+    expect(overlaySource, 'no loop start before the pictures are ready').not.toMatch(/\n {4}loop\.start\(\);/);
   });
 });
 

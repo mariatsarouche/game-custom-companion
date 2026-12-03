@@ -42,15 +42,20 @@ export function focusTarget(element: HTMLElement | null): FocusTarget | null {
   return element === null ? null : { focus: () => element.focus() };
 }
 
-/** Decodes SVG text into an image through a data URL (no network). Resolves to null when it cannot be decoded. */
-export function loadSvgImage(svg: string | null): Promise<HTMLImageElement | null> {
-  if (svg === null) return Promise.resolve(null);
+/** Decodes an image from a data URL (no network). Resolves to null when it cannot be decoded. */
+export function loadImage(url: string | null): Promise<HTMLImageElement | null> {
+  if (url === null) return Promise.resolve(null);
   return new Promise((resolve) => {
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => resolve(null);
-    image.src = svgDataUrl(svg);
+    image.src = url;
   });
+}
+
+/** Decodes SVG text into an image through a data URL (no network). Resolves to null when it cannot be decoded. */
+export function loadSvgImage(svg: string | null): Promise<HTMLImageElement | null> {
+  return loadImage(svg === null ? null : svgDataUrl(svg));
 }
 
 /** The page going away for good (not just hidden). */

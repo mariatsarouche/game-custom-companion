@@ -4,6 +4,7 @@ import {
   airTime,
   createGame,
   DEFAULT_CONFIG,
+  fitAspect,
   hits,
   jump,
   jumpDistance,
@@ -360,5 +361,41 @@ describe('purity', () => {
     }
     const imports = [...code.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]);
     expect(imports).toEqual(['../../core/rng']);
+  });
+});
+
+describe('obstacle picture shape (aspect)', () => {
+  const PUMPKIN = 242 / 224;
+
+  it('fitAspect keeps the box for aspect 1 and fits the picture inside the box otherwise', () => {
+    expect(fitAspect({ width: 26, height: 26 }, 1)).toEqual({ width: 26, height: 26 });
+    const wide = fitAspect({ width: 26, height: 26 }, PUMPKIN);
+    expect(wide.width).toBe(26);
+    expect(wide.width / wide.height).toBeCloseTo(PUMPKIN, 10);
+    const tall = fitAspect({ width: 26, height: 26 }, 0.5);
+    expect(tall).toEqual({ width: 13, height: 26 });
+    expect(fitAspect({ width: 26, height: 26 }, Number.NaN)).toEqual({ width: 26, height: 26 });
+    expect(fitAspect({ width: 26, height: 26 }, 0)).toEqual({ width: 26, height: 26 });
+  });
+
+  it('spawned obstacles have the picture visible size, so the hitbox (80 percent of it) follows the picture', () => {
+    const config: GameConfig = { ...DEFAULT_CONFIG, obstacleAspect: PUMPKIN };
+    let s = started(config);
+    const r = rng();
+    for (let i = 0; i < 400 && s.obstacles.length === 0; i += 1) s = step(s, 16, r, config);
+    const o = s.obstacles[0];
+    expect(o, 'an obstacle spawned').toBeDefined();
+    if (o === undefined) return;
+    expect(o.width / o.height).toBeCloseTo(PUMPKIN, 10);
+    // The hitbox is 80 percent of the visible size: a ghost just inside the visible edge but outside the 80 percent box does not hit.
+    const inset = (1 - config.hitboxFactor) / 2;
+    const edge: typeof o = { ...o, x: config.ghost.x + config.ghost.width * (1 - inset) - o.width * inset - 0.01 };
+    expect(hits(0, edge, config)).toBe(true);
+    expect(hits(0, { ...edge, x: edge.x + 0.05 }, config)).toBe(false);
+  });
+
+  it('the default config is the circle: aspect 1, and the sizes are unchanged', () => {
+    expect(DEFAULT_CONFIG.obstacleAspect).toBe(1);
+    expect(DEFAULT_CONFIG.obstacleSizes.map((o) => `${o.width}x${o.height}`)).toEqual(['22x22', '26x26', '30x30']);
   });
 });

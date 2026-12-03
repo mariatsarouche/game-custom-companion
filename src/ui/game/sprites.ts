@@ -96,6 +96,58 @@ export function bundledPumpkinSprite(): string | null {
   return pumpkinSprite(files);
 }
 
+/** The obstacle picture ready to decode: a data URL and its width over height. */
+export interface PumpkinPicture {
+  url: string;
+  aspect: number;
+}
+
+const PNG_DATA_URL = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/;
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+/** The pixel size of a PNG data URL, read from its header (no decoding, no network). Null when it is not a PNG data URL. */
+export function pngSize(dataUrl: string): { width: number; height: number } | null {
+  const match = PNG_DATA_URL.exec(dataUrl);
+  if (match === null) return null;
+  let bytes: string;
+  try {
+    bytes = atob((match[1] ?? '').slice(0, 32));
+  } catch {
+    return null;
+  }
+  if (bytes.length < 24 || PNG_SIGNATURE.some((byte, i) => bytes.charCodeAt(i) !== byte)) return null;
+  const read = (at: number): number => ((bytes.charCodeAt(at) << 24) | (bytes.charCodeAt(at + 1) << 16) | (bytes.charCodeAt(at + 2) << 8) | bytes.charCodeAt(at + 3)) >>> 0;
+  const width = read(16);
+  const height = read(20);
+  return width > 0 && height > 0 ? { width, height } : null;
+}
+
+/**
+ * The obstacle picture. A PNG (data URLs from the glob) is preferred over an SVG when both exist; the SVG
+ * goes through the same checks as before. Null when neither is usable, and the obstacles are plain circles.
+ */
+export function pumpkinPicture(png: Readonly<Record<string, string>>, svg: Readonly<Record<string, string>>): PumpkinPicture | null {
+  for (const url of Object.values(png)) {
+    const size = pngSize(url);
+    if (size !== null) return { url, aspect: size.width / size.height };
+  }
+  const text = pumpkinSprite(svg);
+  if (text === null) return null;
+  const width = Number(/\swidth="([\d.]+)"/.exec(ROOT_OPEN.exec(text)?.[0] ?? '')?.[1]);
+  const height = Number(/\sheight="([\d.]+)"/.exec(ROOT_OPEN.exec(text)?.[0] ?? '')?.[1]);
+  return { url: svgDataUrl(text), aspect: width > 0 && height > 0 ? width / height : 1 };
+}
+
+/**
+ * The user's own obstacle picture: src/ui/game/pumpkin.png (preferred) or pumpkin.svg. Each glob is empty when its
+ * file is absent, so the build passes either way. The PNG is inlined as a data URL so no request is made.
+ */
+export function bundledPumpkin(): PumpkinPicture | null {
+  const png = import.meta.glob<string>('./pumpkin.png', { query: '?inline', import: 'default', eager: true });
+  const svg = import.meta.glob<string>('./pumpkin.svg', { query: '?raw', import: 'default', eager: true });
+  return pumpkinPicture(png, svg);
+}
+
 /** An SVG text as a data URL for an image. A data URL makes no network request. */
 export function svgDataUrl(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;

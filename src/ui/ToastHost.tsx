@@ -13,11 +13,13 @@ export interface ToastHostProps {
   /** The pack accent for a tier. Toasts carry the presentation tier already, so it is looked up as given. */
   lookFor: (tier: Tier) => string;
   accessorySvg?: string;
+  /** True while the Ghost jump overlay is open: the heading and the empty line are hidden, the toasts stay. */
+  gameOpen?: boolean;
 }
 
 type ToastStyle = CSSProperties & Record<'--toast-accent', string>;
 
-export function ToastHost({ shell, store, lookFor, accessorySvg }: ToastHostProps) {
+export function ToastHost({ shell, store, lookFor, accessorySvg, gameOpen }: ToastHostProps) {
   const [toasts, setToasts] = useState<Toast[]>(() => store.list());
   useEffect(() => {
     const unsubscribe = store.subscribe(() => {
@@ -30,7 +32,7 @@ export function ToastHost({ shell, store, lookFor, accessorySvg }: ToastHostProp
   return (
     <>
       {/* The heading and the empty line are outside the live region (it stays on the toast host). CSS shows them from 900 px. */}
-      <aside className="toast-column" aria-label="Whispers">
+      <aside className="toast-column" aria-label="Whispers" data-game-open={gameOpen === true ? '' : undefined}>
         <h2 className="toast-column-title">Whispers</h2>
         {toasts.length === 0 && <p className="toast-column-empty">Your ghost will whisper here when it's time for a break.</p>}
       </aside>

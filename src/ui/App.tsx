@@ -174,7 +174,7 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
             )}
           </div>
         </div>
-        <ToastHost shell={shell} store={toasts} lookFor={theme.lookFor} accessorySvg={accessorySvg} />
+        <ToastHost shell={shell} store={toasts} lookFor={theme.lookFor} accessorySvg={accessorySvg} gameOpen={demo !== undefined && playing} />
         {demo !== undefined && playing && (
           <Suspense fallback={null}>
             <GameOverlay shell={shell} rng={gameRng ?? platform.rng} best={gameBest} returnTo={() => playRef.current} onClose={() => hostRef.current?.close()} />

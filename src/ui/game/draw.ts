@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG } from './jumpGame';
+import { DEFAULT_CONFIG, fitAspect } from './jumpGame';
 import type { GameConfig, GameState } from './jumpGame';
 import type { Palette } from './sprites';
 
@@ -22,6 +22,8 @@ export interface Assets {
   ghost: CanvasImageSource | null;
   /** Decoded obstacle picture (the user's pumpkin.svg), or null for a plain circle in the accent. */
   obstacle: CanvasImageSource | null;
+  /** Width over height of the obstacle picture. The picture keeps this shape inside the obstacle box. Without it the box is filled. */
+  obstacleAspect?: number;
 }
 
 const GROUND_LINE_HEIGHT = 2;
@@ -69,7 +71,9 @@ export function draw(ctx: Ctx2D, state: GameState, assets: Assets, palette: Pale
   ctx.fillRect(0, config.groundY, config.worldWidth, GROUND_LINE_HEIGHT);
   for (const o of state.obstacles) {
     if (assets.obstacle !== null) {
-      ctx.drawImage(assets.obstacle, o.x, config.groundY - o.height, o.width, o.height);
+      const shown = assets.obstacleAspect === undefined ? o : fitAspect(o, assets.obstacleAspect);
+      // Centred in the box and standing on the ground.
+      ctx.drawImage(assets.obstacle, o.x + (o.width - shown.width) / 2, config.groundY - shown.height, shown.width, shown.height);
     } else {
       ctx.fillStyle = palette.accent;
       ctx.beginPath();

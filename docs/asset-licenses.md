@@ -36,6 +36,11 @@ No third-party trademarks, no copyrighted music, no Kiro artwork.
 | docs/art/xmas-hat-accessory.svg | Own drawing (Christmas hat only, editable copy), hand-drawn in Inkscape | Maria Tsarouchi | original, MIT with the repo | Inkscape comment and xml:space attribute removed | 2026-11-30 |
 | src/packs/character/xmas/accessory.svg | Copy of docs/art/xmas-hat-accessory.svg (own Christmas hat) | Maria Tsarouchi | original, MIT with the repo | none; for the Xmas pack | 2026-12-02 |
 
+## Ghost jump obstacle
+| File | Origin | Author | Licence | Changes | Date |
+|---|---|---|---|---|---|
+| src/ui/game/pumpkin.png | "Pumpkin", https://opengameart.org/content/pumpkin | codeinfernogames (Code Inferno Games, codeinferno.com) | CC0 1.0 | exported at 256 px wide, transparent edges trimmed | 2026-12-03 |
+
 ## Lines (notification text)
 | Pool | Origin | Written by | Review | Date |
 |---|---|---|---|---|

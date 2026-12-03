@@ -242,3 +242,31 @@ describe('draw wind streaks', () => {
   });
 });
 
+
+describe('the obstacle picture keeps its shape', () => {
+  it('a wide picture is scaled to the box width and stands on the ground; a tall one to the box height, centred', () => {
+    const box = { x: 200, width: 30, height: 30 };
+    const wide = recorder();
+    draw(wide.ctx, stateWith({ obstacles: [box] }), { ghost: null, obstacle: IMAGE, obstacleAspect: 2 }, PALETTE, 1);
+    expect(wide.calls).toContain('drawImage(obstacle,200,143,30,15)');
+    const tall = recorder();
+    draw(tall.ctx, stateWith({ obstacles: [box] }), { ghost: null, obstacle: IMAGE, obstacleAspect: 0.5 }, PALETTE, 1);
+    expect(tall.calls).toContain('drawImage(obstacle,207.5,128,15,30)');
+  });
+
+  it('the real pumpkin (242 x 224) in a square box is drawn at its own ratio, never stretched', () => {
+    const { ctx, calls } = recorder();
+    draw(ctx, stateWith({ obstacles: [{ x: 100, width: 26, height: 26 }] }), { ghost: null, obstacle: IMAGE, obstacleAspect: 242 / 224 }, PALETTE, 1);
+    const [, x, y, w, h] = /^drawImage\(obstacle,([\d.]+),([\d.]+),([\d.]+),([\d.]+)\)$/.exec(calls.find((c) => c.startsWith('drawImage(obstacle')) ?? '') ?? [];
+    expect(Number(w) / Number(h)).toBeCloseTo(242 / 224, 6);
+    expect(Number(x)).toBeCloseTo(100, 6);
+    expect(Number(y) + Number(h)).toBeCloseTo(158, 6);
+  });
+
+  it('with no picture the circle is still the fallback', () => {
+    const { ctx, calls } = recorder();
+    draw(ctx, stateWith({ obstacles: [{ x: 100, width: 26, height: 26 }] }), { ghost: null, obstacle: null, obstacleAspect: 242 / 224 }, PALETTE, 1);
+    expect(calls.some((c) => c.startsWith('arc'))).toBe(true);
+    expect(calls.some((c) => c.startsWith('drawImage(obstacle'))).toBe(false);
+  });
+});

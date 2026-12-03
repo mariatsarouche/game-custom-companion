@@ -98,8 +98,9 @@ describe('Play a game wiring in the source', () => {
     expect(app).toContain("lazy(() => import('./game/GameOverlay')");
   });
 
-  it('GameOverlay gives the round its own streak rng, so the wind is not silently dropped', () => {
-    expect(overlay).toContain('step(game.state, dtMs, game.rng, DEFAULT_CONFIG, game.streakRng)');
+  it('GameOverlay gives the round its own streak rng, so the wind is not silently dropped (the config is the default one plus the shape of the obstacle picture)', () => {
+    expect(overlay).toContain('const config = { ...DEFAULT_CONFIG, obstacleAspect: pumpkin?.aspect ?? 1 };');
+    expect(overlay).toContain('step(game.state, dtMs, game.rng, config, game.streakRng)');
   });
 
   it('GameOverlay never touches the session: a game over cannot start or stop it', () => {

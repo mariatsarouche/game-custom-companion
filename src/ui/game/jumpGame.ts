@@ -29,6 +29,11 @@ export interface GameConfig {
   /** Multiplier on speedUpPerSecond under reduced motion. */
   reducedSpeedFactor: number;
   obstacleSizes: readonly ObstacleSize[];
+  /**
+   * Width over height of the obstacle picture (1 for the plain circle). Each size is the box the picture is
+   * fitted into, keeping its shape, so the obstacle is the visible size and the hitbox follows it.
+   */
+  obstacleAspect: number;
   /** Distance run before the first obstacle enters. */
   firstSpawnDistance: number;
   /** Spacing between obstacles is at least jumpDistance * gapMarginFactor + the obstacle width. */
@@ -71,6 +76,7 @@ export const DEFAULT_CONFIG: GameConfig = {
     { width: 26, height: 26 },
     { width: 30, height: 30 },
   ],
+  obstacleAspect: 1,
   firstSpawnDistance: 240,
   gapMarginFactor: 1.15,
   gapRandomExtra: 90,
@@ -189,6 +195,13 @@ export function hits(ghostY: number, obstacle: Obstacle, config: GameConfig = DE
   return gRight > oLeft && oRight > gLeft && gTop > oBottom && oTop > gBottom;
 }
 
+/** The picture's visible size inside a size box: as large as fits with the picture's shape kept. Aspect 1 keeps the box. */
+export function fitAspect(size: ObstacleSize, aspect: number): ObstacleSize {
+  if (aspect === 1 || !Number.isFinite(aspect) || aspect <= 0) return size;
+  if (aspect >= size.width / size.height) return { width: size.width, height: size.width / aspect };
+  return { width: size.height * aspect, height: size.height };
+}
+
 function spawnStreak(rng: Rng, config: GameConfig): Streak {
   const x = config.worldWidth + rng.next() * config.streakSpawnSpread;
   const y = config.streakMinY + rng.next() * (config.groundY - config.streakMinY - 20);
@@ -226,7 +239,8 @@ export function step(state: GameState, dtMs: number, rng: Rng, config: GameConfi
   let nextSpawnAt = state.nextSpawnAt;
   if (distance >= nextSpawnAt && config.obstacleSizes.length > 0) {
     const index = Math.min(config.obstacleSizes.length - 1, Math.floor(rng.next() * config.obstacleSizes.length));
-    const size = config.obstacleSizes[index] ?? config.obstacleSizes[0];
+    const box = config.obstacleSizes[index] ?? config.obstacleSizes[0];
+    const size = box === undefined ? undefined : fitAspect(box, config.obstacleAspect);
     if (size !== undefined) {
       obstacles = [...obstacles, { x: config.worldWidth, width: size.width, height: size.height }];
       nextSpawnAt = distance + jumpDistance(speed, config) * config.gapMarginFactor + size.width + rng.next() * config.gapRandomExtra;

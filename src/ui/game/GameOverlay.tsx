@@ -4,7 +4,7 @@ import { FAST_FORWARD_STEPS, motionAllowed } from '../forms';
 import ghostRaw from '../ghost/ghost.svg?raw';
 import type { Shell } from '../shell';
 import type { BestStore } from './bestScore';
-import { browserFrames, browserKeys, browserVisibility, focusTarget, loadSvgImage, panelButtons } from './browserAdapters';
+import { browserFrames, browserKeys, browserVisibility, focusTarget, loadImage, loadSvgImage, panelButtons } from './browserAdapters';
 import { canvasBacking, draw } from './draw';
 import type { Assets } from './draw';
 import { createFrameLoop } from './frameLoop';
@@ -14,7 +14,7 @@ import { createOverlayController } from './overlayController';
 import type { OverlayController } from './overlayController';
 import { startRound } from './round';
 import type { Round } from './round';
-import { bundledPumpkinSprite, ghostSprite, readPalette } from './sprites';
+import { bundledPumpkin, ghostSprite, readPalette } from './sprites';
 
 export interface GameView {
   phase: Phase;
@@ -48,6 +48,12 @@ export function FastForwardButtons({ shell }: { shell: Pick<Shell, 'advance'> })
   );
 }
 
+/** Lets go of whatever has focus (the button that opened the game), without moving focus onto anything else. */
+function releaseFocus(): void {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active !== document.body) active.blur();
+}
+
 const READY_TEXT = 'Press Space, tap or click to start';
 
 /**
@@ -61,6 +67,7 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
   const playAgainRef = useRef<HTMLButtonElement>(null);
   const controllerRef = useRef<OverlayController | null>(null);
   const gameRef = useRef<Round | null>(null);
+  const assetsRef = useRef<{ assets: Assets; ready: Promise<void> } | null>(null);
   const shownRef = useRef<GameView>(initialView ?? { phase: 'ready', score: 0 });
   const onCloseRef = useRef(onClose);
   const returnToRef = useRef(returnTo);
@@ -102,9 +109,10 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
         focusables: () => panelButtons(panel).map((button) => ({ focus: () => button.focus() })),
         focusedIndex: () => panelButtons(panel).indexOf(document.activeElement as HTMLButtonElement),
         focusPanel: () => panel.focus(),
-        // On open the canvas has focus, not the panel: no ring around the whole panel, and Space still jumps
-        // (it would press Close if Close had focus).
-        focusInitial: () => (canvasRef.current ?? panel).focus(),
+        // Nothing in the panel takes focus on open: a script focus can show the focus ring (it counts as keyboard
+        // focus after a key press), and Space must jump, not press a focused button. Keys are read on the document,
+        // and Tab goes to the first button. The button that opened the game is let go, so Space cannot press it.
+        focusInitial: releaseFocus,
       },
       returnTo: () => (disposed ? null : focusTarget(returnToRef.current())),
       onJump: jumpInput,
@@ -144,23 +152,31 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
     };
     fitBitmap();
     const palette = readPalette((name) => getComputedStyle(panel).getPropertyValue(name));
-    const assets: Assets = { ghost: null, obstacle: null };
-    void loadSvgImage(ghostSprite(ghostRaw, palette)).then((image) => {
-      if (!cancelled) assets.ghost = image;
-    });
-    void loadSvgImage(bundledPumpkinSprite()).then((image) => {
-      if (!cancelled) assets.obstacle = image;
-    });
+    // The obstacle picture (pumpkin.png, else pumpkin.svg). Its shape is known before the round starts, so the
+    // obstacles are made the visible size and the hitbox follows it. Without a picture they are circles.
+    const pumpkin = bundledPumpkin();
+    const config = { ...DEFAULT_CONFIG, obstacleAspect: pumpkin?.aspect ?? 1 };
+    // The pictures are decoded once and kept for every round. A round that had to decode them again drew the
+    // ghost as a plain light rectangle for the first frames, which showed as a white box flashing behind it.
+    if (assetsRef.current === null) {
+      const decoded: Assets = { ghost: null, obstacle: null, obstacleAspect: pumpkin?.aspect };
+      const ready = Promise.all([loadSvgImage(ghostSprite(ghostRaw, palette)), loadImage(pumpkin?.url ?? null)]).then(([ghost, obstacle]) => {
+        decoded.ghost = ghost;
+        decoded.obstacle = obstacle;
+      });
+      assetsRef.current = { assets: decoded, ready };
+    }
+    const { assets, ready } = assetsRef.current;
+    let started = false;
     const game = startRound(rng, motionAllowed);
     gameRef.current = game;
     shownRef.current = { phase: 'ready', score: 0 };
     setView(shownRef.current);
-    if (round > 0) canvas.focus();
     const loop = createFrameLoop({
       frames: browserFrames,
       visibility: browserVisibility,
       onFrame(dtMs) {
-        game.state = step(game.state, dtMs, game.rng, DEFAULT_CONFIG, game.streakRng);
+        game.state = step(game.state, dtMs, game.rng, config, game.streakRng);
         draw(ctx, game.state, assets, palette, scale);
         publish(game.state);
         if (game.state.phase === 'over') {
@@ -169,10 +185,17 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
         }
       },
     });
-    loop.start();
+    // The first frame is drawn at once and the loop starts only when the pictures are ready, so no frame
+    // shows a placeholder, and none is left empty between two rounds.
+    void ready.then(() => {
+      if (cancelled) return;
+      started = true;
+      draw(ctx, game.state, assets, palette, scale);
+      loop.start();
+    });
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
       fitBitmap();
-      draw(ctx, game.state, assets, palette, scale);
+      if (started) draw(ctx, game.state, assets, palette, scale);
     });
     observer?.observe(canvas);
     return () => {
@@ -205,7 +228,6 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
             className="jump-canvas"
             role="img"
             aria-label="Ghost jump game"
-            tabIndex={-1}
             data-over={view.phase === 'over' ? 'true' : 'false'}
             onPointerDown={jumpInput}
           />
