@@ -2,11 +2,13 @@ import { validateGoals } from '../core/goals';
 import { addGame } from '../core/library';
 import { resolveActive } from '../core/themes';
 import type { CharacterPack, ModifierPack } from '../core/themes';
-import type { Goals, Session } from '../core/types';
+import type { Goals, OutgoingEvent, Session } from '../core/types';
 import type { Scheduler } from '../ports/Scheduler';
 
 /** How long the "Saved" note stays fully visible after a save, in milliseconds. */
 export const SAVED_NOTE_MS = 2000;
+/** How long the "Removed <name>" note, with its Undo button, stays fully visible, in milliseconds. */
+export const UNDO_NOTE_MS = 5000;
 /** How long it fades out, in milliseconds. It is the same 300 ms as the opacity transition in glass.css. */
 export const SAVED_FADE_MS = 300;
 /** The fade time to use: the full fade when motion is allowed, 0 (clear at once) under reduced motion. */
@@ -77,6 +79,17 @@ export function parseGameForm(input: { name: string; executable: string }): Game
   return { ok: true, game: { name, source: 'manual', executable } };
 }
 
+/** The id of the removed game an add matched (a MATCHES_REMOVED warning), or null (R1.6). */
+export function matchedRemovedId(events: readonly OutgoingEvent[]): string | null {
+  for (const event of events) {
+    if (event.type === 'Warning' && event.code === 'MATCHES_REMOVED' && event.gameId !== undefined) return event.gameId;
+  }
+  return null;
+}
+/** The messages of the INVALID_EVENT warnings: the engine ignored the event (for example a restore of an active game). */
+export function rejectedMessages(events: readonly OutgoingEvent[]): string[] {
+  return events.flatMap((event) => (event.type === 'Warning' && event.code === 'INVALID_EVENT' ? [event.message] : []));
+}
 export type GoalsFormResult = { ok: true; goals: Goals } | { ok: false; errors: string[] };
 
 const GOAL_FIELDS = ['dailyLimitMinutes', 'maxContinuousMinutes', 'breakMinutes'] as const;

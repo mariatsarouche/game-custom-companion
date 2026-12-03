@@ -61,13 +61,14 @@ export type EngineEvent =
   | { type: 'GameAdded'; game: Omit<Game, 'id'> }
   | { type: 'GameRemoved'; gameId: string }
   | { type: 'GameUpdated'; gameId: string; name: string; executable: string } // keeps id, source and sessions
+  | { type: 'GameRestored'; gameId: string; edits?: Partial<Pick<Game, 'name' | 'source' | 'executable' | 'steamAppId'>> } // clears removedAt, keeps the id and sessions
   | { type: 'ActivePacksChanged'; activePackIds: string[] }              // full replace
   | { type: 'NotificationSettingsChanged'; settings: Partial<NotificationSettings> }; // merged
 
 export type OutgoingEvent =
   | { type: 'ReminderIssued'; reminderId: string; tier: Tier; at: Ms }
   | { type: 'TierChanged'; from: Tier; to: Tier; at: Ms }
-  | { type: 'Warning'; code: string; message: string };
+  | { type: 'Warning'; code: string; message: string; gameId?: string }; // gameId: MATCHES_REMOVED names the removed game
 
 export interface Snapshot {
   now: Ms;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeGames, addGame, editGame, removeGame, updateGame } from './library';
+import { activeGames, addGame, editGame, removeGame, restoreGame, updateGame } from './library';
 import type { IdGenerator, LibraryResult, RemoveResult } from './library';
 import type { Game } from './types';
 
@@ -284,10 +284,10 @@ describe('soft-delete: conflicts and edits', () => {
     expect(r).toEqual({ ok: false, errors: ["no game with id 'nope'"] });
   });
 
-  it('addGame reports no conflict with a removed game sharing the executable (R1.5)', () => {
-    const r = must(addGame(withRemoved(), manual('C', 'SHARED.exe'), () => 'g3'));
-    expect(r.conflicts).toEqual([]);
-    expect(r.library).toHaveLength(3);
+  it('addGame does not report a removed game as a conflict: it returns matchesRemoved instead (R1.5, R1.6)', () => {
+    const r = addGame(withRemoved(), manual('C', 'SHARED.exe'), () => 'g3');
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.matchesRemoved?.id).toBe('g1');
   });
 
   it('addGame still reports a conflict with an active game even if a removed one also shares it (R1.5)', () => {
@@ -375,5 +375,152 @@ describe('updateGame', () => {
     const steam = must(addGame([], { source: 'steam', name: 'Half', steamAppId: 70 }, gen));
     const r = must(updateGame(steam.library, 's1', { name: 'Half-Life', executable: 'hl.exe' }));
     expect(r.game).toEqual({ id: 's1', name: 'Half-Life', source: 'steam', steamAppId: 70, executable: 'hl.exe' });
+  });
+});
+
+describe('addGame matching a removed game (R1.6)', () => {
+  /** g1 (a.exe, steam 70) removed at 10, g2 (b.exe) active. */
+  const lib = (): Game[] => [
+    { id: 'g1', name: 'A', source: 'steam', executable: 'a.exe', steamAppId: 70, removedAt: 10 },
+    { id: 'g2', name: 'B', source: 'manual', executable: 'b.exe' },
+  ];
+
+  it('returns matchesRemoved for the same executable, trimmed and case-insensitive, and creates nothing', () => {
+    const before = structuredClone(lib());
+    let calls = 0;
+    const r = addGame(lib(), manual('New', '  A.EXE '), () => `x${++calls}`);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.matchesRemoved).toEqual(before[0]);
+    expect(calls).toBe(0);
+    expect(lib()).toEqual(before);
+  });
+
+  it('trims the stored executable too (a game loaded from older data may hold spaces)', () => {
+    const loaded: Game[] = [{ id: 'g1', name: 'A', source: 'manual', executable: '  A.exe ', removedAt: 1 }];
+    const r = addGame(loaded, manual('N', 'a.exe'), () => 'n');
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.matchesRemoved?.id).toBe('g1');
+  });
+
+  it('matches by steamAppId alone', () => {
+    let calls = 0;
+    const r = addGame(lib(), { source: 'steam', name: 'Again', steamAppId: 70 }, () => `x${++calls}`);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.matchesRemoved?.id).toBe('g1');
+    expect(calls).toBe(0);
+  });
+
+  it('does not match a different executable or app id', () => {
+    expect(must(addGame(lib(), manual('N', 'other.exe'), () => 'n1')).game.id).toBe('n1');
+    expect(must(addGame(lib(), { source: 'steam', name: 'N', steamAppId: 71 }, () => 'n2')).game.id).toBe('n2');
+  });
+
+  it('picks the most recently removed match; on equal removedAt the later one in the library', () => {
+    const many: Game[] = [
+      { id: 'a', name: 'A', source: 'manual', executable: 'x.exe', removedAt: 5 },
+      { id: 'b', name: 'B', source: 'manual', executable: 'x.exe', removedAt: 9 },
+      { id: 'c', name: 'C', source: 'manual', executable: 'x.exe', removedAt: 7 },
+    ];
+    const r = addGame(many, manual('N', 'x.exe'), () => 'n');
+    if (r.ok) throw new Error('expected a match');
+    expect(r.matchesRemoved?.id).toBe('b');
+    const ties = many.map((g) => ({ ...g, removedAt: 4 }));
+    const t = addGame(ties, manual('N', 'x.exe'), () => 'n');
+    if (t.ok) throw new Error('expected a match');
+    expect(t.matchesRemoved?.id).toBe('c');
+  });
+
+  it('adds normally when an active game also matches, and reports the conflict as R1.5', () => {
+    const both: Game[] = [...lib(), { id: 'g3', name: 'C', source: 'manual', executable: 'A.exe' }];
+    const r = must(addGame(both, manual('N', 'a.exe'), () => 'n'));
+    expect(r.game.id).toBe('n');
+    expect(r.conflicts.map((g) => g.id)).toEqual(['g3']);
+    expect(r.library).toHaveLength(4);
+  });
+
+  it('an active steamAppId match also means a normal add', () => {
+    const both: Game[] = [...lib(), { id: 'g3', name: 'C', source: 'steam', steamAppId: 70 }];
+    expect(must(addGame(both, { source: 'steam', name: 'N', steamAppId: 70 }, () => 'n')).game.id).toBe('n');
+  });
+
+  it('invalid input is still a plain validation error, without matchesRemoved', () => {
+    const r = addGame(lib(), manual('', 'a.exe'), () => 'n');
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.matchesRemoved).toBeUndefined();
+  });
+});
+
+describe('restoreGame (R1.7)', () => {
+  const lib = (): Game[] => [
+    { id: 'g1', name: 'A', source: 'manual', executable: 'a.exe', removedAt: 10 },
+    { id: 'g2', name: 'B', source: 'manual', executable: 'b.exe' },
+    { id: 'g3', name: 'C', source: 'steam', steamAppId: 9, executable: 'c.exe', removedAt: 20 },
+  ];
+
+  it('clears removedAt, keeps id and position, and changes nothing else without edits', () => {
+    const r = must(restoreGame(lib(), 'g1'));
+    expect(r.game).toEqual({ id: 'g1', name: 'A', source: 'manual', executable: 'a.exe' });
+    expect('removedAt' in r.game).toBe(false);
+    expect(r.library.map((g) => g.id)).toEqual(['g1', 'g2', 'g3']);
+    expect(r.library[1]).toEqual(lib()[1]);
+    expect(r.library[2]).toEqual(lib()[2]);
+    expect(r.conflicts).toEqual([]);
+  });
+
+  it('does not change the input library', () => {
+    const input = lib();
+    restoreGame(input, 'g1', { name: 'X' });
+    expect(input).toEqual(lib());
+  });
+
+  it('applies edits, trimmed, and validates the whole game', () => {
+    const r = must(restoreGame(lib(), 'g1', { name: '  New ', executable: ' n.exe ' }));
+    expect(r.game).toEqual({ id: 'g1', name: 'New', source: 'manual', executable: 'n.exe' });
+  });
+
+  it('ignores id and removedAt in the edits', () => {
+    const r = must(restoreGame(lib(), 'g1', { id: 'evil', removedAt: 99, name: 'N' }));
+    expect(r.game.id).toBe('g1');
+    expect(r.game.removedAt).toBeUndefined();
+    expect(r.library.some((g) => g.id === 'evil')).toBe(false);
+  });
+
+  it('treats undefined edit values as not given', () => {
+    const r = must(restoreGame(lib(), 'g1', { name: undefined, executable: undefined }));
+    expect(r.game.name).toBe('A');
+    expect(r.game.executable).toBe('a.exe');
+  });
+
+  it('rejects invalid edits and leaves the game removed', () => {
+    for (const bad of [{ name: '  ' }, { executable: '' }, { source: 'bogus' }, { name: 5 }, 'x', null, [1]]) {
+      const input = lib();
+      const r = restoreGame(input, 'g1', bad);
+      expect(r.ok, JSON.stringify(bad)).toBe(false);
+      expect(input).toEqual(lib());
+    }
+    const steam = restoreGame(lib(), 'g3', { steamAppId: 0 });
+    expect(steam.ok).toBe(false);
+  });
+
+  it('rejects an unknown id and an active game', () => {
+    expect(restoreGame(lib(), 'nope')).toEqual({ ok: false, errors: ["no game with id 'nope'"] });
+    expect(restoreGame(lib(), 'g2')).toEqual({ ok: false, errors: ["game 'g2' is not removed"] });
+  });
+
+  it('reports conflicts against active games only (R1.7)', () => {
+    const input: Game[] = [
+      ...lib(),
+      { id: 'g4', name: 'D', source: 'manual', executable: 'A.EXE' },
+      { id: 'g5', name: 'E', source: 'manual', executable: 'a.exe', removedAt: 5 },
+    ];
+    const r = must(restoreGame(input, 'g1'));
+    expect(r.conflicts.map((g) => g.id)).toEqual(['g4']);
+  });
+
+  it('a restored game can be removed and restored again, keeping the id', () => {
+    let l = must(restoreGame(lib(), 'g1')).library;
+    l = mustRemove(removeGame(l, 'g1', 30)).library;
+    expect(must(restoreGame(l, 'g1')).game.id).toBe('g1');
   });
 });

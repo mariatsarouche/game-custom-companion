@@ -443,6 +443,22 @@ input[type='checkbox']:checked {
 .saved-note[data-visible='true'] {
   opacity: 1;
 }
+/* "You removed <name> before." with Restore and Cancel, under the form buttons. The status is always in the page and takes no space while empty. */
+.restore-prompt {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pad);
+  color: var(--text);
+  font-size: 0.875rem;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: var(--pad);
+}
+.restore-prompt:empty {
+  display: none;
+}
 /* Edit mode is named in the form itself. */
 .form-heading {
   grid-column: 1 / -1;

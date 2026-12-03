@@ -1,7 +1,7 @@
 import { computeContinuousMinutes, computeRunStart } from './continuous';
 import { computeTier } from './escalation';
 import { validateGoals } from './goals';
-import { addGame, removeGame, updateGame } from './library';
+import { addGame, removeGame, restoreGame, updateGame } from './library';
 import { loadSavedData, saveSavedData } from './persistence';
 import { acknowledgeReminder, expireReminders, issueReminder, observeRun } from './reminders';
 import type { Rng } from './rng';
@@ -117,6 +117,17 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
       case 'GameAdded': {
         const result = addGame(state.games, event.game, deps.ids);
         if (!result.ok) {
+          // R1.6: the game matches a removed one. Nothing is added and no id is used; the UI offers a restore.
+          if (result.matchesRemoved !== undefined) {
+            return [
+              {
+                type: 'Warning',
+                code: 'MATCHES_REMOVED',
+                message: `Game not added: it matches the removed game '${result.matchesRemoved.name}'.`,
+                gameId: result.matchesRemoved.id,
+              },
+            ];
+          }
           return [
             {
               type: 'Warning',
@@ -145,6 +156,29 @@ export async function createEngine(deps: EngineDeps): Promise<Engine> {
               type: 'Warning',
               code: 'INVALID_EVENT',
               message: `Game not updated: ${result.errors.join('; ')}`,
+            },
+          ];
+        }
+        state.games = result.library;
+        if (result.conflicts.length > 0) {
+          return [
+            {
+              type: 'Warning',
+              code: 'EXECUTABLE_CONFLICT',
+              message: `Game '${result.game.name}' shares its executable with another game.`,
+            },
+          ];
+        }
+        return [];
+      }
+      case 'GameRestored': {
+        const result = restoreGame(state.games, event.gameId, event.edits);
+        if (!result.ok) {
+          return [
+            {
+              type: 'Warning',
+              code: 'INVALID_EVENT',
+              message: `Game not restored: ${result.errors.join('; ')}`,
             },
           ];
         }

@@ -551,6 +551,32 @@ describe('shell setGames after an update', () => {
     expect(watcher.setGamesCalls).toHaveLength(2);
   });
 });
+describe('shell dispatch result and GameRestored', () => {
+  const doom: Game = { id: 'a', name: 'Doom', source: 'manual', executable: 'doom.exe' };
+  it('dispatch returns the engine events (also logged), so a card can see MATCHES_REMOVED', () => {
+    const { engine, shell, log } = setup({ games: [doom] });
+    const warning: OutgoingEvent = { type: 'Warning', code: 'MATCHES_REMOVED', message: 'm', gameId: 'a' };
+    engine.dispatchResults.push([warning]);
+    const out = shell.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } });
+    expect(out).toEqual([warning]);
+    expect(log.events).toEqual([warning]);
+  });
+  it('a redundant event returns no events and does not reach the engine', () => {
+    const { engine, shell } = setup();
+    expect(shell.dispatch({ type: 'GoalsChanged', goals: engine.snapshot.goals })).toEqual([]);
+    expect(engine.dispatched).toEqual([]);
+  });
+  it('a GameRestored puts the game back on the watcher, a restore that changes nothing does not', () => {
+    const { engine, watcher, shell } = setup({ games: [{ ...doom, removedAt: 5 }] });
+    expect(watcher.setGamesCalls).toEqual([[]]);
+    engine.nextGames.push([doom]);
+    shell.dispatch({ type: 'GameRestored', gameId: 'a' });
+    expect(engine.dispatched).toEqual([{ type: 'GameRestored', gameId: 'a' }]);
+    expect(watcher.setGamesCalls).toEqual([[], [doom]]);
+    shell.dispatch({ type: 'GameRestored', gameId: 'a' });
+    expect(watcher.setGamesCalls).toHaveLength(2);
+  });
+});
 describe('shell onTierChanged', () => {
   const tierChanged: OutgoingEvent = { type: 'TierChanged', from: 0, to: 1, at: 10 };
   const warning: OutgoingEvent = { type: 'Warning', code: 'W', message: 'm' };

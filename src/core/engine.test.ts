@@ -528,3 +528,133 @@ describe('GameUpdated', () => {
     expect(reloaded.getSnapshot().games).toStrictEqual([{ id: 'id-1', name: 'Doom II', source: 'manual', executable: 'doom2.exe' }]);
   });
 });
+
+describe('GameRestored and MATCHES_REMOVED (R1.6, R1.7)', () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  async function removedDoom() {
+    const made = await makeEngine();
+    const { engine, clock } = made;
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Doom', source: 'manual', executable: 'doom.exe' } }); // id-1
+    engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: T }); // session id-2
+    clock.set(T + 20 * MINUTE);
+    engine.dispatch({ type: 'GameStopped', gameId: 'id-1', at: T + 20 * MINUTE });
+    engine.dispatch({ type: 'GameRemoved', gameId: 'id-1' });
+    await settle();
+    return made;
+  }
+
+  it('restores a removed game with its id, and its old sessions count again in the totals', async () => {
+    const { engine, clock } = await removedDoom();
+    expect(engine.getSnapshot().totals.perGame).toStrictEqual({ 'id-1': 20 });
+    const out = engine.dispatch({ type: 'GameRestored', gameId: 'id-1' });
+    expect(out).toStrictEqual([]);
+    const snap = engine.getSnapshot();
+    expect(snap.games).toStrictEqual([{ id: 'id-1', name: 'Doom', source: 'manual', executable: 'doom.exe' }]);
+    expect(snap.totals.perGame, 'the old session reattaches').toStrictEqual({ 'id-1': 20 });
+    expect(snap.totals.todayMinutes).toBe(20);
+    // The game can start again, on the same id.
+    clock.set(T + 30 * MINUTE);
+    const start = engine.dispatch({ type: 'GameStarted', gameId: 'id-1', at: T + 30 * MINUTE });
+    expect(start).toStrictEqual([]);
+    expect(engine.getSnapshot().openSessions.map((s) => s.gameId)).toStrictEqual(['id-1']);
+  });
+
+  it('applies edits, saves, and notifies subscribers once', async () => {
+    const { engine, storage } = await removedDoom();
+    const seen: number[] = [];
+    engine.subscribe((s) => seen.push(s.games.length));
+    const savedBefore = storage.stored();
+    engine.dispatch({ type: 'GameRestored', gameId: 'id-1', edits: { name: ' Doom II ' } });
+    await settle();
+    expect(seen).toStrictEqual([1]);
+    expect(engine.getSnapshot().games[0]).toStrictEqual({ id: 'id-1', name: 'Doom II', source: 'manual', executable: 'doom.exe' });
+    expect(storage.stored()).not.toBe(savedBefore);
+    expect(storage.stored()).toContain('Doom II');
+    expect(storage.stored()).not.toContain('removedAt');
+  });
+
+  it('rejects an unknown id, an active game and bad edits with INVALID_EVENT, changing nothing', async () => {
+    const { engine, storage } = await removedDoom();
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Quake', source: 'manual', executable: 'quake.exe' } }); // id-3
+    await settle();
+    const seen: unknown[] = [];
+    engine.subscribe((s) => seen.push(s));
+    const before = engine.getSnapshot();
+    const saved = storage.stored();
+    const cases = [
+      { type: 'GameRestored', gameId: 'nope' },
+      { type: 'GameRestored', gameId: 'id-3' },
+      { type: 'GameRestored', gameId: 'id-1', edits: { name: '  ' } },
+      { type: 'GameRestored', gameId: 'id-1', edits: { executable: '' } },
+    ] as const;
+    for (const event of cases) {
+      const out = engine.dispatch(event);
+      expect(out, JSON.stringify(event)).toHaveLength(1);
+      expect(out[0]).toMatchObject({ type: 'Warning', code: 'INVALID_EVENT' });
+      expect(out[0]?.type === 'Warning' ? out[0].message : '').toMatch(/^Game not restored/);
+    }
+    await settle();
+    expect(engine.getSnapshot().games).toStrictEqual(before.games);
+    expect(seen, 'no notification').toStrictEqual([]);
+    expect(storage.stored(), 'no save').toBe(saved);
+  });
+
+  it('warns EXECUTABLE_CONFLICT when the restored game shares an executable with an active game, and still restores it', async () => {
+    const { engine } = await removedDoom();
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Quake', source: 'manual', executable: 'quake.exe' } });
+    const out = engine.dispatch({ type: 'GameRestored', gameId: 'id-1', edits: { executable: 'QUAKE.exe' } });
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ type: 'Warning', code: 'EXECUTABLE_CONFLICT' });
+    expect(engine.getSnapshot().games.find((g) => g.id === 'id-1')?.removedAt).toBeUndefined();
+  });
+
+  it('adding a game that matches a removed one returns MATCHES_REMOVED with its id, creates nothing, uses no id and saves nothing', async () => {
+    const { engine, storage } = await removedDoom();
+    const seen: unknown[] = [];
+    engine.subscribe((s) => seen.push(s));
+    const before = engine.getSnapshot();
+    const saved = storage.stored();
+    const out = engine.dispatch({ type: 'GameAdded', game: { name: 'Doom again', source: 'manual', executable: '  DOOM.EXE ' } });
+    expect(out).toStrictEqual([
+      { type: 'Warning', code: 'MATCHES_REMOVED', message: "Game not added: it matches the removed game 'Doom'.", gameId: 'id-1' },
+    ]);
+    await settle();
+    expect(engine.getSnapshot().games).toStrictEqual(before.games);
+    expect(seen).toStrictEqual([]);
+    expect(storage.stored()).toBe(saved);
+    // No id was consumed: the next real add gets the id right after the session id-2.
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Quake', source: 'manual', executable: 'quake.exe' } });
+    expect(engine.getSnapshot().games.map((g) => g.id)).toStrictEqual(['id-1', 'id-3']);
+  });
+
+  it('a steam game with the app id of a removed game returns MATCHES_REMOVED too', async () => {
+    const { engine } = await makeEngine();
+    engine.dispatch({ type: 'GameAdded', game: { name: 'Half', source: 'steam', steamAppId: 70 } });
+    engine.dispatch({ type: 'GameRemoved', gameId: 'id-1' });
+    const out = engine.dispatch({ type: 'GameAdded', game: { name: 'Half 2', source: 'steam', steamAppId: 70 } });
+    expect(out[0]).toMatchObject({ type: 'Warning', code: 'MATCHES_REMOVED', gameId: 'id-1' });
+    expect(engine.getSnapshot().games).toHaveLength(1);
+  });
+
+  it('with an active match too, the add goes ahead with the R1.5 conflict warning', async () => {
+    const { engine } = await makeEngine();
+    const shared = { source: 'manual', executable: 'shared.exe' } as const;
+    engine.dispatch({ type: 'GameAdded', game: { ...shared, name: 'A' } }); // id-1
+    const second = engine.dispatch({ type: 'GameAdded', game: { ...shared, name: 'B' } }); // id-2, active match: conflict
+    expect(second[0]).toMatchObject({ code: 'EXECUTABLE_CONFLICT' });
+    engine.dispatch({ type: 'GameRemoved', gameId: 'id-1' });
+    const out = engine.dispatch({ type: 'GameAdded', game: { ...shared, name: 'C' } }); // matches removed id-1 AND active id-2
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ type: 'Warning', code: 'EXECUTABLE_CONFLICT' });
+    expect(engine.getSnapshot().games.map((g) => g.id)).toStrictEqual(['id-1', 'id-2', 'id-3']);
+  });
+
+  it('the seeded-game pattern is unaffected: an empty library adds normally and a removed game is not re-added', async () => {
+    const { engine } = await makeEngine();
+    expect(engine.dispatch({ type: 'GameAdded', game: { name: 'Demo game', source: 'manual', executable: 'demodemo' } })).toStrictEqual([]);
+    engine.dispatch({ type: 'GameRemoved', gameId: 'id-1' });
+    expect(engine.startupEvents).toStrictEqual([]);
+    expect(engine.getSnapshot().games).toHaveLength(1);
+  });
+});

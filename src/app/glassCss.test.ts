@@ -535,7 +535,7 @@ describe('Saved note', () => {
     expect(glassCardSource, 'the default text is "Saved ✓"').toContain("text = 'Saved ✓'");
     expect(glassCardSource, 'the text is an optional string prop').toContain('text?: string');
     expect(glassCardSource, 'timing comes from the scheduler; the fade is 0 under reduced motion').toContain(
-      'createSavedFlag(scheduler, setState, () => savedFadeMs(motionAllowed()))',
+      'createSavedFlag(scheduler, setState, () => savedFadeMs(motionAllowed()), holdMs.current)',
     );
     expect(glassCardSource, 'nothing is shown before the first save').toContain('if (saves === 0) return undefined;');
     expect(glassCardSource, 'the pending hide is cancelled on a new save and on unmount').toContain('return () => flag.dispose();');
@@ -551,13 +551,13 @@ describe('Saved note', () => {
     expect((submit.match(/setSaves\(/g) ?? []).length, 'exactly one save is counted in submitGoals').toBe(1);
     expect(submit.indexOf('setSaves('), 'and only after the GoalsChanged dispatch').toBeGreaterThan(submit.indexOf("type: 'GoalsChanged'"));
     expect(submit.indexOf("type: 'GoalsChanged'"), 'which is after the validation return').toBeGreaterThan(submit.indexOf('return;'));
-    expect(librarySource, 'Library note in the form buttons').toMatch(/<div className="form-actions form-buttons">\s*<SavedNote scheduler=\{scheduler\} saves=\{saves\} text=\{noteText\} \/>/);
+    expect(librarySource, 'Library note in the form buttons').toMatch(/<div className="form-actions form-buttons">\s*<SavedNote\s+scheduler=\{scheduler\}\s+saves=\{saves\}\s+text=\{noteText\}/);
     expect(librarySource, 'Library counts a save after Save leaves edit mode').toMatch(/GameUpdated[^]*?endEdit\(gameId\);\s*setNoteText\('Saved ✓'\);\s*setSaves\(\(count\) => count \+ 1\);/);
     const add = /function addGameFromForm[^]*?\n {2}\}/.exec(librarySource)?.[0] ?? '';
     const addFailed = /if \(!parsed\.ok\) \{[^]*?\n {4}\}/.exec(add)?.[0] ?? '';
     expect(addFailed, 'the failed-add branch is found').toContain('return;');
     expect(addFailed, 'a failed add flashes no note').not.toMatch(/setSaves|setNoteText/);
-    expect((librarySource.match(/setSaves\(/g) ?? []).length, 'one count each in Add, the edit Save and Remove').toBe(3);
+    expect((librarySource.match(/setSaves\(/g) ?? []).length, 'one count each in Add, the edit Save, Remove and the restore (Undo or Restore)').toBe(4);
     expect(add, 'Add flashes "Added ✓"').toContain("setNoteText('Added ✓');");
     expect(add.indexOf('setSaves('), 'only after the GameAdded dispatch').toBeGreaterThan(add.indexOf("type: 'GameAdded'"));
     expect(add.indexOf("type: 'GameAdded'"), 'which is after the validation return').toBeGreaterThan(add.indexOf('return;'));

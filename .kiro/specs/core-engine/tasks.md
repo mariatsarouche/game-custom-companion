@@ -45,7 +45,8 @@ Work through these tasks in order. After each task: run the tests and typecheck,
   - Generate ids through an injected id function.
   - Unit tests for valid and invalid input, and for shared executables.
   - Note (soft-delete change): `Game.removedAt` is set by `removeGame` instead of deleting; add `activeGames(library)`; `removeGame(library, id, at)` returns `{ ok: true, library, game } | { ok: false, errors }`; `addGame` returns `MATCHES_REMOVED` (with the removed game) when only a removed game matches; add `restoreGame(library, id, overrides?)`; update existing library tests accordingly.
-    - Parked until after core-v1: `MATCHES_REMOVED` (R1.6) and `restoreGame` (R1.7). Task 3 stays `[-]` at the core-v1 tag.
+    - [x] `MATCHES_REMOVED` (R1.6): `addGame` returns `{ ok: false, errors, matchesRemoved }` and consumes no id; the engine answers a Warning `MATCHES_REMOVED` with `gameId` of the removed game. Done on branch soft-delete (tests: library.test.ts, library.property.test.ts, engine.test.ts).
+    - [x] `restoreGame` (R1.7) and the engine event `GameRestored`: clears `removedAt`, keeps the id, ignores `id` and `removedAt` in the edits, validates like an add, conflicts against active games only; saved and notified like `GameUpdated`; refusals warn `INVALID_EVENT`. Done on branch soft-delete. The lockstep property P11 now sends `GameRestored` as a ninth event type.
 
   - _Requirements: R1.1-R1.7_
 
@@ -152,7 +153,7 @@ Only steps A, B and C may chain, and only if verify passes. Every other step sto
 - Step Q: Task 12.1 (P11), after Task 12.3.
 - Step R: (Task 13 moved to platform-and-web-shell).
 - Step S: Task 14 (checkpoint, tag core-v1).
-- After core-v1: soft-delete Step 4 (MATCHES_REMOVED) and Step 5 (restoreGame).
+- After core-v1: soft-delete Step 4 (MATCHES_REMOVED) and Step 5 (restoreGame). Done on branch soft-delete (see Task 3).
 
 Decisions: tier thresholds are 0.75 and 1.0; continuousMinutes is the real value and the tier input
 uses 0 when no game is running; fast-forward ticks in steps of at most maxTickGapSeconds; tier 0
