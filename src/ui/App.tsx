@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { Engine } from '../core/engine';
 import type { Rng } from '../core/rng';
+import { resolveActive } from '../core/themes';
 import type { CharacterPack, ModifierPack } from '../core/themes';
 import type { Tier } from '../core/types';
 import type { Platform } from '../ports/Platform';
@@ -20,12 +21,17 @@ import type { LogStore } from './logStore';
 import { demoGameId } from './runDemo';
 import type { Shell } from './shell';
 import { Stage } from './Stage';
-import { staleToastIds } from './staleToasts';
+import { toastIdsToClear } from './staleToasts';
 import { ToastHost } from './ToastHost';
 import type { ToastStore } from './toasts';
 import { shouldShake } from './theme/moment';
+import { useCostumeSwap } from './theme/useCostumeSwap';
 import { useTheme } from './theme/useTheme';
+import { SwirlContext } from './ghost/SwirlContext';
 import { useSnapshot } from './useSnapshot';
+import { useWelcome } from './useWelcome';
+import type { WelcomeStore } from './welcome';
+import { WelcomeNote } from './WelcomeNote';
 import './tokens.css';
 import './glass.css';
 
@@ -46,12 +52,16 @@ export interface AppProps {
   gameBest?: BestStore;
   /** Seeds the game rounds. Without it the platform rng is used. Must stay the same object between renders. */
   gameRng?: Rng;
+  /** The browser store for the welcome notes. Without it no welcome note is shown (desktop). */
+  welcomeStore?: WelcomeStore;
 }
 
-export function App({ platform, shell, engine, scheduler, toasts, log, characters, modifiers, rawSvg, gameBest, gameRng }: AppProps) {
+export function App({ platform, shell, engine, scheduler, toasts, log, characters, modifiers, rawSvg, gameBest, gameRng, welcomeStore }: AppProps) {
   const snapshot = useSnapshot(engine, shell, scheduler);
   const demo = platform.capabilities.demoControls ? platform.demo : undefined;
   const theme = useTheme(snapshot, { characters, modifiers });
+  const activeCharacter = resolveActive(snapshot.activePackIds, characters, modifiers).character;
+  const welcome = useWelcome(welcomeStore, platform, snapshot, activeCharacter);
   // Ghost jump: the overlay is open while `playing`. The session link starts the Demo game only when
   // it is not already running, and stops it on close only when the game started it.
   const [playing, setPlaying] = useState(false);
@@ -84,6 +94,8 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
     wasPlaying.current = playing;
   }, [playing]);
   const accessorySvg = theme.accessoryUrl === null ? undefined : rawSvg.get(theme.accessoryUrl);
+  // The room ghost keeps the old hat until it is invisible in the costume change. Toasts use accessorySvg at once.
+  const roomGhost = useCostumeSwap(scheduler, activeCharacter?.id ?? null, accessorySvg);
   // The Wardrobe sits in column 2 after Goals when the Demo card is shown (web), and in column 3 between
   // Notifications and Scare level when it is not (desktop). The two places are never both shown.
   const wardrobe = (
@@ -91,11 +103,15 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
       <CostumeCard snapshot={snapshot} shell={shell} characters={characters} modifiers={modifiers} rawSvg={rawSvg} />
     </div>
   );
-  // A toast shown above the presentation tier is stale: remove it (never acknowledge it). The effect
-  // depends on the tier and the store, not on the list, so it runs when the tier changes.
+  // A toast shown above the presentation tier is stale: remove it (never acknowledge it). A change of the
+  // active character removes every toast. UI only, no engine event. The effect depends on the tier, the
+  // character and the store, not on the list.
+  const characterId = activeCharacter?.id ?? null;
+  const previousCharacterId = useRef<string | null>(null);
   useEffect(() => {
-    for (const id of staleToastIds(toasts.list(), theme.tier)) toasts.dismiss(id);
-  }, [theme.tier, toasts]);
+    for (const id of toastIdsToClear(toasts.list(), theme.tier, previousCharacterId.current, characterId)) toasts.dismiss(id);
+    previousCharacterId.current = characterId;
+  }, [theme.tier, characterId, toasts]);
   // The tier 2 moment: a 450 ms flag when the tier rises to 2 while the page is open, never on load.
   const previousTier = useRef<Tier | null>(null);
   const [moment, setMoment] = useState(false);
@@ -111,13 +127,16 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
     };
   }, [theme.tier, scheduler]);
   return (
-    <Stage tier={theme.tier} accent={theme.accent} moment={moment} inpageToasts patternUrl={theme.patternUrl ?? undefined}>
+    <Stage tier={theme.tier} accent={theme.accent} rim={theme.rim} backdropUrl={theme.backdropUrl ?? undefined} moment={moment} inpageToasts patternUrl={theme.patternUrl ?? undefined}>
       <main>
         <h1>Costume Companion</h1>
+        {welcome.text !== null && <WelcomeNote text={welcome.text} onDismiss={welcome.dismiss} />}
         <div className="page-grid" inert={playing}>
           <div className="page-col">
             <div className="area-room">
-              <RoomCard tier={theme.tier} accessorySvg={accessorySvg} />
+              <SwirlContext.Provider value={roomGhost.phase}>
+                <RoomCard tier={theme.tier} accessorySvg={roomGhost.accessory} />
+              </SwirlContext.Provider>
             </div>
             <div className="area-companion">
               <CompanionCard snapshot={snapshot} tier={theme.tier} />

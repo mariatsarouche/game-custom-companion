@@ -476,6 +476,12 @@ describe('buildWebApp pack exposure', () => {
     expect(app.modifiers.map((m) => m.id)).toStrictEqual(['mild', 'intense']);
   });
 
+  it('welcomeStore is the browser store, so the page can keep its welcome stamps', async () => {
+    const { store } = makeStore();
+    const app = await buildWithPacks({ raw: [], assets: new Map(), rawSvg: new Map() }, store);
+    expect(app.welcomeStore).toBe(store);
+  });
+
   it('rawSvg is exposed keyed by url', async () => {
     const packs: CollectedPacks = { ...packsFixture(), rawSvg: new Map([['/a/acc.svg', '<svg/>']]) };
     const app = await buildThemed(packs);

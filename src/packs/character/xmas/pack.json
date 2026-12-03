@@ -1,0 +1,52 @@
+{
+  "id": "xmas",
+  "name": "Xmas",
+  "setting": "festive",
+  "tone": "cosy and cheerful, a little ghostly",
+  "accessory": "accessory.svg",
+  "backdrop": "backdrop.webp",
+  "rim": "#d5deee",
+  "welcome": {
+    "firstOpen": "The fire is lit and the snow is falling. Welcome in.",
+    "afterBreak": "Back from your break? The cocoa was kept warm for you."
+  },
+  "tiers": {
+    "0": {
+      "accent": "#6fb4e8"
+    },
+    "1": {
+      "accent": "#e6b422",
+      "sound": "snd/tier1.mp3"
+    },
+    "2": {
+      "accent": "#e8505b",
+      "sound": "snd/tier2.mp3"
+    }
+  },
+  "lines": {
+    "tier1": [
+      "Snow is falling softly. {minutes} minutes of {game}. Time for cocoa?",
+      "A sleigh bell jingles: {game} has had you for {minutes} minutes.",
+      "The fire crackles. Warm your hands and rest your eyes a moment.",
+      "A friendly ghost by the tree suggests a little stretch.",
+      "{minutes} minutes in. Put the kettle on, {game} will keep.",
+      "Frost on the window, stiffness in your shoulders. Roll them back.",
+      "The cookies are cooling, and you could too. Step away for a minute.",
+      "Somewhere a carol starts. Hum along and look away from the screen.",
+      "Even the elves take breaks. {minutes} minutes is a fine time for one.",
+      "Wrap up warm and blink slowly. {game} will still be here."
+    ],
+    "tier2": [
+      "{minutes} minutes! The ghost of breaks past is rattling its chains.",
+      "The bells ring louder: step away from {game} and stretch.",
+      "Ho ho, no more: {minutes} minutes of {game} is plenty for now.",
+      "The snowman has moved more than you have. Get up and walk around.",
+      "Midnight bells are chiming. Your eyes need a proper rest.",
+      "Even Santa stops for cookies. Take a real break, right now.",
+      "The candles have burned low. {minutes} minutes is a long night.",
+      "A chill runs down the hall: you've been at {game} far too long.",
+      "Put down {game} and go find something warm to drink.",
+      "The tree lights blink in warning. Rest now, play later."
+    ]
+  }
+}

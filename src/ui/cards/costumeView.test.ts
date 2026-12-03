@@ -70,3 +70,11 @@ describe('costumeView', () => {
     expect(noModifiers.characters.map((c) => c.chosen)).toStrictEqual([false, true, false]);
   });
 });
+
+describe('costumeView rim', () => {
+  it('each character carries its rim, or its tier-0 accent without one', () => {
+    const withRim = { ...character('a', 'A'), rim: '#c8a24a' };
+    const view = costumeView([], [withRim, character('b', 'B')], []);
+    expect(view.characters.map((c) => c.rim)).toStrictEqual(['#c8a24a', '#111111']);
+  });
+});

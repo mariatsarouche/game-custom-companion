@@ -1,9 +1,11 @@
+import { useContext } from 'react';
 import type { CSSProperties } from 'react';
 import type { Tier } from '../../core/types';
 import { tierAtmosphere } from '../theme/atmosphere';
 import ghostRaw from './ghost.svg?raw';
 import { eyeState, flameId, HEAD_BOX } from './ghostStates';
 import { toInlineSvg } from './inlineSvg';
+import { SwirlContext } from './SwirlContext';
 
 export interface GhostProps {
   tier: Tier;
@@ -21,6 +23,7 @@ type GhostStyle = CSSProperties & Record<'--eye-sx' | '--eye-sy' | '--ghost-scal
  * A base that toInlineSvg rejects renders nothing. A rejected accessory leaves the plain ghost.
  */
 export function Ghost({ tier, accessorySvg, crop = 'full' }: GhostProps) {
+  const swirl = useContext(SwirlContext);
   const options = crop === 'head' ? { viewBox: HEAD_BOX } : {};
   const base = toInlineSvg(ghostRaw, options);
   if (base === null) return null;
@@ -31,12 +34,23 @@ export function Ghost({ tier, accessorySvg, crop = 'full' }: GhostProps) {
     '--eye-sy': String(eyes.scaleY),
     '--ghost-scale': String(tierAtmosphere(tier).ghostScale),
   };
+  const body = (
+    <div className="ghost" data-tier={tier} data-flame={flameId(tier)} data-crop={crop} style={style}>
+      <span className="ghost-layer ghost-base" dangerouslySetInnerHTML={{ __html: base }} />
+      {accessory !== null && <span className="ghost-layer ghost-accessory" dangerouslySetInnerHTML={{ __html: accessory }} />}
+    </div>
+  );
+  // Only the room ghost swirls on a costume change: it gets a wrapper of its own, so the float and shake on the
+  // shell and the scale on the inner element stay as they are. Heads (toast avatars) change at once.
   return (
     <div className="ghost-shell" data-tier={tier} data-crop={crop}>
-      <div className="ghost" data-tier={tier} data-flame={flameId(tier)} data-crop={crop} style={style}>
-        <span className="ghost-layer ghost-base" dangerouslySetInnerHTML={{ __html: base }} />
-        {accessory !== null && <span className="ghost-layer ghost-accessory" dangerouslySetInnerHTML={{ __html: accessory }} />}
-      </div>
+      {crop === 'full' ? (
+        <div className="ghost-swirl" data-phase={swirl ?? undefined}>
+          {body}
+        </div>
+      ) : (
+        body
+      )}
     </div>
   );
 }

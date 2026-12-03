@@ -1,180 +1,125 @@
-# Requirements Document: pack-worlds
+# Requirements Document: pack-worlds (slim scope, 2026-12-02)
 
 ## Introduction
 
-This spec gives each theme pack its own look. The shared glass card gets a
-richer finish. A pack can set its rim colour, a page backdrop and its own tier
-words. A new Wardrobe card switches packs with one click. A second pack, Prism,
-is calm and made for study. Coven gets a stained-glass look and a hat the author
-draws.
-
-It builds on theme-engine (tag theme-v1) and ghost-ui-and-glass (tag ghost-v1).
-The engine, the ports and the pack loading rules stay as they are, except for two
-new optional pack fields (rim and tierNames).
-
-## Glossary
-
-- Rim: the thin bright edge of a glass card, drawn from the --rim variable.
-- Backdrop: the picture behind the page, from the pack's tier-0 background.
-- Wardrobe: the card that lists every loaded character pack as tiles.
-- Tile: one button in the Wardrobe: pack name, a rim dot, and a ring if chosen.
-- Tier names: three short words for tiers 0, 1 and 2 that a pack may set.
-- Check: how a requirement is verified. "auto" is a Vitest test (including a
-  CSS-text test) or a grep listed in a task; "manual" is the Task checklist.
+Each theme pack gets its own look: a rim colour, a static backdrop, and (new packs) Prism and
+Xmas. Coven gets a backdrop and a gold rim. A pack may also carry two welcome notes.
+Builds on theme-engine (theme-v1) and ghost-ui-and-glass (ghost-v1). Part of this spec was
+already built inside ghost-ui-and-glass and is marked done below.
 
 ## Scope
 
-In: R1 to R12 below. Out: Electron, run-time pack import, per-pack card CSS, a
-notification frequency setting, the mini game.
+Done earlier: R1, R5.1-R5.3, R5.7, R6, R8.2, R8.3.
+Dropped: R4 (tier words), R7.5 (Prism tier words).
+Later (not in this build): R9 (animated rim, now dropped: no animated card borders), R10 (cleanup). R5.5 is done (R20).
+In this build: R2, R3, R7, R8.1, R13, R14, plus licence rows and a README section.
+Out: Electron, the extension, the mini game, run-time pack import.
 
 ## Requirements
 
-### R1: Glass finish for every card and control
-
-1. THE SYSTEM SHALL keep the card interior translucent and blurred, with a faint
-   sheen near the top.
-2. THE SYSTEM SHALL draw the card edge as a thin rim from var(--rim), with a top
-   highlight and an inset shadow. --rim has a default token value.
-3. THE SYSTEM SHALL give buttons, inputs, switches and the Mild/Intense segments
-   a pill radius from a token and the same rim idea, with no backdrop-filter.
-4. THE SYSTEM SHALL define every new colour (rim, highlight, sheen, shine) as a
-   token in tokens.css and use no raw colour anywhere else.
-5. WHEN the sheen is added, THE SYSTEM SHALL keep text on every card at 4.5:1 or
-   better, with the sheen counted at its maximum alpha.
-
-Check: auto (CSS-text tests, the contrast test); manual for the look.
+### R1: Glass finish for every card and control. DONE (ghost-ui-and-glass)
 
 ### R2: Per-pack rim colour
-
-1. A character pack MAY set rim as #rrggbb. WHEN it does not, THE SYSTEM SHALL use
-   the pack's tier-0 accent.
-2. WHEN rim is not a valid #rrggbb colour, THE SYSTEM SHALL report INVALID_PACK
-   naming the pack and the field.
-3. THE SYSTEM SHALL write --rim on the page root together with --accent, --glow
-   and --ghost-scale.
-4. THE SYSTEM SHALL keep every pack rim at 3:1 or better against
-   --card-fill-solid.
-
+1. A character pack MAY set "rim" as #rrggbb. Without it THE SYSTEM SHALL use the pack's
+   tier-0 accent.
+2. WHEN rim is not a valid #rrggbb, THE SYSTEM SHALL report INVALID_PACK naming the pack
+   and the field ("<id>: rim: ...").
+3. THE SYSTEM SHALL write --rim on the page root with --accent, --glow and --ghost-scale.
+4. In the Wardrobe each pack SHALL show a dot in its rim colour, and the chosen pack a
+   ring in its rim colour.
+5. THE SYSTEM SHALL keep every pack rim at 3:1 or better against --card-fill-solid.
 Check: auto.
 
 ### R3: Per-pack backdrop
+1. A character pack MAY set "backdrop", a .webp file in the pack folder. A missing file
+   gives MISSING_ASSET.
+2. THE SYSTEM SHALL show it as a static layer under the scrim (above the base, below the
+   blobs). It looks the same at every tier and does not animate. Without it, no layer.
+3. Text contrast tests SHALL still pass: with a backdrop the scrim is raised until 4.5:1
+   holds, assuming the brightest backdrop pixel is white under the scrim.
+Check: auto (loader, layer order, contrast); manual for readability.
 
-1. THE SYSTEM SHALL show the pack's tier-0 background picture behind the glow
-   blobs. WHEN a pack has none, THE SYSTEM SHALL show no backdrop layer.
-2. THE SYSTEM SHALL keep the backdrop static: it does not change with the tier
-   and does not animate.
-3. THE SYSTEM SHALL darken it with the existing scrim; backdrop pictures are dark
-   or muted so that text stays readable.
-4. THE SYSTEM SHALL ignore the per-tier background fields of tiers 1 and 2.
+### R4: Tier names. DROPPED.
 
-Check: auto (resolveTheme returns backgroundUrl; the CSS layer order); manual for
-readability.
+### R5: Wardrobe
+R5.1-R5.3 and R5.7: DONE (ghost-ui-and-glass). R5.4 (tile finish): as built.
+R5.5 (tile light): DONE as a slow glint on the chosen tile only (R20); the card-rim animation R9 stays out. R5.6: as built.
 
-### R4: Per-pack tier names
-
-1. A character pack MAY set tierNames as three strings for tiers 0, 1 and 2, each
-   1 to 20 characters after trim, with no braces. Without it THE SYSTEM SHALL use
-   spooky, scary and nightmare.
-2. THE SYSTEM SHALL use the pack's words for the toast heading, the Playtime mood
-   and everywhere else the tier is named. The toast badge stays "Tier n".
-3. WHEN tierNames is invalid, THE SYSTEM SHALL report INVALID_PACK naming the pack
-   and the field.
-
-Check: auto.
-
-### R5: Wardrobe card
-
-1. THE SYSTEM SHALL show an eighth glass card, Wardrobe, with one tile per loaded
-   character pack, in load order.
-2. THE SYSTEM SHALL show on each tile the pack name and a dot at the top left in
-   the pack's rim colour. A tile has no ghost picture.
-3. WHEN the user clicks a tile, THE SYSTEM SHALL apply that pack at once through
-   ActivePacksChanged (nextActiveIds), keeping the chosen modifier. The chosen tile
-   has aria-pressed and a ring in its rim colour.
-4. THE SYSTEM SHALL give tiles a lighter frosted fill, an inner highlight and an
-   inset edge, with no backdrop-filter.
-5. THE SYSTEM SHALL sweep a soft light across a tile from left to right, slowly,
-   with no hard edge, only inside the no-preference block. It plays on the chosen
-   tile always and on other tiles on hover and focus.
-6. THE SYSTEM SHALL allow at most eight blurred cards (this replaces R2.4 of
-   ghost-ui-and-glass). Tiles are not counted.
-7. THE SYSTEM SHALL order the cards as ghost-ui-and-glass R1.3 says. Web (Demo card shown):
-   Companion, Playtime | Library, Goals, Wardrobe | Notifications, Scare level, Demo controls.
-   Desktop (no Demo card): Companion, Playtime | Library, Goals | Notifications, Wardrobe,
-   Scare level. Below 900 px: one column in that reading order.
-
-Check: auto (CSS-text tests, a pure tile-view function); manual.
-
-### R6: Costume card after the change
-
-1. THE SYSTEM SHALL show in the Costume card the current pack name, a one-line
-   description (the pack's tone) and the Mild/Intense control.
-2. THE SYSTEM SHALL no longer show pack chips there; choosing a pack happens in
-   the Wardrobe.
-
-Check: auto (a pure view function); manual.
+### R6: Costume card after the change. DONE (ghost-ui-and-glass)
 
 ### R7: The Prism pack
+1. id prism, name "Prism", setting "calm", tone "calm and caring, with soft humour". No
+   accessory. Coven still loads first.
+2. 10 lines in tier1 and 10 in tier2, copied exactly from docs/drafts/lines.md; only
+   {game} and {minutes}; each at most 90 characters.
+3. Sounds snd/tier1.mp3 and snd/tier2.mp3 (CC0, licence rows exist).
+4. Accents cyan, lilac and soft rose for tiers 0, 1, 2, each 3:1 on --card-fill-solid.
+   Rim cyan-white. Backdrop backdrop.webp.
+5. (tier words: DROPPED.)
+6. WHEN Mild is chosen, Prism stays at tier 1 or lower, as for every pack.
+Check: auto (allPacks, contrast); manual.
 
-1. THE SYSTEM SHALL ship a pack with id prism, name "Prism", setting "calm" and
-   tone "calm and caring, with soft humour". It is selectable. Coven still loads
-   first.
-2. THE SYSTEM SHALL give it 10 lines in tier1 and 10 in tier2: gentle, never
-   scary, only {game} and {minutes}, each at most 90 characters.
-3. THE SYSTEM SHALL give it two CC0 chime sounds, each with a licence row.
-4. THE SYSTEM SHALL give it accents for tiers 0, 1 and 2 at 3:1 or better on
-   --card-fill-solid, and a cool cyan-white rim.
-5. THE SYSTEM SHALL give it tierNames focus, stretch and rest.
-6. THE SYSTEM SHALL give it a shimmering iridescent backdrop and no accessory.
-7. WHEN the Mild modifier is chosen, THE SYSTEM SHALL keep Prism at tier 1 or
-   lower, as for every pack.
+### R8: Coven
+1. Coven SHALL have its backdrop (backdrop.webp) and a gold rim passing 3:1.
+2. R8.2 (own hat) and R8.3 (hat licence row): DONE.
 
-Check: auto (allPacks, contrast, length and placeholder tests); manual.
+### R13: The Xmas pack
+1. id xmas, name "Xmas", accessory accessory.svg (own drawing, exists), tier accents
+   frosty blue, gold, holly red (each 3:1), a cranberry or frosty-silver rim, backdrop
+   backdrop.webp, sounds snd/tier1.mp3 and snd/tier2.mp3, 10 + 10 lines copied exactly
+   from docs/drafts/lines.md.
+2. THE SYSTEM SHALL keep the head-crop tests valid with the Xmas hat (HEAD_BOX, or add the
+   hat bounds as for Coven).
+Check: auto; manual.
 
-### R8: Coven's look
+### R14: Welcome notes (skip if short on time)
+1. A pack MAY set welcome { firstOpen, afterBreak }, one line each, no placeholders,
+   at most 90 characters.
+2. WHEN the app opens for the first time that day, THE SYSTEM SHALL show the active
+   pack's firstOpen note once. WHEN the first session after a full break starts, it SHALL
+   show afterBreak.
+3. The note is in the page (role status), has a Dismiss button, and plays no sound and
+   sends no OS notification.
+Check: auto (pure decision function, loader); manual.
 
-1. THE SYSTEM SHALL give Coven a dark stained-glass backdrop and a gold rim.
-2. THE SYSTEM SHALL replace the placeholder hat with the author's own drawing at
-   the same path (accessory.svg): in the ghost's viewBox, with no ids. WHEN its
-   bounds change, HEAD_BOX and the hat constant in the tests are updated.
-3. THE SYSTEM SHALL record the new hat in docs/asset-licenses.md.
+### R15: Docs
+1. docs/asset-licenses.md has a row per backdrop (title, author, URL, Unsplash License,
+   "cropped to 1920x1080, WebP"); rows for assets now in use lose "not used yet".
+2. README has a short themes section (no screenshots yet).
 
-Check: auto (the accessory test, the HEAD_BOX tests); manual.
+### R16: Process
+verify green after each task; one read-only verdict per task in docs/handoff-worlds/;
+no change in desktop/ or extension/.
 
-### R9: Animated card rim (stretch)
+### R17: Open toasts on a pack change (2026-12-02)
+1. WHEN the active character pack changes, THE SYSTEM SHALL remove every open reminder
+   toast from the page. This replaces the old note "a pack switch recolours open toasts".
+2. THE SYSTEM SHALL do this in the UI only, like the stale-toast clearing: no engine event,
+   so the toasts count as neither ignored nor acknowledged.
+3. WHEN only the modifier (Mild/Intense) changes, the existing rule applies: toasts above the
+   new ceiling are removed, the others stay.
+Check: auto (pure toastIdsToClear, App source check); manual.
 
-1. THE SYSTEM SHALL move a slow light sweep around each card rim, outside the text
-   area, 10 to 14 seconds a loop, only inside the no-preference block. Toasts and
-   tiles are excluded.
-2. WHEN reduced motion is on, THE SYSTEM SHALL show a static rim.
+### R18: Card rim strength (2026-12-02)
+Card rims were too faint on backdrops. --rim-mix, --rim-mix-top and --rim-mix-bottom are
+raised by about half (22/45/8 % to 33/68/12 %). Controls keep their rim. Rim colours stay
+at 3:1 against --card-fill-solid.
 
-Check: auto (CSS-text tests, the motion scan); manual.
+### R19: Costume change on the room ghost (2026-12-02) DONE
+1. WHEN the active character changes (never on a load or reload), the room ghost rises about 6 px
+   (120 ms), swirls out (rotate about 180 deg, scale to about 0.6, opacity to 0; 200 ms), stays hidden
+   80 ms, then swirls back in (200 ms) and settles. About 600 ms in all.
+2. The old accessory stays until the ghost is invisible. It swaps at the hidden midpoint (320 ms),
+   timed with the injected Scheduler (costumeSwap.ts).
+3. Room ghost only (crop full), on a wrapper inside the shell; the scale stays on the inner element.
+   Toast avatars change at once.
+4. A second change during the animation restarts it; the ghost ends visible with the latest accessory.
+5. Only transform and opacity animate, only inside prefers-reduced-motion: no-preference. Under
+   reduced motion nothing moves and the accessory swaps at once.
+Check: auto (costumeSwap tests with a manual scheduler, CSS-text and motion-scan tests); manual.
 
-### R10: Cleanup
-
-1. THE SYSTEM SHALL remove flameId, data-flame, the flame entries of LISTED_ID
-   and their tests, because no requirement keeps them.
-2. THE SYSTEM SHALL remove the .area-* wrapper divs and the unused --pattern-url
-   line.
-3. R1.4 of ghost-ui-and-glass reads 700 px.
-
-Check: auto (grep, tests).
-
-### R11: Defaults and persistence
-
-1. THE SYSTEM SHALL keep Coven as the pack that loads first (DEFAULT_CHARACTER_ID
-   unchanged). Saved choices survive a reload, and an unknown saved id falls back
-   as before.
-
-Check: auto (existing tests), manual.
-
-### R12: Checks and evidence
-
-1. THE SYSTEM SHALL pass a manual checklist on both packs in Firefox, Brave and
-   Chrome: layout, switching packs, reduced motion, keyboard, sound, and widths
-   of 1366, 390 and 360 px.
-2. THE SYSTEM SHALL have screenshots of both packs in docs/screenshots, with every
-   defect logged in docs/writeup-notes.md.
-3. THE SYSTEM SHALL show no console errors during the checks.
-
-Check: manual.
+### R20: Wardrobe tiles (2026-12-02) DONE
+1. Tiles sit in a row that wraps (flex, wrap, gap); keyboard order and aria-pressed are unchanged.
+2. The chosen tile has a slow soft glint (10 s loop, --shine at 0.10 alpha, transform only), inside the
+   no-preference block, on that tile only. No card border animates anywhere.
+3. The card rim is 3px (was 2px); toasts stay 2px; controls keep 1px.

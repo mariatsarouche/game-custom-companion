@@ -1,0 +1,51 @@
+{
+  "id": "prism",
+  "name": "Prism",
+  "setting": "calm",
+  "tone": "calm and caring, with soft humour",
+  "backdrop": "backdrop.webp",
+  "rim": "#bfeeff",
+  "welcome": {
+    "firstOpen": "A fresh spectrum for a fresh day. Settle in gently.",
+    "afterBreak": "Welcome back. The light looks clearer after a rest."
+  },
+  "tiers": {
+    "0": {
+      "accent": "#62c6e6"
+    },
+    "1": {
+      "accent": "#b79df0",
+      "sound": "snd/tier1.mp3"
+    },
+    "2": {
+      "accent": "#f29bb8",
+      "sound": "snd/tier2.mp3"
+    }
+  },
+  "lines": {
+    "tier1": [
+      "A soft light shifts. {game} has had you for {minutes} minutes. Breathe out.",
+      "{minutes} minutes in. A sip of water would sparkle right now.",
+      "The colours are drifting. Maybe your eyes would like to drift too.",
+      "Gentle reminder: {minutes} minutes of {game}. Roll your shoulders back.",
+      "A small pause now keeps the whole spectrum bright later.",
+      "Look at something far away for a moment. {game} will wait.",
+      "Light bends and so can you. Stand up and stretch for a minute.",
+      "{minutes} minutes of focus. That deserves a quiet breath.",
+      "The film shimmers. Unclench your jaw and soften your hands.",
+      "A calm break now, and {game} will feel fresh again."
+    ],
+    "tier2": [
+      "{minutes} minutes now. Time to step away and let the light rest.",
+      "Your focus has been bright for a long while. Please take a real break.",
+      "Even prisms need darkness to shine. Close {game} for a few minutes.",
+      "{minutes} minutes of {game}. Stand, stretch, and drink some water.",
+      "The colours are fading into one. Your eyes are asking for a pause.",
+      "Kindly: you've been at {game} for {minutes} minutes. Rest now.",
+      "Step outside the glow for a while. You'll see more clearly after.",
+      "A long stretch deserves a long breath. Walk around for a bit.",
+      "{game} has held you for {minutes} minutes. Let it go for now.",
+      "Rest is part of the work. Take ten quiet minutes for yourself."
+    ]
+  }
+}

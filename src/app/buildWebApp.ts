@@ -137,6 +137,7 @@ export async function buildWebApp(deps: BuildWebAppDeps): Promise<WebApp> {
     rawSvg: packs.rawSvg,
     gameBest: createBestStore(store),
     gameRng: new SeededRng(realNow()),
+    welcomeStore: store,
     unlockAudio: () => {
       sound.unlock();
     },

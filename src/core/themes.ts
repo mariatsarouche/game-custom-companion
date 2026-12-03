@@ -17,6 +17,12 @@ export interface CharacterPack {
   accessory: string | null;
   room: string | null;
   pattern: string | null;
+  /** The card rim colour (#rrggbb). Absent: the tier-0 accent is used. */
+  rim?: string;
+  /** Resolved URL of the static page backdrop (.webp). Absent: no backdrop layer. */
+  backdrop?: string;
+  /** Two in-page notes, no placeholders: the first open of the day and the first session after a full break. */
+  welcome?: { firstOpen: string; afterBreak: string };
   tiers: Record<Tier, TierLook>; // asset fields are resolved URLs
   lines: Partial<Record<PoolName, readonly string[]>>;
 }
@@ -64,6 +70,8 @@ const backgroundSchema = assetPath(/\.(svg|webp|png)$/);
 const accessorySchema = assetPath(/\.svg$/);
 const roomSchema = assetPath(/\.(svg|webp|png)$/);
 const patternSchema = assetPath(/\.svg$/);
+const rimSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+const backdropSchema = assetPath(/\.webp$/);
 const nonBlankSchema = z.string().refine((value) => value.trim().length > 0);
 
 // Tier 0 may omit its sound; tiers 1 and 2 must have one.
@@ -105,6 +113,14 @@ const lineSchema = z.string().superRefine((line, ctx) => {
   if (bad !== null) ctx.addIssue({ code: 'custom', message: `unknown placeholder "${bad}"` });
 });
 
+/** A welcome note: one non-blank line, at most 90 characters, no braces at all (no placeholders). */
+const welcomeLineSchema = z.string().superRefine((line, ctx) => {
+  if (line.trim().length === 0) ctx.addIssue({ code: 'custom', message: 'empty line' });
+  else if (line.length > MAX_LINE_LENGTH) ctx.addIssue({ code: 'custom', message: `longer than ${MAX_LINE_LENGTH} characters` });
+  else if (/[{}]/.test(line)) ctx.addIssue({ code: 'custom', message: 'placeholders are not allowed in a welcome note' });
+});
+const welcomeSchema = z.object({ firstOpen: welcomeLineSchema, afterBreak: welcomeLineSchema });
+
 const poolSchema = z.array(lineSchema).min(MIN_POOL_SIZE);
 
 export const characterPackSchema = z.object({
@@ -115,6 +131,9 @@ export const characterPackSchema = z.object({
   accessory: accessorySchema.optional(),
   room: roomSchema.optional(),
   pattern: patternSchema.optional(),
+  rim: rimSchema.optional(),
+  backdrop: backdropSchema.optional(),
+  welcome: welcomeSchema.optional(),
   tiers: z.object({
     '0': optionalSoundTierSchema,
     '1': requiredSoundTierSchema,
@@ -164,6 +183,8 @@ function buildCharacter(
     accent: tier.accent,
     sound: url(tier.sound),
   });
+  const backdropUrl = url(parsed.backdrop);
+  const backdropEntry = backdropUrl === null ? {} : { backdrop: backdropUrl };
   const pack: CharacterPack = {
     id: parsed.id,
     name: parsed.name,
@@ -172,6 +193,9 @@ function buildCharacter(
     accessory: url(parsed.accessory),
     room: url(parsed.room),
     pattern: url(parsed.pattern),
+    ...(parsed.rim === undefined ? {} : { rim: parsed.rim }),
+    ...backdropEntry,
+    ...(parsed.welcome === undefined ? {} : { welcome: parsed.welcome }),
     tiers: { 0: look(parsed.tiers['0']), 1: look(parsed.tiers['1']), 2: look(parsed.tiers['2']) },
     lines: {
       tier1: parsed.lines.tier1,

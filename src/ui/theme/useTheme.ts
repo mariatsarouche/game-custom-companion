@@ -6,6 +6,9 @@ import type { Snapshot, Tier } from '../../core/types';
 /** The page accent when no character pack is loaded: the --accent token of tokens.css. */
 export const FALLBACK_ACCENT = '#8a63d2';
 
+/** The page rim when no character pack is loaded: the --rim token of tokens.css. */
+export const FALLBACK_RIM = '#cfd8ee';
+
 export interface ThemePacks {
   characters: readonly CharacterPack[];
   modifiers: readonly ModifierPack[];
@@ -16,6 +19,10 @@ export interface Theme {
   tier: Tier;
   /** The active character's tier-0 accent. Constant across tiers. */
   accent: string;
+  /** The card rim: the pack's rim, else its tier-0 accent, else the token rim. Constant across tiers. */
+  rim: string;
+  /** URL of the static page backdrop, or null. Constant across tiers. */
+  backdropUrl: string | null;
   roomUrl: string | null;
   patternUrl: string | null;
   /** Key into the rawSvg map of AppProps, or null. */
@@ -32,6 +39,8 @@ export function resolveTheme(snapshot: Pick<Snapshot, 'tier' | 'activePackIds'>,
   return {
     tier: effectiveTier(snapshot.tier, modifier),
     accent: character === null ? FALLBACK_ACCENT : character.tiers[0].accent,
+    rim: character === null ? FALLBACK_RIM : (character.rim ?? character.tiers[0].accent),
+    backdropUrl: character?.backdrop ?? null,
     roomUrl: character?.room ?? null,
     patternUrl: character?.pattern ?? null,
     accessoryUrl: character?.accessory ?? null,

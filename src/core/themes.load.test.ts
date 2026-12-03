@@ -352,3 +352,64 @@ describe('resolveActive', () => {
   });
 });
 
+
+describe('loadPacks rim and backdrop', () => {
+  it('a valid rim is kept, and a pack without one has no rim key', () => {
+    const withRim = loadPacks([{ dir: 'character/a', data: { ...minimalPack('a'), rim: '#C8A24A' } }], assetsFor(['character/a']));
+    expect(withRim.warnings).toStrictEqual([]);
+    expect(withRim.characters[0].rim).toBe('#C8A24A');
+    const without = loadPacks([{ dir: 'character/b', data: minimalPack('b') }], assetsFor(['character/b']));
+    expect(without.characters[0]).not.toHaveProperty('rim');
+  });
+
+  it('an invalid rim gives INVALID_PACK naming the pack and the field', () => {
+    for (const rim of ['gold', '#fff', '#12345g', '123456', '', 7]) {
+      const out = loadPacks([{ dir: 'character/a', data: { ...minimalPack('a'), rim } }], new Map());
+      expect(out.characters, String(rim)).toStrictEqual([]);
+      expect(out.warnings, String(rim)).toHaveLength(1);
+      expect(out.warnings[0].code, String(rim)).toBe('INVALID_PACK');
+      expect(out.warnings[0].message.startsWith('a: rim: '), out.warnings[0].message).toBe(true);
+    }
+  });
+
+  it('a backdrop becomes a URL, only .webp is accepted, and a missing file is MISSING_ASSET', () => {
+    const assets = assetsFor(['character/a']);
+    assets.set('character/a/back.webp', '/u/back.webp');
+    const ok = loadPacks([{ dir: 'character/a', data: { ...minimalPack('a'), backdrop: 'back.webp' } }], assets);
+    expect(ok.warnings).toStrictEqual([]);
+    expect(ok.characters[0].backdrop).toBe('/u/back.webp');
+    expect(loadPacks([{ dir: 'character/b', data: minimalPack('b') }], assetsFor(['character/b'])).characters[0]).not.toHaveProperty('backdrop');
+    const bad = loadPacks([{ dir: 'character/a', data: { ...minimalPack('a'), backdrop: 'back.png' } }], assets);
+    expect(bad.warnings[0].message.startsWith('a: backdrop: ')).toBe(true);
+    const missing = loadPacks([{ dir: 'character/a', data: { ...minimalPack('a'), backdrop: 'gone.webp' } }], assets);
+    expect(missing.warnings[0].code).toBe('MISSING_ASSET');
+  });
+});
+
+describe('loadPacks welcome', () => {
+  const welcome = { firstOpen: 'Welcome in.', afterBreak: 'Welcome back.' };
+  const load = (value: unknown) =>
+    loadPacks([{ dir: 'character/a', data: { ...minimalPack('a'), welcome: value } }], assetsFor(['character/a']));
+
+  it('keeps a valid welcome, and a pack without one has no welcome key', () => {
+    expect(load(welcome).characters[0].welcome).toStrictEqual(welcome);
+    expect(loadPacks([{ dir: 'character/b', data: minimalPack('b') }], assetsFor(['character/b'])).characters[0]).not.toHaveProperty('welcome');
+  });
+
+  it('rejects a missing, blank, long or braced note, naming the pack and the field', () => {
+    const cases: Array<[string, unknown, string]> = [
+      ['missing afterBreak', { firstOpen: 'x' }, 'a: welcome.afterBreak: '],
+      ['blank firstOpen', { ...welcome, firstOpen: '  ' }, 'a: welcome.firstOpen: '],
+      ['91 characters', { ...welcome, afterBreak: 'x'.repeat(91) }, 'a: welcome.afterBreak: '],
+      ['placeholder', { ...welcome, firstOpen: 'Hi {game}' }, 'a: welcome.firstOpen: '],
+      ['stray brace', { ...welcome, firstOpen: 'Hi }' }, 'a: welcome.firstOpen: '],
+    ];
+    for (const [label, value, prefix] of cases) {
+      const out = load(value);
+      expect(out.characters, label).toStrictEqual([]);
+      expect(out.warnings[0]?.code, label).toBe('INVALID_PACK');
+      expect(out.warnings[0]?.message.startsWith(prefix), `${label}: ${out.warnings[0]?.message}`).toBe(true);
+    }
+    expect(load({ ...welcome, afterBreak: 'x'.repeat(90) }).warnings).toStrictEqual([]);
+  });
+});

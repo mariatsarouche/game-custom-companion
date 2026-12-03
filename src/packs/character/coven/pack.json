@@ -4,6 +4,12 @@
   "setting": "witchy",
   "tone": "dry",
   "accessory": "accessory.svg",
+  "backdrop": "backdrop.webp",
+  "rim": "#d4af37",
+  "welcome": {
+    "firstOpen": "The coven gathers. Light a candle and let's begin, dear.",
+    "afterBreak": "Welcome back from the mist. Rested hands make better magic."
+  },
   "tiers": {
     "0": {
       "accent": "#8a63d2"

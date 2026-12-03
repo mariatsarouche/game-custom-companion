@@ -7,6 +7,8 @@ export interface CharacterChoice {
   chosen: boolean;
   /** The pack's tier-0 accent, for the button border. */
   accent: string;
+  /** The pack's rim colour: its rim, else its tier-0 accent. For the dot and the ring. */
+  rim: string;
   /** Key into the rawSvg map, or null. */
   accessoryUrl: string | null;
 }
@@ -35,6 +37,7 @@ export function costumeView(
       name: pack.name,
       chosen: pack.id === active.character?.id,
       accent: pack.tiers[0].accent,
+      rim: pack.rim ?? pack.tiers[0].accent,
       accessoryUrl: pack.accessory,
     })),
     // Gentle to strong: by ceiling, lowest first. The sort is stable, so equal ceilings keep the pack order.

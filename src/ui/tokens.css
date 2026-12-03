@@ -16,6 +16,7 @@
   --vignette: 0.55;
   --pattern: 0.05;
   --scrim: 0.40;
+  --scrim-backdrop: 0.75;
   --toast-space: 360px;
   --toast-top: 6.375rem;
   --toast-heading-height: calc(2 * var(--pad) + 1.5rem);
@@ -37,9 +38,9 @@
   --control-rim-mix-top: 55%;
   --control-rim-mix-bottom: 10%;
   --rim: #cfd8ee;
-  --rim-mix: 22%;
-  --rim-mix-top: 45%;
-  --rim-mix-bottom: 8%;
+  --rim-mix: 33%;
+  --rim-mix-top: 68%;
+  --rim-mix-bottom: 12%;
   --highlight: rgba(255, 255, 255, 0.45);
   --specular: rgba(255, 255, 255, 0.02);
   --sheen: rgba(255, 255, 255, 0.02);
@@ -47,4 +48,5 @@
   --inner-dark: rgba(0, 0, 0, 0.30);
   --shadow-small: 0 2px 8px rgba(0, 0, 0, 0.35);
   --radius-pill: 999px;
+  --shine: rgba(255, 255, 255, 0.10);
 }
