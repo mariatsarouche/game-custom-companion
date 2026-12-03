@@ -3,7 +3,6 @@ import type { Engine } from '../core/engine';
 import type { Rng } from '../core/rng';
 import { resolveActive } from '../core/themes';
 import type { CharacterPack, ModifierPack } from '../core/themes';
-import type { Tier } from '../core/types';
 import type { Platform } from '../ports/Platform';
 import type { Scheduler } from '../ports/Scheduler';
 import { CompanionCard } from './cards/CompanionCard';
@@ -24,7 +23,8 @@ import { Stage } from './Stage';
 import { toastIdsToClear } from './staleToasts';
 import { ToastHost } from './ToastHost';
 import type { ToastStore } from './toasts';
-import { shouldShake } from './theme/moment';
+import { createTierBaseline } from './theme/moment';
+import type { TierBaseline } from './theme/moment';
 import { useCostumeSwap } from './theme/useCostumeSwap';
 import { useTheme } from './theme/useTheme';
 import { SwirlContext } from './ghost/SwirlContext';
@@ -112,12 +112,20 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
     for (const id of toastIdsToClear(toasts.list(), theme.tier, previousCharacterId.current, characterId)) toasts.dismiss(id);
     previousCharacterId.current = characterId;
   }, [theme.tier, characterId, toasts]);
-  // The tier 2 moment: a 450 ms flag when the tier rises to 2 while the page is open, never on load.
-  const previousTier = useRef<Tier | null>(null);
+  // The tier 2 moment: a 450 ms flag when the tier rises to 2 after the page has settled. The tier at load and the
+  // tier a resumed session shows at the first tick are the baseline, never a rise (A6).
+  const baseline = useRef<TierBaseline | null>(null);
+  useEffect(() => {
+    const created = createTierBaseline(scheduler);
+    baseline.current = created;
+    return () => {
+      created.dispose();
+      baseline.current = null;
+    };
+  }, [scheduler]);
   const [moment, setMoment] = useState(false);
   useEffect(() => {
-    const shake = shouldShake(previousTier.current, theme.tier);
-    previousTier.current = theme.tier;
+    const shake = baseline.current?.observe(theme.tier) ?? false;
     if (!shake) return undefined;
     setMoment(true);
     const handle = scheduler.setTimeout(() => setMoment(false), 450);

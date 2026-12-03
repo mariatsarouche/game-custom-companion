@@ -37,7 +37,7 @@ export function LibraryCard({ snapshot, shell, demo, scheduler }: LibraryCardPro
   const games = activeGames(snapshot.games);
   // A game that was removed while it was being edited ends the edit.
   const editing = editingId !== null && games.some((game) => game.id === editingId) ? editingId : null;
-  // After an Add, bring the new (last) row into view inside the list. The scroll is instant, so reduced motion is respected.
+  // Focus goes back to a restored game's name button once its row is in the list.
   useEffect(() => {
     if (focusAfterRestore.current !== null) {
       const button = nameButtons.current.get(focusAfterRestore.current);
@@ -46,10 +46,19 @@ export function LibraryCard({ snapshot, shell, demo, scheduler }: LibraryCardPro
         button.focus();
       }
     }
-    if (!scrollToNewest.current) return;
+  });
+  // After an Add, bring the new (last) row into view inside the list. The snapshot that holds the new game arrives
+  // after the Add (it is throttled), so this is keyed on the number of games, not on the render of the click.
+  // The scroll is instant, so reduced motion is respected.
+  const gameCount = games.length;
+  const previousGameCount = useRef(gameCount);
+  useEffect(() => {
+    const grew = gameCount > previousGameCount.current;
+    previousGameCount.current = gameCount;
+    if (!grew || !scrollToNewest.current) return;
     scrollToNewest.current = false;
     listRef.current?.lastElementChild?.scrollIntoView({ block: 'nearest' });
-  });
+  }, [gameCount]);
   function clearForm(): void {
     setName('');
     setExecutable('');

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterPack, ModifierPack } from '../core/themes';
 import type { Session } from '../core/types';
-import { createSavedFlag, FAST_FORWARD_STEPS, isGameRunning, nextActiveIds, parseGameForm, parseGoalsForm, SAVED_FADE_MS, SAVED_NOTE_MS, savedFadeMs } from './forms';
+import { createSavedFlag, FAST_FORWARD_STEPS, isGameRunning, nextActiveIds, parseGameForm, parseGoalsForm, plainGoalsError, SAVED_FADE_MS, SAVED_NOTE_MS, savedFadeMs } from './forms';
 import type { SavedState } from './forms';
+import { validateGoals } from '../core/goals';
 
 describe('parseGameForm', () => {
   it('parseGameForm trims and accepts a valid game', () => {
@@ -57,9 +58,12 @@ describe('parseGoalsForm', () => {
       });
       if (result.ok) throw new Error(`value '${bad}' was accepted`);
       expect(result.errors).toHaveLength(3);
-      expect(result.errors[0]).toContain('dailyLimitMinutes');
-      expect(result.errors[1]).toContain('maxContinuousMinutes');
-      expect(result.errors[2]).toContain('breakMinutes');
+      // Plain words with the names the card shows, no field identifiers.
+      const words = bad === '0' ? 'must be at least 1 minute.' : 'minutes for';
+      expect(result.errors[0]).toContain('Daily limit');
+      expect(result.errors[1]).toContain('Max continuous');
+      expect(result.errors[2]).toContain('Break length');
+      for (const error of result.errors) expect(error).toContain(words);
     }
   });
 });
@@ -265,5 +269,40 @@ describe('createSavedFlag', () => {
     createSavedFlag(scheduler, (state) => seen.push(state), () => 0, 500).flash();
     scheduler.advance(500);
     expect(seen).toStrictEqual(['visible', 'idle']);
+  });
+});
+
+describe('parseGoalsForm error words (plain, mapped in the form layer)', () => {
+  it('a value that is not whole minutes says what to enter for that field', () => {
+    for (const bad of ['', 'abc', '1.5', '-1', '+5', '1e2']) {
+      expect(parseGoalsForm({ dailyLimitMinutes: bad, maxContinuousMinutes: '30', breakMinutes: '5' })).toStrictEqual({
+        ok: false,
+        errors: ['Enter a whole number of minutes for Daily limit.'],
+      });
+    }
+    expect(parseGoalsForm({ dailyLimitMinutes: '60', maxContinuousMinutes: 'x', breakMinutes: '' })).toStrictEqual({
+      ok: false,
+      errors: ['Enter a whole number of minutes for Max continuous.', 'Enter a whole number of minutes for Break length.'],
+    });
+  });
+
+  it('zero passes the digit check and core refuses it; the message is in plain words', () => {
+    expect(parseGoalsForm({ dailyLimitMinutes: '60', maxContinuousMinutes: '0', breakMinutes: '5' })).toStrictEqual({
+      ok: false,
+      errors: ['Max continuous must be at least 1 minute.'],
+    });
+  });
+
+  it('plainGoalsError maps the core wording and leaves other messages alone', () => {
+    expect(plainGoalsError('breakMinutes must be a positive integer, got 0')).toBe('Break length must be at least 1 minute.');
+    expect(plainGoalsError('dailyLimitMinutes is missing; expected a positive integer')).toBe('Daily limit must be at least 1 minute.');
+    expect(plainGoalsError('goals must be an object with the three goal fields')).toBe('goals must be an object with the three goal fields');
+  });
+
+  it('core keeps its technical wording (the mapping is in the form layer only)', () => {
+    expect(validateGoals({ dailyLimitMinutes: 0, maxContinuousMinutes: 30, breakMinutes: 5 })).toStrictEqual({
+      ok: false,
+      errors: ['dailyLimitMinutes must be a positive integer, got 0'],
+    });
   });
 });

@@ -254,12 +254,13 @@ ticks the task and commits.
   - d. Fix defects found. Note surprises in docs/writeup-notes.md.
   - Checklist (the author ticks each item by hand while checking; nothing here is ticked by the builder):
   - A. 1366x768, Intense, default goals 240/120/10:
-    - A1 One page, open states right (Room, Companion, Costume, Library, Goals,
-         Notifications and Demo controls open), tab title "Costume Companion (web)",
+    - A1 One page, open states right (Companion, Playtime, Wardrobe, Scare level, Library,
+         Goals, Notifications and Demo controls open), tab title "Costume Companion (web)",
          favicon is the ghost.
-    - A2 The Room card is a transparent glass card with the ghost on it, no
-         gradient, no picture; the hat is visible; ghost about 240px wide; the
-         Costume preview and toast avatar crop shows the head and hat.
+    - A2 The Companion card is a transparent glass card with the ghost on it, no
+         gradient, no picture; the hat is visible; ghost about 240px wide. There is
+         no Costume preview ghost any more; the head and hat crop is checked on the
+         toast avatar.
     - A3 One press of Run demo walks tiers 0, 1, 2 with no console errors; "Step n
          of 3"; a second press cancels; after a run the hint "Press Reset demo
          before running again." shows; with the Demo game removed the button is
@@ -277,7 +278,7 @@ ticks the task and commits.
     - A10 Mild: presentation tier stops at 1, the engine tier in Demo controls
           reaches 2.
     - A11 "Demo game" (process name demodemo) seeded once on an empty library; removed, it is not re-added.
-    - A12 Companion shows "idle" with no open session.
+    - A12 Playtime shows "idle" with no open session.
   - B. 390 px and 360 px: one column, room first, no sideways scroll even with a
        toast open at 360 px; ghost about 160px wide.
   - C. Keyboard only: Tab reaches every control; every card opens and closes with
@@ -307,9 +308,9 @@ ticks the task and commits.
        brings the old game back under the name typed in the form and clears the form, Cancel
        keeps the typed values and focuses Name, typing closes the prompt; the Demo game
        removed is not re-seeded on reload and adding "demodemo" again offers Restore. Notifications: enabled and muted are
-       independent. Costume: each character and modifier; ceiling changes at once;
+       independent. Wardrobe and Scare level: each character and modifier; ceiling changes at once;
        choice survives a reload; chosen state is a ring, not an outline. The ghost
-       appears three times (room, costume preview, toast avatar) with no id clash.
+       appears in the Companion card and in each toast avatar, with no id clash.
        Works offline and with no accounts; data survives a reload.
   - Screenshots in docs/screenshots, each under 500 KB: tier0-1366x768, tier1
     (toast), tier2 (toast), mild-cap (Demo controls open), demo-controls,

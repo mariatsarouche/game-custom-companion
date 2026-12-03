@@ -102,6 +102,18 @@ export function rejectedMessages(events: readonly OutgoingEvent[]): string[] {
 export type GoalsFormResult = { ok: true; goals: Goals } | { ok: false; errors: string[] };
 
 const GOAL_FIELDS = ['dailyLimitMinutes', 'maxContinuousMinutes', 'breakMinutes'] as const;
+/** The names the Goals card shows for its fields, used in the error lines. */
+const GOAL_LABELS: Readonly<Record<(typeof GOAL_FIELDS)[number], string>> = {
+  dailyLimitMinutes: 'Daily limit',
+  maxContinuousMinutes: 'Max continuous',
+  breakMinutes: 'Break length',
+};
+/** A core goals error ("dailyLimitMinutes must be a positive integer, got 0") in the form's own words. Anything else passes through. */
+export function plainGoalsError(message: string): string {
+  const match = /^(dailyLimitMinutes|maxContinuousMinutes|breakMinutes) (?:must be a positive integer, got .*|is missing; expected a positive integer)$/.exec(message);
+  const field = match?.[1] as (typeof GOAL_FIELDS)[number] | undefined;
+  return field === undefined ? message : `${GOAL_LABELS[field]} must be at least 1 minute.`;
+}
 
 export function parseGoalsForm(input: Record<(typeof GOAL_FIELDS)[number], string>): GoalsFormResult {
   const errors: string[] = [];
@@ -116,12 +128,12 @@ export function parseGoalsForm(input: Record<(typeof GOAL_FIELDS)[number], strin
     if (/^\d+$/.test(text)) {
       numbers[field] = Number(text);
     } else {
-      errors.push(`${field} must be a whole number of minutes, got '${raw}'`);
+      errors.push(`Enter a whole number of minutes for ${GOAL_LABELS[field]}.`);
     }
   }
   if (errors.length > 0) return { ok: false, errors };
   const checked = validateGoals(numbers);
-  if (!checked.ok) return { ok: false, errors: checked.errors };
+  if (!checked.ok) return { ok: false, errors: checked.errors.map(plainGoalsError) };
   return { ok: true, goals: checked.goals };
 }
 

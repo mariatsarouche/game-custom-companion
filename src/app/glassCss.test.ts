@@ -1233,3 +1233,29 @@ describe('tier escalation: card rim and vignette', () => {
     expect(appSource).toContain('tierAccent={theme.lookFor(theme.tier)}');
   });
 });
+
+describe('A6 wiring: the shake uses the settled baseline', () => {
+  it('App feeds every tier to the baseline made on the injected scheduler, and no longer compares with the first render', () => {
+    expect(appSource).toContain('createTierBaseline(scheduler)');
+    expect(appSource).toContain('baseline.current?.observe(theme.tier) ?? false');
+    expect(appSource, 'the old first-render comparison is gone').not.toContain('shouldShake(previousTier.current');
+    expect(appSource).not.toContain('previousTier');
+  });
+});
+
+describe('Library: the new row scrolls into view after the snapshot that holds it', () => {
+  it('the scroll is an effect keyed on the number of games, runs only when the count grew after an Add, and is not in the every-render effect', () => {
+    expect(librarySource).toContain('const gameCount = games.length;');
+    const keyed = /useEffect\(\(\) => \{\s*const grew = gameCount > previousGameCount\.current;[^]*?\}, \[gameCount\]\);/.exec(librarySource)?.[0] ?? '';
+    expect(keyed, 'the keyed effect is found').not.toBe('');
+    expect(keyed).toContain('if (!grew || !scrollToNewest.current) return;');
+    expect(keyed).toContain("scrollIntoView({ block: 'nearest' })");
+    expect(keyed, 'the flag is used up').toContain('scrollToNewest.current = false;');
+    const everyRender = /useEffect\(\(\) => \{\s*if \(focusAfterRestore\.current !== null\)[^]*?\n {2}\}\);/.exec(librarySource)?.[0] ?? '';
+    expect(everyRender, 'the every-render effect is found').not.toBe('');
+    expect(everyRender, 'it no longer scrolls (the snapshot with the new row has not arrived on that render)').not.toContain('scrollIntoView');
+    expect(everyRender).not.toContain('scrollToNewest');
+    expect(librarySource, 'the flag is set once, in Add').toMatch(/function addGameFromForm[^]*?scrollToNewest\.current = true;/);
+    expect((librarySource.match(/scrollToNewest\.current = true/g) ?? []).length).toBe(1);
+  });
+});
