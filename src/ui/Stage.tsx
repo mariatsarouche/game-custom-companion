@@ -8,6 +8,8 @@ export interface StageProps {
   accent?: string;
   /** The pack's card rim. Without it the --rim token from tokens.css stays in effect. */
   rim?: string;
+  /** The pack's accent for the current tier. The card rims blend it in at tiers 1 and 2. Without it the rims stay the pack rim. */
+  tierAccent?: string;
   /** URL of the pack's static backdrop picture. Without it there is no backdrop layer. */
   backdropUrl?: string;
   /** URL of the pack's pattern image. Without it the pattern layer is empty. */
@@ -19,14 +21,14 @@ export interface StageProps {
   children: ReactNode;
 }
 
-type StageStyle = CSSProperties & Partial<Record<'--accent' | '--glow' | '--ghost-scale' | '--rim', string>>;
+type StageStyle = CSSProperties & Partial<Record<'--accent' | '--glow' | '--ghost-scale' | '--rim' | '--tier-accent', string>>;
 
 /**
  * The page root: the lit room behind the content. Layers, bottom to top: base colour (the root),
- * the backdrop picture (only when the pack has one), three blobs, pattern, scrim, vignette, content. It writes only --accent, --glow, --ghost-scale and --rim.
+ * the backdrop picture (only when the pack has one), three blobs, pattern, scrim, vignette, content. It writes only --accent, --glow, --ghost-scale, --rim and --tier-accent.
  * The pattern image goes inline on its own layer; the vignette, pattern and scrim strengths are fixed tokens.
  */
-export function Stage({ tier, accent, rim, backdropUrl, patternUrl, moment, inpageToasts, children }: StageProps) {
+export function Stage({ tier, accent, rim, tierAccent, backdropUrl, patternUrl, moment, inpageToasts, children }: StageProps) {
   const atmosphere = tierAtmosphere(tier);
   const style: StageStyle = {
     '--glow': String(atmosphere.glow),
@@ -34,6 +36,7 @@ export function Stage({ tier, accent, rim, backdropUrl, patternUrl, moment, inpa
   };
   if (accent !== undefined) style['--accent'] = accent;
   if (rim !== undefined) style['--rim'] = rim;
+  if (tierAccent !== undefined) style['--tier-accent'] = tierAccent;
   return (
     <div className="stage" data-tier={tier} data-moment={moment === true ? 'shake' : undefined} data-inpage-toasts={inpageToasts === true ? '' : undefined} data-backdrop={backdropUrl === undefined ? undefined : ''} style={style}>
       {backdropUrl !== undefined && (

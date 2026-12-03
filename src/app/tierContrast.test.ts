@@ -153,6 +153,8 @@ describe('tokens and page contrast', () => {
       '--glow': '0.25',
       '--ghost-scale': '1',
       '--vignette': '0.55',
+      '--vignette-tier-1': '0.05',
+      '--vignette-tier-2': '0.12',
       '--pattern': '0.05',
       '--scrim': '0.40',
       '--scrim-backdrop': '0.75',
@@ -180,6 +182,8 @@ describe('tokens and page contrast', () => {
       '--rim-mix': '33%',
       '--rim-mix-top': '68%',
       '--rim-mix-bottom': '12%',
+      '--rim-tier-mix-1': '35%',
+      '--rim-tier-mix-2': '55%',
       '--highlight': 'rgba(255, 255, 255, 0.45)',
       '--specular': 'rgba(255, 255, 255, 0.02)',
       '--sheen': 'rgba(255, 255, 255, 0.02)',
@@ -387,5 +391,54 @@ describe('tile glint', () => {
     }
     expect(checked).toBeGreaterThanOrEqual(12);
     expect(shine.alpha, 'the glint is low alpha').toBeLessThanOrEqual(0.15);
+  });
+});
+
+describe('tier escalation: rim and vignette keep their contrast', () => {
+  const RIM_MIX: Record<Tier, number> = { 0: 0, 1: 0.35, 2: 0.55 };
+  const VIGNETTE_ADD: Record<Tier, number> = { 0: 0, 1: 0.05, 2: 0.12 };
+
+  it('the token values are the design values', () => {
+    expect(tokenValue('--rim-tier-mix-1')).toBe('35%');
+    expect(tokenValue('--rim-tier-mix-2')).toBe('55%');
+    expect(Number(tokenValue('--vignette')) + Number(tokenValue('--vignette-tier-1'))).toBeCloseTo(0.6, 10);
+    expect(Number(tokenValue('--vignette')) + Number(tokenValue('--vignette-tier-2'))).toBeCloseTo(0.67, 10);
+  });
+
+  it('the card rim at every tier of every pack (the pack rim with the tier accent blended in) is at least 3 to 1 against the solid fill', () => {
+    const solid = tokenValue('--card-fill-solid');
+    for (const pack of characters()) {
+      const rim = pack.rim ?? pack.tiers[0].accent;
+      for (const tier of TIERS) {
+        const blended = compositeOver(pack.tiers[tier].accent, RIM_MIX[tier], rim);
+        expect(contrastRatio(blended, solid), `${pack.id} tier ${tier} rim ${blended}`).toBeGreaterThanOrEqual(MIN_BORDER);
+      }
+    }
+    // The fallback (no pack): the token rim with the token accent.
+    for (const tier of TIERS) {
+      const blended = compositeOver(tokenValue('--accent'), RIM_MIX[tier], tokenValue('--rim'));
+      expect(contrastRatio(blended, solid), `fallback tier ${tier}`).toBeGreaterThanOrEqual(MIN_BORDER);
+    }
+    // The checker rejects a rim that blends toward a dark accent too far.
+    expect(contrastRatio(compositeOver('#101018', 1, '#cfd8ee'), solid), 'dark blend').toBeLessThan(MIN_BORDER);
+  });
+
+  it('text on the card stays readable at every tier with the stronger vignette: it darkens the page under the cards and never lightens it', () => {
+    const vignette = (tier: Tier): number => Number(tokenValue('--vignette')) + VIGNETTE_ADD[tier];
+    for (const source of accentSources()) {
+      for (const tier of TIERS) {
+        const glow = tierAtmosphere(tier).glow;
+        const page = pageBase(source.accent, glow, source.backdrop);
+        // The vignette is --bg-base at up to its opacity, under the cards (z-index 3, content 4).
+        const darkened = compositeOver(tokenValue('--bg-base'), vignette(tier), page);
+        const fill = cardFill();
+        for (const text of ['--text', '--text-dim']) {
+          const withVignette = contrastRatio(tokenValue(text), compositeOver(fill.colour, fill.alpha, darkened));
+          const without = contrastRatio(tokenValue(text), compositeOver(fill.colour, fill.alpha, page));
+          expect(withVignette, `${source.label} tier ${tier} ${text}`).toBeGreaterThanOrEqual(MIN_TEXT);
+          expect(withVignette, `${source.label} tier ${tier} ${text} not worse than without`).toBeGreaterThanOrEqual(without);
+        }
+      }
+    }
   });
 });

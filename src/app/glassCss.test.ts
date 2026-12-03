@@ -58,7 +58,7 @@ describe('glass.css card', () => {
     const rule = body ?? '';
     expect(declared(rule, 'border-width'), 'card rim is 3px, a whole pixel').toBe('3px');
     expect(declared(rule, 'border-style'), 'rim style').toBe('solid');
-    expect(declared(rule, 'border-color'), 'rim is lighter on top, darker at the bottom, built from --rim').toBe('color-mix(in srgb, var(--rim) var(--rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--rim-mix), transparent) color-mix(in srgb, var(--rim) var(--rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--rim-mix), transparent)');
+    expect(declared(rule, 'border-color'), 'rim is lighter on top, darker at the bottom, built from --card-rim (the pack rim with the tier accent blended in; --rim without a stage)').toBe('color-mix(in srgb, var(--card-rim, var(--rim)) var(--rim-mix-top), transparent) color-mix(in srgb, var(--card-rim, var(--rim)) var(--rim-mix), transparent) color-mix(in srgb, var(--card-rim, var(--rim)) var(--rim-mix-bottom), transparent) color-mix(in srgb, var(--card-rim, var(--rim)) var(--rim-mix), transparent)');
     expect(rule).toMatch(/border-radius:\s*var\(--radius\);/);
     expect(rule, 'translucent fill').toMatch(/background-color:\s*var\(--card-fill\);/);
     expect(rule, 'specular highlight at the top left').toMatch(/radial-gradient\(ellipse [^)]*at 12% 0%, var\(--specular\), transparent\)/);
@@ -135,7 +135,7 @@ describe('glass.css stage, grid and ghost', () => {
     expect(rule(css, '.stage-blob-4'), 'exactly three blobs').toBe('');
     expect(declared(rule(css, '.stage-pattern'), 'opacity'), 'pattern opacity').toBe('var(--pattern)');
     expect(declared(rule(css, '.stage-scrim'), 'opacity'), 'scrim opacity').toBe('var(--scrim)');
-    expect(declared(rule(css, '.stage-vignette'), 'opacity'), 'vignette opacity').toBe('var(--vignette)');
+    expect(declared(rule(css, '.stage-vignette'), 'opacity'), 'vignette opacity: the token plus the tier addition').toBe('calc(var(--vignette) + var(--vignette-add))');
     expect(declared(rule(css, '.stage'), 'background'), 'base colour').toBe('var(--bg-base)');
     const z = (selector: string): number => Number(declared(rule(css, selector), 'z-index'));
     const order = [z('.stage-blob'), z('.stage-pattern'), z('.stage-scrim'), z('.stage-vignette'), z('.stage-content')];
@@ -911,11 +911,12 @@ describe('glass.css transitions', () => {
   it('only three transitions (two tier ones and the Saved note fade) and nothing registers glow or scale', () => {
     const css = glassCss();
     const transitions = [...css.matchAll(/transition\s*:\s*([^;]+);/g)].map((m) => (m[1] ?? '').trim());
-    // Three as before, plus the costume change on the room ghost: base, rise, out, hidden (none), in and nothing else.
+    // Three as before, plus the tier rim of the cards (border-color, review of tier escalation), plus the costume change on the room ghost: base, rise, out, hidden (none), in and nothing else.
     expect(transitions, 'the transitions of the file').toStrictEqual([
       'opacity 400ms ease',
       'transform 400ms ease',
       'opacity 300ms ease',
+      'border-color 400ms ease',
       'transform 200ms ease, opacity 200ms ease',
       'transform 120ms ease',
       'transform 200ms ease-in, opacity 200ms ease-in',
@@ -1055,9 +1056,12 @@ describe('card rim width, tiles and motion for the costume change', () => {
     for (const m of block.matchAll(/transition\s*:\s*([^;]+);/g)) {
       for (const part of (m[1] ?? '').split(',')) {
         const property = part.trim().split(/\s+/)[0] ?? '';
-        expect(['transform', 'opacity', 'none'], `transition property ${property}`).toContain(property);
+        expect(['transform', 'opacity', 'none', 'border-color'], `transition property ${property}`).toContain(property);
       }
     }
+    // The one border-color transition is the card rim following the tier, and it is on .glass-card only.
+    expect([...block.matchAll(/border-color\s+\d+ms/g)].length, 'one border-color transition in the motion block').toBe(1);
+    expect(declared(rule(css, '.glass-card', MOTION_WITHIN), 'transition')).toBe('border-color 400ms ease');
     const glint = rule(css, '@keyframes tile-glint', MOTION_WITHIN);
     expect(glint, 'glint moves by transform only').toMatch(/transform:\s*translateX/);
     expect(glint.replace(/transform:[^;]+;/g, '').replace(/[\d.%,\s{}]/g, ''), 'only transform inside the keyframes').toBe('');
@@ -1075,7 +1079,7 @@ describe('card rim width, tiles and motion for the costume change', () => {
     expect(glint, 'no raw colour').not.toMatch(/#[0-9a-f]{3,8}|rgba?\(/i);
     const users = [...css.matchAll(/([^{}]*)\{[^{}]*animation:[^;}]*;/g)].map((m) => (m[1] ?? '').trim());
     for (const user of users) expect(user, 'no card or toast border animates').not.toMatch(/\.glass-card|\.toast/);
-    expect(css, 'no animated border-color').not.toMatch(/@keyframes[^{]*\{[^@]*border/);
+    for (const keyframes of css.match(/@keyframes[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g) ?? []) expect(keyframes, 'no keyframes animate a border').not.toMatch(/border/);
   });
 
   it('the room ghost alone gets the wrapper: Ghost renders it for the full crop only, and App feeds the delayed hat', () => {
@@ -1191,5 +1195,41 @@ describe('review fixes', () => {
     const css = glassCss();
     expect(declared(rule(css, ':focus-visible'), 'outline')).toBe('2px solid var(--text)');
     expect(css).not.toMatch(/\.jump-(?:panel|canvas)[^{]*:focus[^{]*\{/);
+  });
+});
+
+describe('tier escalation: card rim and vignette', () => {
+  it('the stage sets the rim blend and the vignette addition per tier from tokens, and the card rim is built from them', () => {
+    const css = glassCss();
+    const stage = rule(css, '.stage');
+    expect(declared(stage, '--rim-tier-mix'), 'no blend at tier 0').toBe('0%');
+    expect(declared(stage, '--vignette-add'), 'no addition at tier 0').toBe('0');
+    expect(declared(stage, '--card-rim')).toBe('color-mix(in srgb, var(--tier-accent, var(--rim)) var(--rim-tier-mix), var(--rim))');
+    expect(declared(rule(css, ".stage[data-tier='1']"), '--rim-tier-mix')).toBe('var(--rim-tier-mix-1)');
+    expect(declared(rule(css, ".stage[data-tier='2']"), '--rim-tier-mix')).toBe('var(--rim-tier-mix-2)');
+    expect(declared(rule(css, ".stage[data-tier='1']"), '--vignette-add')).toBe('var(--vignette-tier-1)');
+    expect(declared(rule(css, ".stage[data-tier='2']"), '--vignette-add')).toBe('var(--vignette-tier-2)');
+    const tokenCss = Object.values(import.meta.glob<string>('../ui/tokens.css', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+    for (const [name, value] of [['--rim-tier-mix-1', '35%'], ['--rim-tier-mix-2', '55%'], ['--vignette-tier-1', '0.05'], ['--vignette-tier-2', '0.12']] as const) {
+      expect(tokenCss, name).toMatch(new RegExp(`${name}:\\s*${value.replace('.', '\\.')};`));
+    }
+    // Cards only: controls, fields and the toasts keep --rim as it was.
+    for (const selector of ['.glass-button', '.toast']) expect(rule(css, selector), selector).not.toContain('--card-rim');
+    expect(css.match(/var\(--card-rim/g)?.length, 'only the four sides of .glass-card use it').toBe(4);
+    expect(css, 'no raw colour in the new rules').not.toMatch(/--card-rim:[^;]*#[0-9a-f]{3,8}/i);
+  });
+
+  it('the rim changes over 400 ms inside the no-preference block only, so under reduced motion it is instant', () => {
+    const css = glassCss();
+    expect(declared(rule(css, '.glass-card', MOTION_WITHIN), 'transition')).toBe('border-color 400ms ease');
+    expect(rule(stripMotionBlock(css), '.glass-card')).not.toContain('transition');
+    expect(rule(stripMotionBlock(css), '.stage')).not.toContain('transition');
+    expect(declared(rule(css, '.stage-vignette'), 'transition'), 'the vignette has no transition (no flicker, no other changes)').toBeNull();
+  });
+
+  it('Stage writes --tier-accent from its prop and App feeds it the accent of the current tier, so the rim follows the tier', () => {
+    const stageSource = Object.values(import.meta.glob<string>('../ui/Stage.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+    expect(stageSource).toContain("if (tierAccent !== undefined) style['--tier-accent'] = tierAccent;");
+    expect(appSource).toContain('tierAccent={theme.lookFor(theme.tier)}');
   });
 });

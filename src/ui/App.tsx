@@ -127,7 +127,7 @@ export function App({ platform, shell, engine, scheduler, toasts, log, character
     };
   }, [theme.tier, scheduler]);
   return (
-    <Stage tier={theme.tier} accent={theme.accent} rim={theme.rim} backdropUrl={theme.backdropUrl ?? undefined} moment={moment} inpageToasts patternUrl={theme.patternUrl ?? undefined}>
+    <Stage tier={theme.tier} accent={theme.accent} rim={theme.rim} tierAccent={theme.lookFor(theme.tier)} backdropUrl={theme.backdropUrl ?? undefined} moment={moment} inpageToasts patternUrl={theme.patternUrl ?? undefined}>
       <main>
         <h1>Costume Companion</h1>
         {welcome.text !== null && <WelcomeNote text={welcome.text} onDismiss={welcome.dismiss} />}

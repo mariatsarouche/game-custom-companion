@@ -1,6 +1,7 @@
 /* Glass card: translucent blurred fill, a faint gloss over the top half, a soft highlight at the top left,
    a 1px light line on the top inner edge, inset light above and dark below, a soft outer shadow, and a 2px bevelled
-   rim: lighter along the top, darker along the bottom (per-side border colours, so it follows the radius). */
+   rim: lighter along the top, darker along the bottom (per-side border colours, so it follows the radius).
+   The rim colour is --card-rim: the pack rim with the pack's accent for the current tier blended in (see .stage). */
 .glass-card {
   color: var(--text);
   background-color: var(--card-fill);
@@ -9,7 +10,7 @@
     linear-gradient(to bottom, var(--sheen), transparent 50%);
   border-width: 3px;
   border-style: solid;
-  border-color: color-mix(in srgb, var(--rim) var(--rim-mix-top), transparent) color-mix(in srgb, var(--rim) var(--rim-mix), transparent) color-mix(in srgb, var(--rim) var(--rim-mix-bottom), transparent) color-mix(in srgb, var(--rim) var(--rim-mix), transparent);
+  border-color: color-mix(in srgb, var(--card-rim, var(--rim)) var(--rim-mix-top), transparent) color-mix(in srgb, var(--card-rim, var(--rim)) var(--rim-mix), transparent) color-mix(in srgb, var(--card-rim, var(--rim)) var(--rim-mix-bottom), transparent) color-mix(in srgb, var(--card-rim, var(--rim)) var(--rim-mix), transparent);
   border-radius: var(--radius);
   box-shadow:
     var(--shadow),
@@ -37,6 +38,20 @@
   min-height: 100vh;
   background: var(--bg-base);
   color: var(--text);
+  /* Tier escalation. The card rim is the pack rim with the accent of the current tier (--tier-accent, written by Stage)
+     blended in by the amount --rim-tier-mix (none at tier 0, more at tiers 1 and 2). Cards only; controls keep --rim. The vignette
+     is stronger by --vignette-add. */
+  --rim-tier-mix: 0%;
+  --vignette-add: 0;
+  --card-rim: color-mix(in srgb, var(--tier-accent, var(--rim)) var(--rim-tier-mix), var(--rim));
+}
+.stage[data-tier='1'] {
+  --rim-tier-mix: var(--rim-tier-mix-1);
+  --vignette-add: var(--vignette-tier-1);
+}
+.stage[data-tier='2'] {
+  --rim-tier-mix: var(--rim-tier-mix-2);
+  --vignette-add: var(--vignette-tier-2);
 }
 
 /* The pack's static backdrop: under the blobs, cover, the same at every tier. The scrim is raised with it (below). */
@@ -104,7 +119,7 @@
 .stage-vignette {
   z-index: 3;
   background: radial-gradient(ellipse at center, transparent 40%, var(--bg-base) 100%);
-  opacity: var(--vignette);
+  opacity: calc(var(--vignette) + var(--vignette-add));
 }
 
 .stage-content {
@@ -993,6 +1008,10 @@ input[type='checkbox']:checked {
   }
   .jump-canvas[data-over='true'] {
     animation: jump-shake 300ms ease-in-out 1;
+  }
+  /* The card rim follows the tier: a slow change of colour, not a flash. Cards only. */
+  .glass-card {
+    transition: border-color 400ms ease;
   }
   /* Costume change on the room ghost (the wrapper inside the shell; the scale stays on .ghost). Steps are set by
      data-phase from the costume swap: rise and lean 120 ms, fly out to the right 200 ms, hidden 80 ms (no transition,

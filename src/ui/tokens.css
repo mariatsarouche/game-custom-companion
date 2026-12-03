@@ -14,6 +14,8 @@
   --glow: 0.25;
   --ghost-scale: 1;
   --vignette: 0.55;
+  --vignette-tier-1: 0.05;
+  --vignette-tier-2: 0.12;
   --pattern: 0.05;
   --scrim: 0.40;
   --scrim-backdrop: 0.75;
@@ -41,6 +43,8 @@
   --rim-mix: 33%;
   --rim-mix-top: 68%;
   --rim-mix-bottom: 12%;
+  --rim-tier-mix-1: 35%;
+  --rim-tier-mix-2: 55%;
   --highlight: rgba(255, 255, 255, 0.45);
   --specular: rgba(255, 255, 255, 0.02);
   --sheen: rgba(255, 255, 255, 0.02);
