@@ -64,6 +64,7 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
   const headingId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const playAgainRef = useRef<HTMLButtonElement>(null);
   const controllerRef = useRef<OverlayController | null>(null);
   const gameRef = useRef<Round | null>(null);
@@ -109,9 +110,9 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
         focusables: () => panelButtons(panel).map((button) => ({ focus: () => button.focus() })),
         focusedIndex: () => panelButtons(panel).indexOf(document.activeElement as HTMLButtonElement),
         focusPanel: () => panel.focus(),
-        // Nothing in the panel takes focus on open: a script focus can show the focus ring (it counts as keyboard
-        // focus after a key press), and Space must jump, not press a focused button. Keys are read on the document,
-        // and Tab goes to the first button. The button that opened the game is let go, so Space cannot press it.
+        // On open the button that opened the game is let go, so Space cannot press it. The heading takes focus
+        // later, after the first frame is drawn (see the round effect). Keys are read on the document, and Tab goes
+        // to the first button.
         focusInitial: releaseFocus,
       },
       returnTo: () => (disposed ? null : focusTarget(returnToRef.current())),
@@ -192,6 +193,9 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
       started = true;
       draw(ctx, game.state, assets, palette, scale);
       loop.start();
+      // Focus comes into the dialog once, on open, after the first frame is on screen: the heading, which is not a
+      // control, so Space still jumps (keys are read on the document). The ring shows only for :focus-visible.
+      if (round === 0) headingRef.current?.focus();
     });
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
       fitBitmap();
@@ -213,7 +217,7 @@ export function GameOverlay({ shell, rng, best, returnTo, onClose, initialView }
     <div className="jump-backdrop">
       <div className="jump-panel" role="dialog" aria-labelledby={headingId} tabIndex={-1} ref={panelRef}>
         <div className="jump-header">
-          <h2 id={headingId} className="jump-title">
+          <h2 id={headingId} className="jump-title" tabIndex={-1} ref={headingRef}>
             Ghost jump
           </h2>
           <span className="jump-hint">Esc to close</span>

@@ -21,7 +21,7 @@ describe('GameOverlay markup', () => {
     const label = /aria-labelledby="([^"]+)"/.exec(html)?.[1];
     expect(html).toContain('role="dialog"');
     expect(label, 'aria-labelledby is present').toBeTypeOf('string');
-    expect(html).toContain(`<h2 id="${label}" class="jump-title">Ghost jump</h2>`);
+    expect(html).toContain(`<h2 id="${label}" class="jump-title" tabindex="-1">Ghost jump</h2>`);
   });
 
   it('is not a top-layer dialog: no <dialog> element and no popover', () => {

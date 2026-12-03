@@ -1215,6 +1215,30 @@ describe('review fixes', () => {
     expect(overlaySource, 'Close is rendered').toContain('Close\n          </button>');
   });
 
+  it('focus comes into the dialog on open: the heading (tabIndex -1) after the first frame is drawn, on open only, and the opener stays blurred', () => {
+    expect(overlaySource).toMatch(/<h2 id=\{headingId\} className="jump-title" tabIndex=\{-1\} ref=\{headingRef\}>/);
+    expect(overlaySource).toContain('const headingRef = useRef<HTMLHeadingElement>(null);');
+    // In the ready callback: draw, then start the loop, then focus the heading, on the first round only.
+    const ready = /void ready\.then\(\(\) => \{[^]*?\n {4}\}\);/.exec(overlaySource)?.[0] ?? '';
+    expect(ready, 'the ready callback is found').not.toBe('');
+    expect(ready.indexOf('draw(ctx, game.state, assets, palette, scale);'), 'the first frame is drawn first').toBeGreaterThan(-1);
+    expect(ready.indexOf('headingRef.current?.focus()'), 'the heading is focused after the frame').toBeGreaterThan(ready.indexOf('draw(ctx, game.state, assets, palette, scale);'));
+    expect(ready).toContain('if (round === 0) headingRef.current?.focus();');
+    expect((overlaySource.match(/headingRef\.current\?\.focus\(\)/g) ?? []).length, 'the heading is focused in one place').toBe(1);
+    expect(overlaySource).toContain('playAgainRef.current?.focus()');
+    // The opener is let go, Esc and the return of focus stay in the controller, and the keys stay on the document.
+    expect(overlaySource).toContain('focusInitial: releaseFocus,');
+    expect(overlaySource).toContain('returnTo: () => (disposed ? null : focusTarget(returnToRef.current())),');
+    expect(controllerSource).toContain("if (event.key === 'Escape') {");
+    expect(controllerSource).toContain('options.returnTo()?.focus();');
+    const adapters = Object.values(import.meta.glob<string>('../ui/game/browserAdapters.ts', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+    expect(adapters).toContain("document.addEventListener('keydown', handler);");
+    // The ring is the normal :focus-visible one: nothing shows it for a pointer user, nothing hides it.
+    const css = glassCss();
+    expect(declared(rule(css, ':focus-visible'), 'outline')).toBe('2px solid var(--text)');
+    expect(css).not.toMatch(/\.jump-title[^{]*:focus[^{]*\{/);
+  });
+
   it('B: the white box behind the ghost on a restart was the ghost drawn as a light rectangle while its picture decoded again; the pictures are kept and the first frame is drawn with them', () => {
     // The rectangle is what draw does with no ghost picture, and it is --text (the colour of the ghost body).
     expect(Object.values(import.meta.glob<string>('../ui/game/draw.ts', { query: '?raw', import: 'default', eager: true }))[0] ?? '').toContain('ctx.fillStyle = palette.text;\n    ctx.fillRect(g.x, top, g.width, g.height);');
