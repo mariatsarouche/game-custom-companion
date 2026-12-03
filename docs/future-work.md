@@ -36,3 +36,9 @@ Only items that were said or decided. The source is in brackets.
 ## Things i noticed while testing 
 While testing the desktop app on a real game, I noticed the ghost goes quiet after its tier-2 reminder. The next step is repeating reminders while you keep playing past your limit.
 - Ghost jump ideas not done: sound effects, a pumpkin picture of your own at `src/ui/game/pumpkin.svg` (drop it in, no code change), a smaller toast layout on phones while the game is open, and a keyboard route to the toast buttons while the game is open.
+
+- Demo clock: after "1 h" + "1 h" (tier 2), a reload ends at tier 0,
+  while "3 h" resumes at tier 2. Demo fast-forward only; not seen
+  with real play. Found by the Task 13 review on Dec 3.
+- Tier baseline: the shake guard uses a 1.5 s settle window after
+  load; a cleaner fix is a "first tick done" signal from the engine.
