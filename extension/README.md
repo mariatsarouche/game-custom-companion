@@ -5,7 +5,7 @@ you have been at it too long. It is the editor version of the Costume Companion 
 
 ## Install
 
-1. Get `costume-companion-0.0.5.vsix` (in the `extension/` folder of the repository).
+1. Get `costume-companion-0.0.6.vsix` (in the `extension/` folder of the repository).
 2. In Kiro or VS Code open the Command Palette and run **Extensions: Install from VSIX...**.
 3. Pick the `.vsix` file. The ghost appears at the right of the status bar.
 
