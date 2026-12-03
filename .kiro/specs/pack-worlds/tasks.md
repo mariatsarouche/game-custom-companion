@@ -1,6 +1,25 @@
 # Implementation Plan: pack-worlds (slim scope, 2026-12-02)
+## Overview
+Slim scope plan for pack-worlds, dated 2026-12-02. Tasks run in order on the branch pack-worlds; Task 0 is earlier work done in ghost-ui-and-glass.
+## Notes
 
 Builder works on branch pack-worlds. Verify green after each task; one verdict per task in
+## Task Dependency Graph
+```json
+{
+  "waves": [
+    { "wave": 1, "tasks": ["0"], "dependsOn": [] },
+    { "wave": 2, "tasks": ["1"], "dependsOn": ["0"] },
+    { "wave": 3, "tasks": ["2"], "dependsOn": ["1"] },
+    { "wave": 4, "tasks": ["3"], "dependsOn": ["2"] },
+    { "wave": 5, "tasks": ["4"], "dependsOn": ["3"] },
+    { "wave": 6, "tasks": ["5"], "dependsOn": ["4"] },
+    { "wave": 7, "tasks": ["6"], "dependsOn": ["5"] },
+    { "wave": 8, "tasks": ["7"], "dependsOn": ["6"] }
+  ]
+}
+```
+## Tasks
 docs/handoff-worlds/NN-verdict.md. Cut from the bottom if time runs out.
 
 - [x] 0. Earlier work (R1, R5.1-R5.3, R5.7, R6, R8.2, R8.3), done in ghost-ui-and-glass.

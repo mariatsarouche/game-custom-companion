@@ -14,7 +14,7 @@
 2. **Inject time and randomness.** Never call `Date.now()`, `new Date()`, or `Math.random()` in `src/core`.
    Use the `Clock` interface (`src/core/clock.ts`) and the `Rng` interface (`src/core/rng.ts`, seedable)
    instead. This keeps tests deterministic and powers the web demo's fast-forward.
-3. **Side effects live behind ports** (`src/ports`) and are implemented in adapters (`src/adapters/web`, `src/adapters/electron`).
+3. **Side effects live behind ports** (`src/ports`) and are implemented in adapters (`src/adapters/web`, `src/adapters/desktop`).
 4. **No `any`.** Prefer discriminated unions and exhaustive `switch` checks.
 5. **Time representation:** instants are milliseconds since the Unix epoch (UTC) as `number`.
    Durations in config are in minutes. Convert at the edges only.

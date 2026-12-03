@@ -1,4 +1,10 @@
 # Design Document: pack-worlds (slim scope)
+## Overview
+This design gives each character pack its own look without code changes: a rim colour, a static
+backdrop and optional welcome notes, all read from `pack.json`. The loader validates them, the
+theme resolver turns them into page values, and the Stage and the Wardrobe draw them. Prism and
+Xmas are new data packs, and Coven gains a backdrop and a gold rim. Requirements are in
+requirements.md.
 
 ## Pack data
 Optional top-level fields in pack.json: `rim` ("#rrggbb"), `backdrop` (asset path ending

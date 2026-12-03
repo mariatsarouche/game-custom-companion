@@ -1,4 +1,36 @@
 # Design: Costume Companion extension
+## Overview
+The extension is a thin editor shell around the engine of the app. It counts active coding time,
+shows it as a ghost in the status bar and shows reminders as editor messages. It adds no engine
+behaviour: `src/core` and the character and modifier packs in `src/packs` are bundled as they
+are, and nothing under `src/` or `desktop/` is edited. Requirements are in requirements.md
+(R1 to R14).
+## Architecture
+- **Reuse.** esbuild bundles `src/core` (engine, escalation, reminders, lines, themes) and the
+  pack JSON files (`coven`, `prism`, `xmas`, `mild`, `intense`) into `dist/extension.js`. Packs
+  load through `loadPacks`; the extension has no sound and no art, so asset lookups return an
+  empty URL.
+- **Activity tracker** (`activity.ts`, `activitySources.ts`). Pure tracker with an injected
+  clock: active means focused and the last activity is less than `idleMinutes` old. The sources
+  file maps the editor events to `onActivity` and focus changes to `setFocused`.
+- **Host** (`host.ts`). Builds the engine over a globalState storage adapter, registers the one
+  "coding" game and polls every 15 seconds. Each poll ticks the engine, starts or stops the
+  session from the tracker, updates the run, computes the tier and issues reminders with the
+  core's pure functions.
+- **Run tracker** (`run.ts`, `runStore.ts`). Pure state of the current run: counted time only,
+  a new run after a gap of the break length, an open stretch closed at its last heartbeat after
+  a reload or a sleep. The run and the reminder state are saved as one versioned, zod-checked
+  value in globalState.
+- **Status view** (`statusView.ts`, `statusItems.ts`, `costumes.ts`). A pure function turns the
+  host status, the settings and the modifier packs into text, colour, background and tooltip.
+  The items file applies that to the one vscode status bar item.
+- **Reminders** (`reminders.ts`). Composes a line with `composeReminder`, fills the game name
+  with "your code", shows an information message (tier 1) or a warning message (tier 2) with a
+  Got it button and passes the acknowledgement back to the host.
+- **Settings and command** (`settings.ts`, `commands.ts`). Validate the raw configuration field
+  by field and run the Choose costume quick pick.
+- **Wiring** (`extension.ts`). The only runtime importer of `vscode`. It creates the pieces,
+  starts the timer, subscribes to events and writes the Output log (`log.ts`).
 
 ## Layout
 ```

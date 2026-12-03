@@ -28,7 +28,7 @@ never created by a builder.
 Task 1 is the pure module (the only dependency of the rest). Tasks 2 to 5 do not touch each
 other's files, so they can be done in any order.
 
-## Rules for every task
+## Notes
 
 ### Deliberate failures (mutations)
 Each task lists mutations that must make a named test fail. The builder runs each one:
