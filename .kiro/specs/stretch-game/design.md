@@ -306,7 +306,7 @@ runs detected.
 ## Layout and look update (after the first browser review)
 - The backdrop is `position: fixed; inset: 0; display: grid; place-items: center` (with `safe center`, so a panel taller than the
   viewport scrolls instead of losing its top). The panel is no longer pushed down from the top.
-- From 900 px: panel `width: min(90vw, 760px)`, canvas `width: min(100%, calc((100vh - var(--jump-chrome)) * 2))`, centred.
+- From 900 px: panel `width: min(90vw, 960px)`, canvas `width: min(100%, calc((100vh - var(--jump-chrome)) * 2))`, centred.
   `--jump-chrome` is 216 px: 179 px measured panel chrome, 32 px backdrop padding, a little room. Below 900 px nothing changes.
 - The panel repeats the `.glass-card` glass (translucent fill, gloss, bevelled rim, shadows, blur). The backdrop blurs the inert page
   (`blur(var(--blur))` over a 70 percent `--bg-base` tint) so text behind cannot cross the panel's own. The play area is a 70 percent

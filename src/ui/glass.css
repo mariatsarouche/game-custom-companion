@@ -844,7 +844,7 @@ input[type='checkbox']:checked {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-/* From 900 px the panel grows: 90 percent of the viewport width up to 760 px, and the canvas fills it at the 2:1
+/* From 900 px the panel grows: 90 percent of the viewport width up to 960 px, and the canvas fills it at the 2:1
    world ratio. The canvas width is also capped by the viewport height, so panel and buttons fit with no page
    scroll: width <= (viewport height - panel chrome) * 2. --jump-chrome is the height of everything in the
    panel except the canvas (heading, score, buttons, gaps, padding, rim: 179 px measured) plus the backdrop's
@@ -852,7 +852,7 @@ input[type='checkbox']:checked {
 @media (min-width: 900px) {
   .jump-panel {
     --jump-chrome: 216px;
-    width: min(90vw, 760px);
+    width: min(90vw, 960px);
   }
   .jump-canvas {
     width: min(100%, calc((100vh - var(--jump-chrome)) * 2));

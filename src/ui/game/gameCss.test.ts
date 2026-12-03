@@ -166,17 +166,17 @@ describe('Ghost jump layout: centred, big from 900 px', () => {
     expect(panel).not.toMatch(/\btop:/);
   });
 
-  it('from 900 px the panel is min(90vw, 760px) wide and the canvas keeps the ratio, capped by the viewport height', () => {
+  it('from 900 px the panel is min(90vw, 960px) wide and the canvas keeps the ratio, capped by the viewport height', () => {
     const wide = blockWith('@media (min-width: 900px)', '.jump-panel');
     expect(wide, 'a min-width 900px block holds the panel rules').not.toBeNull();
-    expect(wide).toContain('width: min(90vw, 760px)');
+    expect(wide).toContain('width: min(90vw, 960px)');
     expect(wide).toContain('width: min(100%, calc((100vh - var(--jump-chrome)) * 2))');
     expect(wide).toContain('margin-inline: auto');
   });
 
   it('below 900 px nothing changes: the wide rules exist only inside the 900 px block', () => {
     const rest = without('@media (min-width: 900px)', '.jump-panel');
-    expect(rest).not.toContain('min(90vw, 760px)');
+    expect(rest).not.toContain('min(90vw, 960px)');
     expect(rest).not.toContain('--jump-chrome');
     expect(rule(CSS, '.jump-panel') ?? '').toContain('width: min(680px, 100%)');
     expect(rule(CSS, '.jump-canvas') ?? '').toContain('width: 100%');
@@ -186,7 +186,7 @@ describe('Ghost jump layout: centred, big from 900 px', () => {
     const chrome = Number(/--jump-chrome:\s*(\d+)px/.exec(CSS)?.[1]);
     expect(chrome, '--jump-chrome is set in px').toBeGreaterThanOrEqual(MEASURED_CHROME);
     for (const [vw, vh] of [[1366, 768], [1280, 720], [900, 500], [1920, 1080]] as const) {
-      const panelWidth = Math.min(0.9 * vw, 760);
+      const panelWidth = Math.min(0.9 * vw, 960);
       const canvasWidth = Math.min(panelWidth - 36, (vh - chrome) * 2);
       const panelHeight = canvasWidth / 2 + MEASURED_CHROME + BACKDROP_PADDING;
       expect(panelHeight, `${vw}x${vh}`).toBeLessThanOrEqual(vh);
