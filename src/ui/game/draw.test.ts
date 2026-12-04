@@ -270,3 +270,25 @@ describe('the obstacle picture keeps its shape', () => {
     expect(calls.some((c) => c.startsWith('drawImage(obstacle'))).toBe(false);
   });
 });
+
+describe('the ghost picture is pixel-aligned', () => {
+  it('position and size are whole bitmap pixels at any scale, with smoothing on at high quality', () => {
+    for (const scale of [1, 1.25, 1.5, 2, 2.75]) {
+      const { ctx, calls } = recorder();
+      draw(ctx, stateWith({ ghostY: 17.37 }), { ghost: GHOST_IMAGE, obstacle: null }, PALETTE, scale);
+      const call = calls.find((c) => c.startsWith('drawImage(ghost')) ?? '';
+      const nums = (/^drawImage\(ghost,(.+),(.+),(.+),(.+)\)$/.exec(call) ?? []).slice(1).map(Number);
+      expect(nums.length, `scale ${scale}`).toBe(4);
+      for (const n of nums) expect(Math.abs(n * scale - Math.round(n * scale)), `scale ${scale}: ${n}`).toBeLessThan(1e-9);
+      expect(ctx.imageSmoothingEnabled).toBe(true);
+      expect(ctx.imageSmoothingQuality).toBe('high');
+    }
+  });
+
+  it('only the ghost picture is drawn for the ghost: no rectangle under it', () => {
+    const { ctx, calls } = recorder();
+    draw(ctx, stateWith({}), { ghost: GHOST_IMAGE, obstacle: null }, PALETTE, 1);
+    expect(calls.filter((c) => c.startsWith('fillRect(48,'))).toEqual([]);
+    expect(calls.filter((c) => c.startsWith('drawImage(ghost'))).toHaveLength(1);
+  });
+});

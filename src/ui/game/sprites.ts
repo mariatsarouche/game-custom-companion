@@ -72,7 +72,10 @@ function forImage(inline: string, extra: string): string | null {
 export function ghostSprite(raw: string, palette: Palette): string | null {
   const inline = toInlineSvg(raw);
   if (inline === null) return null;
-  const style = `<style>.ghost-body,.ghost-body path{fill:${palette.text} !important}.eye-left,.eye-right{fill:${palette.sky} !important}</style>`;
+  // ghost.svg has a third shape that is neither the body nor an eye: a thin light ring (#f4f1ea, no id, no class). On the
+  // page it is the pale outline of a dark ghost. Here the body is light, so left alone it showed as a slightly lighter line
+  // just inside the edge. `path` recolours every shape to the body colour; the more specific class rules below win for the eyes.
+  const style = `<style>path{fill:${palette.text} !important}.ghost-body,.ghost-body path{fill:${palette.text} !important}.eye-left,.eye-right{fill:${palette.sky} !important}</style>`;
   return forImage(inline, style);
 }
 
