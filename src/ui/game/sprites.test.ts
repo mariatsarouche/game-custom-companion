@@ -218,3 +218,29 @@ describe('pumpkin picture (PNG preferred, SVG next, circle last)', () => {
     expect(picture?.aspect).toBeCloseTo(242 / 224, 10);
   });
 });
+
+describe('ghostSprite: only one flat ghost, no stray light shape (the thin light line inside the edge)', () => {
+  const svg = ghostSprite(GHOST, PALETTE) ?? '';
+  const paths = [...svg.matchAll(/<path\b[^>]*>/g)].map((m) => m[0]);
+
+  it('the cause: ghost.svg has a path that is neither body nor eye and carries its own light fill', () => {
+    const strays = paths.filter((p) => !/class="eye-/.test(p) && /fill:#f4f1ea/.test(p));
+    expect(strays.length, 'the ring shape of ghost.svg').toBe(1);
+    expect(strays[0], 'it has no class, so the body rule never reached it').not.toContain('class=');
+  });
+
+  it('the sprite style recolours every path to the body colour first, so the ring cannot show', () => {
+    const style = /<style>([^<]*)<\/style>/.exec(svg)?.[1] ?? '';
+    expect(style.startsWith('path{fill:#aabbcc !important}'), 'a rule for any path comes first').toBe(true);
+    // Eyes keep the sky colour: their class rule is more specific than `path`.
+    expect(style).toContain('.eye-left,.eye-right{fill:#010203 !important}');
+    // Every colour the style gives is a palette colour, and the only fills left in the file are the ones it overrides.
+    for (const colour of style.match(/#[0-9a-f]{6}/gi) ?? []) expect(['#aabbcc', '#010203']).toContain(colour);
+    expect(svg.match(/<path\b/g)?.length, 'five shapes: two body, two eyes, the ring').toBe(5);
+  });
+
+  it('the ghost on the real palette keeps its contrast against the sky', () => {
+    expect(contrastRatio(PALETTE_FALLBACK.text, PALETTE_FALLBACK.sky)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(PALETTE_FALLBACK.sky, PALETTE_FALLBACK.text), 'eyes on the body').toBeGreaterThanOrEqual(3);
+  });
+});

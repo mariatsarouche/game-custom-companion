@@ -15,6 +15,8 @@ export interface Ctx2D {
   arc(x: number, y: number, radius: number, start: number, end: number): void;
   fill(): void;
   drawImage(image: CanvasImageSource, x: number, y: number, w: number, h: number): void;
+  imageSmoothingEnabled?: boolean;
+  imageSmoothingQuality?: 'low' | 'medium' | 'high';
 }
 
 export interface Assets {
@@ -84,7 +86,12 @@ export function draw(ctx: Ctx2D, state: GameState, assets: Assets, palette: Pale
   const g = config.ghost;
   const top = config.groundY - state.ghostY - g.height;
   if (assets.ghost !== null) {
-    ctx.drawImage(assets.ghost, g.x, top, g.width, g.height);
+    // The picture lands on whole bitmap pixels (position and size), so its edge is never resampled across a pixel
+    // boundary, which showed as a faint halo; smoothing stays on, at high quality, for the scaling itself.
+    const snap = (v: number): number => Math.round(v * scale) / scale;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(assets.ghost, snap(g.x), snap(top), snap(g.width), snap(g.height));
   } else {
     ctx.fillStyle = palette.text;
     ctx.fillRect(g.x, top, g.width, g.height);
