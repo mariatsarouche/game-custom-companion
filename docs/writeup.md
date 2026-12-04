@@ -24,7 +24,7 @@ As you near your goal, it escalates in character, from spooky to scary to nightm
 4. Listen: a ghostly sound at tier 1, then an evil witch cackle at tier 2.
 5. Press **Reset demo** before running it again, then try Xmas or Prism to hear how different they are.
 
-*[GIF: Coven, Intense, Run demo, with the cackle audible]*
+![Coven on Intense, from spooky to nightmare](screenshots/coven-tier2.gif)
 
 ### Costumes
 
@@ -34,7 +34,7 @@ As you near your goal, it escalates in character, from spooky to scary to nightm
 
 Each costume has its own backdrop, rim colour, sounds and lines. Switching makes the ghost fly off and come back dressed.
 
-*[GIF: costume swap]*
+![The ghost flies off and comes back in a new costume](screenshots/costume-swap.gif)
 
 ### Escalation: spooky, scary, nightmare
 
@@ -46,7 +46,7 @@ There are three tiers, and you can see and hear each one:
 
 I kept the tier logic in a pure function with no I/O, so I could test it with generated inputs and not only hand-picked examples.
 
-*[Screenshot: the three tiers side by side]*
+![The ghost at spooky, scary and nightmare](screenshots/ghost-tiers-strip.png)
 
 ### Sessions: automatic or by hand
 
@@ -141,6 +141,16 @@ I started with vibe planning in Kiro. Its quiz-style questions helped me settle 
 ### Cloud builders in parallel
 
 In the last week I used Kiro Web's cloud sessions as builders. The desktop app, the extension, the new themes, the mini-game and soft delete were each built in their own session on their own branch. Each task was checked by a verifier sub-agent that wrote a verdict file. An integration session merged the branches, and an independent reviewer drove the built app in a headless browser and listed what a judge would notice first. That let me test on my laptop while several builders worked, and it's why the last days produced more than the first weeks.
+
+### Kiro apps compared
+
+I built in the **Kiro IDE**, with autopilot off so I could review each change and run commands myself. **Kiro Web** was my planning and review partner, and in the last week it ran the cloud builders on their own branches. I used the **Kiro Android app** to check sessions and answer questions when I was away from my laptop. I didn't use the CLI or Kiro Crew.
+
+### Kiro powers
+
+I didn't install powers for this build. The closest was the final UI review, where a cloud session drove the built app in a headless browser with Playwright and took the screenshots in `docs/screenshots/`.
+
+
 
 ## Challenges I ran into
 
