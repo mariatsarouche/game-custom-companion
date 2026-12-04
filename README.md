@@ -4,6 +4,8 @@ The ghost that wears what you choose, and gets scarier the longer you play.
 
 **Live demo:** https://game-custom-companion.vercel.app/
 
+**Write-up:** [how it was built with Kiro](docs/writeup.md)
+
 **Video:** (link added on submission)
 
 ![Coven on Intense, from spooky to nightmare](docs/screenshots/coven-tier2.gif)
