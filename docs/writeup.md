@@ -1,10 +1,15 @@
+**At a glance:** a ghost that reminds you to take breaks and gets scarier the longer you go, in three places (web demo, Linux desktop app, Kiro extension). Built spec-first with Kiro: 8 specs, 7 steering files, 7 skills, 1 hook, 2 custom agents, parallel cloud builders, about 1,780 tests. 
+
+**[Try the live demo](https://game-custom-companion.vercel.app/)** (sound on, Coven, Run demo).
+
+
 ## Inspiration
 
 I love how Kiroween leans into spooky and cute, and a themed hackathon pushed me to make the theme the product instead of decoration. The idea started from a problem I have myself.
 
 I sit down to game for a bit or get some work done, and when I look up from my laptop, it's midnight. Between my thesis project and learning new things, a "quick session" can swallow a whole evening. I wanted a reminder that feels caring and a little spooky instead of a "stop now" alarm.
 
-Some apps have a break reminder that interrupts you and tells you to drink water. For me it had two problems: it stops what you're doing, and it's easy to dismiss. I wanted something that nudges you and leaves the choice with you.
+Some apps have a break reminder that interrupts you and tells you to drink water. For me it had two problems: it stops what you're doing, and after a few days I ignore it because it always says the same thing. I wanted something that nudges you, gets more insistent the longer you go, and has enough character that you actually read it, while the choice stays with you.
 
 It also had to be adjustable. If I'm about to submit an assignment, I don't want something overly intense pulling my focus right then. So I can pick a gentler intensity for moments like that.
 
@@ -14,7 +19,11 @@ Near the end, I noticed I'd been vibe coding past midnight myself. So the ghost 
 
 Costume Companion is a ghost that wears the costume you pick. Each costume brings its own look, sounds and lines, and you choose how far it may go: **Mild** stops it at scary (tier 1), **Intense** lets it reach nightmare (tier 2).
 
-As you near your goal, it escalates in character, from spooky to scary to nightmare, and a real break calms it back down. It runs in three places: a web demo, a Linux desktop app that notices when a game starts, and a Kiro extension that counts your coding time.
+As you near your goal, it escalates in character, from spooky to scary to nightmare, and a real break calms it back down. It lives where you lose track of time: in a **Kiro extension** that counts your vibe-coding time in the status bar, in a **Linux desktop app** that notices when a game starts, and in a **web demo** you can try in a minute.
+
+### Who it's for
+
+Anyone whose "quick session" turns into a lost evening: gamers, students, and developers vibe coding with an agent at midnight. It's for people who ignore stern break alarms but would listen to a ghost that has a personality, and who want to choose how pushy it gets.
 
 ### Try it in 60 seconds
 
@@ -32,7 +41,7 @@ As you near your goal, it escalates in character, from spooky to scary to nightm
 - **Prism:** no hat, just calm, iridescent and gently caring. This is the mode I use for study.
 - **Xmas:** a Santa hat, a wreath and sleigh bells, with carols and elves in the lines.
 
-Each costume has its own backdrop, rim colour, sounds and lines. Switching makes the ghost fly off and come back dressed.
+Each costume has its own backdrop, rim colour, sounds and lines. Switching makes the ghost fly off and come back dressed. Each tier has its own sound, so you know at once how far the ghost has gone, and ten lines, so it doesn't say the same thing twice in a row.
 
 ![The ghost flies off and comes back in a new costume](screenshots/costume-swap.gif)
 
@@ -52,13 +61,16 @@ I kept the tier logic in a pure function with no I/O, so I could test it with ge
 
 The Linux desktop app notices when a game starts and stops by watching running processes. The Kiro extension counts focused coding time and pauses after five idle minutes. In the web demo you start and stop a session by hand, or fast-forward time to see the tiers. There's also a small mini-game, **Ghost jump**, to play while you wait, and a Library where you can edit games, undo a removal and restore a removed game with its history.
 
+![Ghost jump, the mini-game](screenshots/ghost-jump.gif)
+
 ### Goals and breaks
 
 You set a daily limit, a longest continuous stretch and a break length. The ghost's tier depends on whichever you're closer to exceeding: your continuous stretch against your longest-stretch setting, or your total for the day against your daily limit. A break of the set length starts a new continuous stretch, so that part calms down. Your daily total doesn't reset until the next day.
 
 ### Notifications you control
 
-Reminders appear as in-page toasts in the Whispers column (on wide screens), with a sound, and as system notifications on the desktop when the window isn't in focus. You can mute the sound, turn reminders off, and choose Mild or Intense. Each reminder offers "I'm taking a break" or Dismiss, and the ghost never blocks what you're doing.
+Reminders appear as in-page toasts in the Whispers column (on wide screens), with a sound, and as system notifications on the desktop when the window isn't in focus. You can mute the sound, turn reminders off, and choose Mild or Intense. Each reminder offers "I'm taking a break" or Dismiss, and the ghost never blocks what you're doing. The ghost reminds you once per tier, on purpose: it nudges, it doesn't nag. It stays in its nightmare look until you take a real break.
+
 
 ### No accounts, no network calls
 
@@ -148,7 +160,7 @@ I built in the **Kiro IDE**, with autopilot off so I could review each change an
 
 ### Kiro powers
 
-I didn't install powers for this build. The closest was the final UI review, where a cloud session drove the built app in a headless browser with Playwright and took the screenshots in `docs/screenshots/`.
+I didn't use powers for this build. My workflow already covered what they bundle: the builders worked with git directly, and my checks ran through my own skills and the verifier agent. For the final UI review, a cloud session needed a real browser; it couldn't keep a server running for the Playwright power in its sandbox, so it installed Playwright itself and drove the built app with a short script. That's the place a power would have saved setup time, and I'd try one there next time.
 
 
 
@@ -180,7 +192,7 @@ The best moment was on Dec 1: I was watching a movie, the desktop app noticed th
 ## Known limits
 
 - The desktop app is Linux only (it reads `/proc`). On Linux Mint, press Show on the notification to bring the window back.
-- The ghost reminds once per tier per stretch, and goes quiet after its nightmare reminder.
+- One reminder per tier per stretch is deliberate, but some people will want it to repeat while they keep playing; that's the first thing on the list below.
 - The extension can't see you reading Kiro's chat panel, so long reading pauses count as idle.
 - In the web demo, a fast-forward jump plays only the last sound, and the reminder text uses the end of the jump.
 
