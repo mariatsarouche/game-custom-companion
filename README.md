@@ -6,7 +6,7 @@ The ghost that wears what you choose, and gets scarier the longer you play.
 
 **Video:** (link added on submission)
 
-![The ghost at tier 2 (nightmare): a reminder toast over the page](docs/screenshots/tier2-toast.webp)
+![Coven on Intense, from spooky to nightmare](docs/screenshots/coven-tier2.gif)
 
 ## Contents
 
@@ -49,7 +49,7 @@ The page shows the tier even with sound off and motion reduced:
 At tiers 1 and 2 a toast appears with the ghost's line for that tier and a sound. The line comes
 from the active theme, and a line does not repeat until four others have been shown. The
 Mild/Intense control in the Scare level card sets the highest tier the ghost may reach: Mild stops
-at tier 1, Intense goes up to tier 2.
+the ghost at scary (tier 1), Intense lets it reach nightmare (tier 2).
 
 ![The page at tier 0 (spooky), 1366 by 768](docs/screenshots/tier0-1366x768.webp)
 ![The ghost at the three tiers side by side](docs/screenshots/ghost-tiers-strip.png)
@@ -93,6 +93,7 @@ Each theme is a character pack. Pick one in the Wardrobe card; the page changes 
 - **Prism**: calm and caring, with a cool cyan-white rim, a soft iridescent backdrop and gentle lines. No hat.
 - **Xmas**: a Christmas hat, a wreath backdrop, a frosty silver rim and cosy, slightly ghostly lines.
 
+![The ghost flies off and comes back in a new costume](docs/screenshots/costume-swap.gif)
 ![Prism at tier 0](docs/screenshots/prism-tier0-1366x768.webp)
 ![Xmas at tier 0](docs/screenshots/xmas-tier0-1366x768.webp)
 ![The Wardrobe card with the three costumes](docs/screenshots/costume-card.png)
@@ -129,11 +130,11 @@ the Close button closes it.
 While the game is open, a real Demo game session runs, so the companion counts your play time and
 its toasts show over the game. Close the game and the session stops.
 
-![Ghost jump](docs/screenshots/game-1366.png)
+![Ghost jump, the mini-game](docs/screenshots/ghost-jump.gif)
 
 ## Desktop app (Linux)
 
-Download the `.deb` from the latest GitHub release and double-click it, or run
+Download the `.deb` from [the latest GitHub release](https://github.com/mariatsarouche/game-custom-companion/releases/latest) and double-click it, or run
 `sudo apt install ./costume-companion-desktop_1.0.0_amd64.deb`.
 
 The desktop app is the same page in an Electron window. It sees the games you really run,
@@ -192,7 +193,7 @@ break. Details are in [extension/README.md](extension/README.md).
   `scareLevel` and `colour`, all under `costumeCompanion.` in the editor settings.
 - **Choose costume.** Run **Costume Companion: Choose costume** to pick Coven, Prism or Xmas.
 
-Install: take the `.vsix` from the latest GitHub release (or
+Install: take the `.vsix` from [the latest GitHub release](https://github.com/mariatsarouche/game-custom-companion/releases/latest) (or
 [extension/costume-companion-0.0.6.vsix](extension/costume-companion-0.0.6.vsix) in this
 repository), then run **Extensions: Install from VSIX...** from the Command Palette and pick the
 file.

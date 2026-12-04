@@ -54,7 +54,7 @@ this extension were turned off with the gear on an earlier message.
 | `costumeCompanion.maxContinuous` | `120` | Longest stretch without a break, minutes. |
 | `costumeCompanion.breakLength` | `10` | Minutes without activity that count as a break. |
 | `costumeCompanion.idleMinutes` | `5` | Idle minutes (1 to 60) after which counting pauses. |
-| `costumeCompanion.scareLevel` | `intense` | `mild` stops at the first reminder level, `intense` goes up to the second. |
+| `costumeCompanion.scareLevel` | `intense` | `mild` stops the ghost at scary (tier 1), `intense` lets it reach nightmare (tier 2). |
 | `costumeCompanion.colour` | empty | Optional hex colour (`#8a63d2`) for the status bar text. Empty uses the costume colour. |
 
 The command **Costume Companion: Choose costume** opens a quick pick and sets the costume setting.
