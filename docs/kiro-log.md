@@ -823,6 +823,20 @@ Commits today: a92a587 (skill checksum files, not 5.1 work). Task 5.1 itself is 
 - Not tested: n/a, no record in the repo of manual checks of the .deb on Mint after the merge,
   or of the D-36 to D-38 layouts at 1366, 390, 360 px.
 - Next: .deb check on Linux Mint (Dec 1 gate, no git record), then video and write-up.
+## Dec 3 [Kiro IDE] — freeze day: merges, UI polish, docs
+- Commits (HEAD 166925b, main ahead of origin/main by 2): merges of stretch-game, pack-worlds,
+  soft-delete and extension into integration (ac921d0, 3e0054b, 7b3a192, 029bc54); extension 0.0.6
+  package (5152593); costume fly-out R19 (666a838); review fixes 1-5, 9, 10 (df45cc6); tier escalation
+  rim and vignette (1e63d52); no shake on reload or resume A6 (aee5a3a); Task 13 screenshots
+  (d4bd692, f59a938); game fixes (3610e07, 9350aa3, c2859d3, 2fca334); docs: README, write-up draft,
+  tick tasks (166925b, e0cfa85); freeze set to Thu Dec 3 20:00 EET (d00e2df).
+- Verify (20:5x EET, npm run verify): typecheck exit 0, lint exit 0, 118 test files, 1782 tests passed
+  (1311 in the Dec 2 entry). Working tree clean.
+- Surprise: scripts/log-stub.sh is at the repo root, not under .kiro/skills/kirolog, so it only ran
+  from the root this time.
+- Not tested: n/a, no record in the repo of manual checks of the .deb on Mint, or of the game and
+  pack-worlds in a browser at 390 and 360 px.
+- Next: bug fixes only after the freeze. Dec 4: video, write-up, submission.
 ## Dec 1 (Web: planning and review)
 - Electron Task 4 tested on Mint: detection, sound (unlock at start),
   OS notification "Costume Companion" with the ghost icon, Show brings

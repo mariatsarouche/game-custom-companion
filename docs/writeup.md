@@ -8,7 +8,7 @@ Some apps have a break reminder that interrupts you and tells you to drink water
 
 It also had to be adjustable. If I'm about to submit an assignment, I don't want something overly intense pulling my focus right then. So I can pick a gentler intensity for moments like that.
 
-Near the end, I noticed I'd been vibe coding past midnight myself. So the ghost moved into my editor too, as a Kiro extension that watches my coding time. I'm building something I would have wanted to exist.
+Near the end, I noticed I'd been vibe coding past midnight myself. So the ghost moved into my editor too, as a Kiro extension that watches my coding time. I built something I would have wanted to exist.
 
 ## What it does
 
